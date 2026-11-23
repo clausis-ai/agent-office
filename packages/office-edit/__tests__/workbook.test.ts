@@ -1,0 +1,274 @@
+import { buildWorkbook } from "@vatsonai/office-compile";
+import { readText } from "@vatsonai/office-read";
+import { validatePackage } from "@vatsonai/office-render";
+import { EXAMPLE_WORKBOOK_SPEC } from "@vatsonai/office-spec";
+import { comparePackages, editWorkbook, outlineWorkbook, type EditResult, type EditSuccess } from "../src/index";
+import { OfficePackage } from "../src/package";
+import { handWorkbook, tools } from "./fixtures";
+
+const withLibreOffice = it.skipIf(!tools);
+
+function ok(r: EditResult): EditSuccess & { bytes: Uint8Array } {
+  if (!r.ok) throw new Error(`${r.error} | candidates: ${r.candidates.join("; ")}`);
+  return r as EditSuccess & { bytes: Uint8Array };
+}
+
+const part = (bytes: Uint8Array, name: string) => new OfficePackage(bytes).need(name);
+
+describe("editWorkbook on a hand-written workbook", () => {
+  const src = handWorkbook();
+
+  it("sets a value by header and row label and leaves every other part byte-identical", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Data", column: "Sales", row: "East", value: 95 }], recalc: "never" }, { tools: null }));
+    expect(r.changes[0]).toContain("'Data'!B5");
+    const cmp = comparePackages(src, r.bytes);
+    // The sheet changes; workbook.xml gets fullCalcOnLoad; calcChain goes.
+    // The chart over the edited range gets the new value in its cache.
+    expect(cmp.changed.sort()).toEqual(["[Content_Types].xml", "xl/_rels/workbook.xml.rels", "xl/charts/chart1.xml", "xl/workbook.xml", "xl/worksheets/sheet1.xml"]);
+    expect(part(r.bytes, "xl/charts/chart1.xml")).toContain('<c:pt idx="2"><c:v>95</c:v></c:pt>');
+    expect(cmp.removed).toEqual(["xl/calcChain.xml"]);
+    expect(cmp.identical).toContain("xl/styles.xml");
+    expect(cmp.identical).toContain("xl/worksheets/sheet2.xml");
+    expect(cmp.identical).toContain("xl/drawings/drawing1.xml");
+    expect(cmp.recompressed).toEqual([]);
+    const sheet = part(r.bytes, "xl/worksheets/sheet1.xml");
+    expect(sheet).toContain('<c r="B5" s="2"><v>95</v></c>');
+    // Outside the cell the sheet XML is the same text.
+    expect(sheet.replace('<c r="B5" s="2"><v>95</v></c>', "")).toBe(part(src, "xl/worksheets/sheet1.xml").replace('<c r="B5" s="2"><v>90</v></c>', ""));
+    expect(part(r.bytes, "xl/workbook.xml")).toContain('fullCalcOnLoad="1"');
+    expect((await validatePackage(r.bytes, "xlsx")).issues).toEqual([]);
+  });
+
+  it("finds a label written in rich text runs", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Data", column: "cost", row: "south", value: 71 }], recalc: "never" }, { tools: null }));
+    expect(part(r.bytes, "xl/worksheets/sheet1.xml")).toContain('<c r="C4" s="2"><v>71</v></c>');
+  });
+
+  it("writes formulas, text, dates and styles", async () => {
+    const r = ok(
+      await editWorkbook(
+        src,
+        {
+          ops: [
+            { op: "set_cell", sheet: "Summary", ref: "A5", value: "Checked on" },
+            { op: "set_cell", sheet: "Summary", ref: "B5", value: "2026-11-20" },
+            { op: "set_cell", sheet: "Summary", ref: "B6", formula: "=Data!B7-Data!C7", style: { bold: true, numberFormat: "#,##0.00", fill: "#FFF2CC" } },
+          ],
+          recalc: "never",
+        },
+        { tools: null },
+      ),
+    );
+    const s2 = part(r.bytes, "xl/worksheets/sheet2.xml");
+    expect(s2).toMatch(/<c r="A5" t="s"><v>9<\/v><\/c>/);
+    expect(s2).toMatch(/<c r="B5" s="\d+"><v>46346<\/v><\/c>/);
+    expect(s2).toMatch(/<c r="B6" s="\d+"><f>Data!B7-Data!C7<\/f><\/c>/);
+    expect(part(r.bytes, "xl/sharedStrings.xml")).toContain("<t>Checked on</t>");
+    const styles = part(r.bytes, "xl/styles.xml");
+    expect(styles).toContain('formatCode="yyyy-mm-dd"');
+    expect(styles).toContain('<fgColor rgb="FFFFF2CC"/>');
+    expect((await validatePackage(r.bytes, "xlsx")).issues).toEqual([]);
+  });
+
+  it("inserts rows and shifts formulas, shared formulas, names, merges, tables, charts, comments", async () => {
+    const r = ok(
+      await editWorkbook(src, { ops: [{ op: "insert_rows", sheet: "Data", after: "East", values: [["Central", 50, 30]] }], recalc: "never" }, { tools: null }),
+    );
+    const s1 = part(r.bytes, "xl/worksheets/sheet1.xml");
+    // The new row 6 has the values and the formats of row 5.
+    expect(s1).toContain('<row r="6" spans="1:5"><c r="A6" t="s"><v>9</v></c><c r="B6" s="2"><v>50</v></c><c r="C6" s="2"><v>30</v></c><c r="D6" s="2"><f>B6-C6</f></c></row>');
+    // Shared formulas were written out and moved; totals grew.
+    expect(s1).toContain('<c r="D7" s="2"><f>B7-C7</f>');
+    expect(s1).toContain("<f>SUM(B3:B7)</f>");
+    expect(s1).toContain('<c r="B9"><f>B8*Rate</f>');
+    expect(s1).toContain('<dimension ref="A1:E9"/>');
+    expect(s1).toContain('sqref="D3:D7"');
+    expect(s1).toContain('<mergeCell ref="A1:C1"/>');
+    expect(part(r.bytes, "xl/worksheets/sheet2.xml")).toContain("<f>SUM(Data!B3:B7)</f>");
+    expect(part(r.bytes, "xl/worksheets/sheet2.xml")).toContain("<f>Data!B7</f>");
+    expect(part(r.bytes, "xl/workbook.xml")).toContain("<definedName name=\"Sales\">Data!$B$3:$B$7</definedName>");
+    expect(part(r.bytes, "xl/tables/table1.xml")).toContain('ref="A2:D7"');
+    expect(part(r.bytes, "xl/charts/chart1.xml")).toContain("<c:f>Data!$B$3:$B$7</c:f>");
+    expect(part(r.bytes, "xl/comments1.xml")).toContain('ref="B5"');
+    expect((await validatePackage(r.bytes, "xlsx")).issues).toEqual([]);
+  });
+
+  it("inserting below the data leaves the comment on the row above in place but moves one below", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "insert_rows", sheet: "Data", before: 4, count: 2 }], recalc: "never" }, { tools: null }));
+    expect(part(r.bytes, "xl/comments1.xml")).toContain('ref="B7"');
+    expect(part(r.bytes, "xl/drawings/vmlDrawing1.vml")).toContain("<x:Row>6</x:Row>");
+    expect(part(r.bytes, "xl/drawings/drawing1.xml")).toContain("<xdr:row>17</xdr:row>");
+  });
+
+  it("deletes rows: ranges shrink, refs into the rows become #REF!", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "delete_rows", sheet: "Data", row: "West" }], recalc: "never" }, { tools: null }));
+    const s1 = part(r.bytes, "xl/worksheets/sheet1.xml");
+    expect(s1).not.toContain("<v>8</v></c><c r=\"B6\"");
+    expect(s1).toContain("<f>SUM(B3:B5)</f>");
+    expect(part(r.bytes, "xl/worksheets/sheet2.xml")).toContain("<f>#REF!</f>");
+    expect(part(r.bytes, "xl/tables/table1.xml")).toContain('ref="A2:D5"');
+    expect(r.warnings.join(" ")).toContain("#REF!");
+  });
+
+  it("refuses to delete a table header row", async () => {
+    const r = await editWorkbook(src, { ops: [{ op: "delete_rows", sheet: "Data", row: 2 }] }, { tools: null });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toContain('header row of table "Regions"');
+  });
+
+  it("renames a sheet everywhere it is named", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "rename_sheet", sheet: "Data", to: "Sales data" }], recalc: "never" }, { tools: null }));
+    expect(part(r.bytes, "xl/workbook.xml")).toContain('<sheet name="Sales data"');
+    expect(part(r.bytes, "xl/workbook.xml")).toContain("'Sales data'!$B$3:$B$6");
+    expect(part(r.bytes, "xl/worksheets/sheet2.xml")).toContain("<f>SUM('Sales data'!B3:B6)</f>");
+    expect(part(r.bytes, "xl/worksheets/sheet2.xml")).toContain("location=\"'Sales data'!A6\"");
+    expect(part(r.bytes, "xl/charts/chart1.xml")).toContain("<c:f>'Sales data'!$B$3:$B$6</c:f>");
+    expect(part(r.bytes, "docProps/app.xml")).toContain("<vt:lpstr>Sales data</vt:lpstr>");
+  });
+
+  it("adds a sheet from a WorkbookSpec sheet with its own styles and strings", async () => {
+    const r = ok(
+      await editWorkbook(
+        src,
+        {
+          ops: [
+            {
+              op: "add_sheet",
+              position: 2,
+              sheet: {
+                name: "Forecast",
+                cells: [
+                  { ref: "A1", value: "Next year", style: { bold: true } },
+                  { ref: "A2", value: "Growth", role: "label" },
+                  { ref: "B2", value: 0.05, role: "input", style: { numFmt: "0.0%" } },
+                  { ref: "A3", value: "Sales", role: "label" },
+                  { ref: "B3", formula: "SUM(Data!B3:B6)*(1+B2)", role: "calc", style: { numFmt: "#,##0" } },
+                ],
+              },
+            },
+          ],
+          recalc: "never",
+        },
+        { tools: null },
+      ),
+    );
+    const book = await readText(r.bytes, { kind: "xlsx" });
+    expect(book.text).toMatch(/\[Sheet: Data\][\s\S]*\[Sheet: Forecast\][\s\S]*\[Sheet: Summary\]/);
+    expect(book.text).toContain("Growth");
+    const wb = part(r.bytes, "xl/workbook.xml");
+    expect(wb).toMatch(/<sheet name="Data"[^>]*\/><sheet name="Forecast" sheetId="3"/);
+    // The print area of Data keeps localSheetId 0; nothing else moved.
+    expect(wb).toContain('localSheetId="0"');
+    expect((await validatePackage(r.bytes, "xlsx")).issues).toEqual([]);
+  });
+
+  it("names the anchor it could not find and lists candidates", async () => {
+    const r = await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Data", column: "Sales", row: "Eastt", value: 1 }] }, { tools: null });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.op).toBe(1);
+    expect(r.error).toContain('No row labelled "Eastt"');
+    expect(r.candidates[0]).toBe("East");
+    const s = await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Dta", ref: "A1", value: 1 }] }, { tools: null });
+    expect(!s.ok && s.candidates).toEqual(["Data", "Summary"]);
+  });
+
+  it("dry run reports the changes without bytes", async () => {
+    const r = await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Data", ref: "B3", value: 125 }], recalc: "never" }, { dryRun: true, tools: null });
+    expect(r.ok && r.bytes).toBeUndefined();
+    expect(r.ok && r.changes[0]).toContain('"120" -> "125"');
+    expect(r.ok && r.parts.changed).toContain("xl/worksheets/sheet1.xml");
+  });
+
+  it("outlines sheets, header rows and labels", () => {
+    const o = outlineWorkbook(src).join("\n");
+    expect(o).toContain('[Sheet "Data"] A1:E8');
+    expect(o).toContain("header row 2: Region | Sales | Cost | Margin");
+    expect(o).toContain("row labels: North, South, East, West");
+  });
+
+  withLibreOffice("recalculates with LibreOffice and refreshes cached values and the chart cache", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Data", ref: "B3", value: 220 }] }));
+    const s1 = part(r.bytes, "xl/worksheets/sheet1.xml");
+    expect(s1).toMatch(/<c r="D3" s="2"><f t="shared" ref="D3:D6" si="0">B3-C3<\/f><v>140<\/v><\/c>/);
+    expect(s1).toMatch(/<c r="B7" s="2"><f>SUM\(B3:B6\)<\/f><v>470<\/v><\/c>/);
+    expect(part(r.bytes, "xl/worksheets/sheet2.xml")).toMatch(/<f>SUM\(Data!B3:B6\)<\/f><v>470<\/v>/);
+    expect(part(r.bytes, "xl/charts/chart1.xml")).toContain('<c:pt idx="0"><c:v>220</c:v></c:pt>');
+    expect(r.changes.join("\n")).toContain("recalculated with LibreOffice");
+  });
+});
+
+describe("editWorkbook on a compiled workbook", () => {
+  it("edits the example cash plan: an input by label and a new month row", async () => {
+    const built = await buildWorkbook(EXAMPLE_WORKBOOK_SPEC, { recalc: "never", evaluate: "never" });
+    if (!built.ok) throw new Error(built.feedback);
+    const o = outlineWorkbook(built.bytes).join("\n");
+    expect(o).toContain('[Sheet "Assumptions"]');
+    const r = ok(
+      await editWorkbook(
+        built.bytes,
+        {
+          ops: [
+            { op: "set_cell", sheet: "Assumptions", ref: "B3", value: 130 },
+            { op: "rename_sheet", sheet: "Plan", to: "Monthly plan" },
+          ],
+          recalc: "never",
+        },
+        { tools: null },
+      ),
+    );
+    const cmp = comparePackages(built.bytes, r.bytes);
+    expect(cmp.recompressed).toEqual([]);
+    expect(cmp.identical.length).toBeGreaterThan(5);
+    expect((await validatePackage(r.bytes, "xlsx")).issues).toEqual([]);
+    const text = (await readText(r.bytes, { kind: "xlsx" })).text;
+    expect(text).toContain("[Sheet: Monthly plan]");
+  });
+});
+
+describe("update_chart on a workbook chart", () => {
+  const spec = {
+    locale: "en-GB",
+    title: "Website visits and sign-ups",
+    sheets: [
+      {
+        name: "Monthly",
+        tables: [
+          {
+            name: "Monthly",
+            at: "A1",
+            columns: [{ header: "Month" }, { header: "Visits", numFmt: "#,##0" }, { header: "Sign-ups", numFmt: "#,##0" }],
+            rows: [["Jan", 12400, 310], ["Feb", 13100, 342], ["Mar", 15800, 401]],
+          },
+        ],
+        charts: [{ type: "column", title: "Website visits per month", anchor: "E2", categories: "Monthly!A2:A4", series: [{ name: "Visits", values: "Monthly!B2:B4" }] }],
+      },
+    ],
+  };
+
+  it("swaps the series to another column by its header, renames it and sets the title; the rest stays", async () => {
+    const built = await buildWorkbook(spec as never);
+    if (!built.ok) throw new Error("build");
+    const r = ok(
+      await editWorkbook(built.bytes, { ops: [{ op: "update_chart", sheet: "Monthly", chart: "Website visits per month", title: "Sign-ups per month", series: [{ values: "Sign-ups" }] }], recalc: "never" }, { tools: null }),
+    );
+    const chart = part(r.bytes, "xl/charts/chart1.xml");
+    expect(chart).toContain("<c:f>Monthly!$C$4:$C$6</c:f>");
+    expect(chart).not.toContain("$B$4:$B$6");
+    expect(chart).toContain("<a:t>Sign-ups per month</a:t>");
+    expect(chart).toContain("<c:v>Sign-ups</c:v>");
+    expect(chart).toContain('<c:pt idx="2"><c:v>401</c:v></c:pt>');
+    const cmp = comparePackages(built.bytes, r.bytes);
+    expect(cmp.identical).toContain("xl/worksheets/sheet1.xml");
+    expect(cmp.identical).toContain("xl/drawings/drawing1.xml");
+    expect((await validatePackage(r.bytes, "xlsx")).issues).toEqual([]);
+  });
+
+  it("names the charts on the sheet when the chart is not found", async () => {
+    const built = await buildWorkbook(spec as never);
+    if (!built.ok) throw new Error("build");
+    const r = await editWorkbook(built.bytes, { ops: [{ op: "update_chart", sheet: "Monthly", chart: "Revenue", series: [{ values: "B2:B4" }] }], recalc: "never" }, { tools: null });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.candidates.join(" ")).toContain("Website visits per month");
+  });
+});

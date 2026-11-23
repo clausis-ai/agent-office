@@ -1,0 +1,62 @@
+{
+  "name": "@vatsonai/office-compile",
+  "version": "0.0.0",
+  "description": "Deterministic compilers from office-spec specs to Office files: WorkbookSpec to .xlsx, DeckSpec to .pptx, DocumentSpec to .docx, rows to .csv, plus review findings.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clausis-ai/agent-office.git",
+    "directory": "packages/office-compile"
+  },
+  "homepage": "https://github.com/clausis-ai/agent-office/tree/main/packages/office-compile#readme",
+  "bugs": {
+    "url": "https://github.com/clausis-ai/agent-office/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "publint",
+    "prepack": "node ../../scripts/copy-legal.mjs"
+  },
+  "dependencies": {
+    "@ironcalc/nodejs": "^0.7.1",
+    "@vatsonai/office-read": "workspace:^",
+    "@vatsonai/office-render": "workspace:^",
+    "@vatsonai/office-spec": "workspace:^",
+    "@vatsonai/office-style": "workspace:^",
+    "docx": "9.15.3",
+    "jszip": "^3.10.1",
+    "pptxgenjs": "4.0.1",
+    "wasm-xlsxwriter": "0.13.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "filename": "quarterly-update",
+  "spec": {
+    "lang": "en-US",
+    "title": "Q3 2026 update",
+    "company": "Harbor Bikes",
+    "theme": {
+      "headFont": "Arial",
+      "bodyFont": "Arial",
+      "colors": {
+        "accent": "1F4E79",
+        "accent2": "D97706"
+      }
+    },
+    "footer": "Harbor Bikes · Q3 2026 update",
+    "slides": [
+      {
+        "kind": "title",
+        "title": "Q3 2026 update",
+        "subtitle": "Sales, service and the plan to spring"
+      },
+      {
+        "kind": "stat",
+        "title": "The quarter in three numbers",
+        "stats": [
+          {
+            "value": "$242k",
+            "caption": "Revenue in Q3, up 9% on Q3 2025"
+          },
+          {
+            "value": "47%",
+            "caption": "Share of revenue from service and repairs"
+          },
+          {
+            "value": "4.8",
+            "caption": "Average customer rating out of 5"
+          }
+        ]
+      },
+      {
+        "kind": "chart",
+        "title": "Service revenue passed bike sales in September",
+        "takeaway": "Repairs and fittings grew every month of the quarter.",
+        "chart": {
+          "type": "column",
+          "categories": [
+            "July",
+            "August",
+            "September"
+          ],
+          "series": [
+            {
+              "name": "Bike sales",
+              "values": [
+                48,
+                44,
+                39
+              ]
+            },
+            {
+              "name": "Service",
+              "values": [
+                31,
+                38,
+                42
+              ]
+            }
+          ],
+          "unit": "USD thousands"
+        }
+      },
+      {
+        "kind": "twoColumn",
+        "title": "What worked and what did not",
+        "left": {
+          "heading": "Worked",
+          "bullets": [
+            "Same-day repair slots",
+            "Fitting sessions booked online",
+            "Loyalty card for service"
+          ]
+        },
+        "right": {
+          "heading": "Did not work",
+          "bullets": [
+            "Discounts on last year's models",
+            "Saturday opening until 8 pm",
+            "Paper flyers"
+          ]
+        }
+      },
+      {
+        "kind": "bullets",
+        "title": "Next steps",
+        "bullets": [
+          "Hire a second mechanic before November",
+          "Move the service desk to the front of the store",
+          "Agree the spring order with two suppliers by January"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,167 @@
+import type { OfficeTools } from "@vatsonai/office-render";
+import { EditError } from "../errors";
+import { OfficePackage } from "../package";
+import { WorkbookEditPlanSchema, type WorkbookEditOp, type WorkbookEditPlanInput } from "../plan";
+import { colToNum, formatRef, parseRef } from "../refs";
+import { parsePlan, q, runOps, type EditOptions, type EditResult } from "../result";
+import { ZipError } from "../zip";
+import { Book } from "./book";
+import { findRow, needSheet, resolveCell, translateFormula, writeCell } from "./cells";
+import { dropCalcChain, recalc, refreshChartCaches } from "./recalc";
+import { applyRowOp, copyRowStyle } from "./rows";
+import { updateWorkbookChart } from "./charts";
+import { addSheet, renameSheet } from "./sheets";
+
+export interface EditWorkbookOptions extends EditOptions {
+  /** Override LibreOffice discovery (tests); null means not installed. */
+  tools?: OfficeTools | null;
+}
+
+/** Applies a WorkbookEditPlan to an .xlsx; untouched parts stay byte-identical. */
+export async function editWorkbook(bytes: Uint8Array, plan: WorkbookEditPlanInput | unknown, opts: EditWorkbookOptions = {}): Promise<EditResult> {
+  const parsed = parsePlan(WorkbookEditPlanSchema, plan);
+  if (!parsed.ok) return parsed;
+  let pkg: OfficePackage;
+  let book: Book;
+  try {
+    pkg = new OfficePackage(bytes);
+    book = new Book(pkg);
+    if (!book.sheets().length) throw new ZipError("No sheets");
+  } catch (err) {
+    return { ok: false, error: `Not a readable .xlsx file: ${(err as Error).message}`, candidates: [] };
+  }
+  const changes: string[] = [];
+  const warnings: string[] = [];
+  const refErrors = () => new Map(book.sheets().map((s) => [s.name, (pkg.need(s.part).match(/#REF!/g) ?? []).length]));
+  const refsBefore = refErrors();
+  const touched = new Set<string>();
+  let formulasChanged = false;
+  let chartsChanged = false;
+  const failed = await runOps(
+    parsed.plan.ops,
+    async (op: WorkbookEditOp) => {
+      switch (op.op) {
+        case "set_cell": {
+          const sheet = needSheet(book, op.sheet);
+          if (op.value === undefined && op.formula === undefined && !op.style) throw new EditError("Give value, formula or style");
+          const pos = resolveCell(book, sheet, op);
+          const r = writeCell(book, sheet, pos, { value: op.value, formula: op.formula, style: op.style });
+          touched.add(sheet.name.toLowerCase());
+          formulasChanged = true;
+          const what = op.value === undefined && op.formula === undefined ? "style" : `${q(r.before || "(empty)")} -> ${q(r.after || "(empty)")}`;
+          return `'${sheet.name}'!${r.ref}${op.column ? ` (${op.column} / ${op.row})` : ""}: ${what}${op.style && (op.value !== undefined || op.formula !== undefined) ? " + style" : ""}`;
+        }
+        case "insert_rows": {
+          const sheet = needSheet(book, op.sheet);
+          if ((op.before === undefined) === (op.after === undefined)) throw new EditError("Give before or after (a row number or a row label)");
+          const anchor = findRow(book, sheet, (op.before ?? op.after)!);
+          const at = op.before !== undefined ? anchor : anchor + 1;
+          const count = op.count ?? Math.max(1, op.values?.length ?? 1);
+          const report = applyRowOp(book, sheet, { kind: "insert", at, count });
+          if (op.copyStyle) copyRowStyle(book, sheet, at - 1, at, count);
+          const startCol = op.startColumn ? colToNum(op.startColumn) : 1;
+          (op.values ?? []).slice(0, count).forEach((row, i) =>
+            row.forEach((cell, j) => {
+              if (cell === null) return;
+              const pos = { col: startCol + j, row: at + i };
+              if (typeof cell === "object") writeCell(book, sheet, pos, { formula: cell.formula });
+              else writeCell(book, sheet, pos, { value: cell });
+            }),
+          );
+          // Columns that compute in the row above compute in the new rows too, unless a value was given.
+          let filled = 0;
+          if (op.copyStyle && at > 1) {
+            const given = new Set<string>();
+            (op.values ?? []).slice(0, count).forEach((row, i) => row.forEach((cell, j) => cell !== null && given.add(formatRef({ col: startCol + j, row: at + i }))));
+            for (const c of book.cells(sheet)) {
+              const p = parseRef(c.ref);
+              if (!p || p.row !== at - 1 || !c.formula) continue;
+              for (let r = at; r < at + count; r++) {
+                const ref = formatRef({ col: p.col, row: r });
+                if (given.has(ref)) continue;
+                writeCell(book, sheet, { col: p.col, row: r }, { formula: translateFormula(c.formula, r - p.row, 0) });
+                filled++;
+              }
+            }
+          }
+          touched.add(sheet.name.toLowerCase());
+          formulasChanged = true;
+          return `'${sheet.name}': inserted ${count} row${count === 1 ? "" : "s"} at row ${at}; ${report.formulas} formula${report.formulas === 1 ? "" : "s"} and ${report.refs} range${report.refs === 1 ? "" : "s"} shifted${filled ? `; ${filled} formula${filled === 1 ? "" : "s"} filled down from row ${at - 1}` : ""}`;
+        }
+        case "delete_rows": {
+          const sheet = needSheet(book, op.sheet);
+          const at = findRow(book, sheet, op.row);
+          const report = applyRowOp(book, sheet, { kind: "delete", at, count: op.count });
+          touched.add(sheet.name.toLowerCase());
+          formulasChanged = true;
+          if (report.removed.length) warnings.push(`Deleting rows ${at}-${at + op.count - 1} on '${sheet.name}' removed: ${report.removed.join(", ")}`);
+          return `'${sheet.name}': deleted row${op.count === 1 ? "" : "s"} ${at}${op.count > 1 ? `-${at + op.count - 1}` : ""}; ${report.formulas} formula${report.formulas === 1 ? "" : "s"} and ${report.refs} range${report.refs === 1 ? "" : "s"} shifted`;
+        }
+        case "add_sheet": {
+          await addSheet(book, op.sheet, op.position);
+          touched.add(op.sheet.name.toLowerCase());
+          formulasChanged = true;
+          return `added sheet ${q(op.sheet.name)}${op.position ? ` at tab ${op.position}` : ""}`;
+        }
+        case "update_chart": {
+          const r = updateWorkbookChart(book, op, (name) => needSheet(book, name));
+          for (const s of r.sheets) touched.add(s.toLowerCase());
+          chartsChanged = true;
+          return r.summary;
+        }
+        case "rename_sheet": {
+          const sheet = needSheet(book, op.sheet);
+          const n = renameSheet(book, sheet, op.to);
+          touched.add(op.to.toLowerCase());
+          formulasChanged = true;
+          return `renamed sheet ${q(sheet.name)} to ${q(op.to)}; ${n} formula part${n === 1 ? "" : "s"} updated`;
+        }
+      }
+    },
+    changes,
+  );
+  if (failed) return failed;
+
+  if (formulasChanged) dropCalcChain(book);
+  // A chart-only edit changes no cell: nothing to recalculate.
+  const r = formulasChanged || !chartsChanged ? await recalc(book, parsed.plan.recalc, opts.tools) : { by: null, updated: 0, errors: [], note: undefined };
+  if (r.note) warnings.push(r.note);
+  if (r.by) changes.push(`recalculated with LibreOffice: ${r.updated} cached formula result${r.updated === 1 ? "" : "s"} updated`);
+  for (const e of r.errors.slice(0, 10)) warnings.push(`'${e.sheet}'!${e.ref}${e.formula ? ` =${e.formula}` : ""} evaluates to ${e.error}`);
+  const charts = refreshChartCaches(book, touched);
+  if (charts) changes.push(`${charts} chart cache${charts === 1 ? "" : "s"} refreshed`);
+  // A #REF! a row delete left behind is worth a warning even without a recalc.
+  for (const [name, n] of refErrors()) if (n > (refsBefore.get(name) ?? 0)) warnings.push(`Sheet '${name}' has ${n - (refsBefore.get(name) ?? 0)} new #REF! reference${n - (refsBefore.get(name) ?? 0) === 1 ? "" : "s"} after the edit: a formula read a deleted row`);
+
+  const saved = pkg.save();
+  return { ok: true, dryRun: !!opts.dryRun, ...(opts.dryRun ? {} : { bytes: saved.bytes }), changes, parts: saved.changes, warnings };
+}
+
+/** A short outline for anchors: sheets, their used range, header row and row labels. */
+export function outlineWorkbook(bytes: Uint8Array, maxLabels = 12): string[] {
+  const book = new Book(new OfficePackage(bytes));
+  const out: string[] = [];
+  for (const s of book.sheets()) {
+    const cells = book.cells(s);
+    const texts = cells.filter((c) => !c.formula && c.text.trim() && !/^-?[\d.,E+-]+$/.test(c.text));
+    let maxRow = 0;
+    let maxCol = 0;
+    for (const c of cells) {
+      const p = parseRef(c.ref)!;
+      maxRow = Math.max(maxRow, p.row);
+      maxCol = Math.max(maxCol, p.col);
+    }
+    // Header row: the first row with three or more text cells, else the first text row.
+    const byRow = new Map<number, string[]>();
+    for (const c of texts) {
+      const p = parseRef(c.ref)!;
+      byRow.set(p.row, [...(byRow.get(p.row) ?? []), c.text]);
+    }
+    const header = [...byRow.entries()].sort((a, b) => a[0] - b[0]).find(([, t]) => t.length >= 3);
+    const labels = texts.filter((c) => parseRef(c.ref)!.col === 1 && (!header || parseRef(c.ref)!.row > header[0])).map((c) => c.text);
+    out.push(`[Sheet "${s.name}"${s.hidden ? " (hidden)" : ""}] ${maxRow ? `A1:${formatRef({ col: maxCol, row: maxRow })}` : "empty"}`);
+    if (header) out.push(`  header row ${header[0]}: ${header[1].join(" | ")}`);
+    if (labels.length) out.push(`  row labels: ${labels.slice(0, maxLabels).join(", ")}${labels.length > maxLabels ? `, ... (${labels.length - maxLabels} more)` : ""}`);
+  }
+  return out;
+}

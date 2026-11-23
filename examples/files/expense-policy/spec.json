@@ -1,0 +1,135 @@
+{
+  "filename": "expense-policy",
+  "spec": {
+    "lang": "en-US",
+    "title": "Expense policy",
+    "subtitle": "How to spend, approve and claim company money",
+    "font": "Arial",
+    "page": {
+      "size": "Letter",
+      "orientation": "portrait"
+    },
+    "header": "Expense policy",
+    "footer": "Internal · Version 1.1",
+    "blocks": [
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "Purpose"
+      },
+      {
+        "kind": "paragraph",
+        "text": [
+          "This policy explains which costs the company pays and how to claim them. It applies to ",
+          {
+            "text": "every employee and contractor",
+            "bold": true
+          },
+          " who spends money for the company."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "Rules"
+      },
+      {
+        "kind": "list",
+        "style": "number",
+        "items": [
+          "Spend company money only on costs for your work",
+          "Pick the cheaper option when two options do the same job",
+          "Ask your manager in writing before you spend above a limit in the table below",
+          "Never approve your own expense claim",
+          "Keep every receipt for six years"
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "Spending limits"
+      },
+      {
+        "kind": "table",
+        "columns": [
+          "Category",
+          "Limit without approval",
+          "Receipt needed"
+        ],
+        "rows": [
+          [
+            "Travel by train or bus",
+            "$250 per trip",
+            "Yes"
+          ],
+          [
+            "Hotel",
+            "$180 per night",
+            "Yes"
+          ],
+          [
+            "Meals while travelling",
+            "$60 per day",
+            "Yes"
+          ],
+          [
+            "Software and subscriptions",
+            "$50 per month",
+            "Yes"
+          ],
+          [
+            "Office supplies",
+            "$100 per order",
+            "Above $25"
+          ]
+        ],
+        "caption": "Limits are per person and include sales tax."
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "How to claim"
+      },
+      {
+        "kind": "list",
+        "style": "number",
+        "items": [
+          "Fill in the expense form within 30 days of the purchase",
+          {
+            "text": "Add the project or customer the cost belongs to",
+            "level": 1
+          },
+          {
+            "text": "Attach every receipt",
+            "level": 1
+          },
+          "Send the form to your manager for approval",
+          "Finance pays approved claims with the next monthly salary"
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "What the company does not pay"
+      },
+      {
+        "kind": "list",
+        "style": "bullet",
+        "items": [
+          "Fines and parking tickets",
+          "Personal travel added to a business trip",
+          "Alcohol, unless a client meal was approved first"
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Questions"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Ask the finance team. They review this policy every year in January."
+      }
+    ]
+  }
+}

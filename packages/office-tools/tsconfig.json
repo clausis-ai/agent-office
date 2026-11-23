@@ -1,0 +1,37 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": [
+      "node",
+      "vitest/globals"
+    ],
+    "paths": {
+      "@vatsonai/office-spec": [
+        "../office-spec/src/index.ts"
+      ],
+      "@vatsonai/office-render": [
+        "../office-render/src/index.ts"
+      ],
+      "@vatsonai/office-compile": [
+        "../office-compile/src/index.ts"
+      ],
+      "@vatsonai/office-read": [
+        "../office-read/src/index.ts"
+      ],
+      "@vatsonai/office-edit": [
+        "../office-edit/src/index.ts"
+      ],
+      "@vatsonai/office-style": [
+        "../office-style/src/index.ts"
+      ],
+      "@vatsonai/office-tools": [
+        "../office-tools/src/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "__tests__"
+  ]
+}

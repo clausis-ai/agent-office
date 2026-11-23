@@ -1,0 +1,19 @@
+{
+  "slug": "cash-flow-plan",
+  "type": "xlsx",
+  "title": "Cash flow plan, H1 2027",
+  "tool": "create_workbook",
+  "brief": "A small bike shop needs a six-month cash plan from January to June 2027. Opening cash is $40,000. Sales start at $52,000 and grow 4% a month; materials are 38% of sales; rent and salaries are $21,000 a month. Show closing cash for each month and a chart of it.",
+  "look": [
+    "Blue input cells (opening cash, growth, cost share, fixed costs): change one and every month updates.",
+    "Each month's sales, costs and closing cash are live formulas, not typed numbers.",
+    "The totals column and the native column chart of closing cash."
+  ],
+  "source": "spec",
+  "file": "cash-flow-plan.xlsx",
+  "previews": [
+    "preview-1.png"
+  ],
+  "summary": "1 sheet (Cash flow), 1 chart. 33 formulas, recalculated with LibreOffice; no formula errors.",
+  "findings": []
+}

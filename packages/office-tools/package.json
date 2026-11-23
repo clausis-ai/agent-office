@@ -1,0 +1,61 @@
+{
+  "name": "@vatsonai/office-tools",
+  "version": "0.0.0",
+  "description": "The framework-free core of the Office tools: create Word, Excel, PowerPoint and CSV files from a typed spec and read them back as text, with summaries and findings for a model. Used by the eve, MCP and AI SDK wrappers.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clausis-ai/agent-office.git",
+    "directory": "packages/office-tools"
+  },
+  "homepage": "https://github.com/clausis-ai/agent-office/tree/main/packages/office-tools#readme",
+  "bugs": {
+    "url": "https://github.com/clausis-ai/agent-office/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "publint",
+    "prepack": "node ../../scripts/copy-legal.mjs"
+  },
+  "dependencies": {
+    "@ironcalc/nodejs": "^0.7.1",
+    "@vatsonai/office-compile": "workspace:^",
+    "@vatsonai/office-edit": "workspace:^",
+    "@vatsonai/office-read": "workspace:^",
+    "@vatsonai/office-render": "workspace:^",
+    "@vatsonai/office-spec": "workspace:^",
+    "@vatsonai/office-style": "workspace:^",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

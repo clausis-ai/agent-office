@@ -1,0 +1,52 @@
+{
+  "name": "@vatsonai/office-read",
+  "version": "0.0.0",
+  "description": "Office files to plain text for a model: .docx, .xlsx, .pptx and .csv bytes in, text out, with size caps and a mark on hidden sheets, rows, slides, text and comments.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clausis-ai/agent-office.git",
+    "directory": "packages/office-read"
+  },
+  "homepage": "https://github.com/clausis-ai/agent-office/tree/main/packages/office-read#readme",
+  "bugs": {
+    "url": "https://github.com/clausis-ai/agent-office/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "publint",
+    "prepack": "node ../../scripts/copy-legal.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "jszip": "^3.10.1",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

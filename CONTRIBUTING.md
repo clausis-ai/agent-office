@@ -1,0 +1,106 @@
+# Contributing
+
+Thank you for helping. Bug reports with a small spec that shows the problem
+are the most useful thing you can send. Please follow the
+[code of conduct](CODE_OF_CONDUCT.md). Report security problems privately, as
+[SECURITY.md](SECURITY.md) explains.
+
+## Set up
+
+- Node 24 (see `.nvmrc`). The engine packages, `@vatsonai/office-tools` and
+  `@vatsonai/office-mcp` also run on Node 20 and 22; `@vatsonai/eve-office`,
+  `@vatsonai/ai-sdk-office` (its tests run ai 7) and the example agents are
+  checked on 24.
+- pnpm 9: `corepack enable` picks the version in `package.json`.
+- Optional: LibreOffice and Poppler (`soffice`, `pdftoppm`). Without them the
+  render, recalc and layout tests skip, and `pnpm samples` does not run.
+  Debian or Ubuntu: `sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-impress libreoffice-writer poppler-utils`.
+  macOS: `brew install --cask libreoffice && brew install poppler`.
+
+```bash
+pnpm install
+pnpm build
+pnpm test
+```
+
+## Checks
+
+CI runs all of these. Run them before you open a pull request.
+
+| Command | What it checks |
+|---|---|
+| `pnpm build` | ESM and `.d.ts` for every package (tsup; `eve extension build` for eve-office) |
+| `pnpm typecheck` | `tsc --noEmit` in every package |
+| `pnpm lint` | `publint` on every package |
+| `pnpm test` | vitest; LibreOffice tests skip when it is not installed |
+| `pnpm pack:check` | packs each package, installs the tarballs in an empty project, compiles a sample, runs the office-mcp command over stdio, mounts eve-office in a fresh agent, runs one ai-sdk-office tool |
+| `pnpm readme:check` | the README code blocks equal the files in `examples/readme` |
+| `pnpm --filter office-readme-examples typecheck` | those files compile |
+| `pnpm name:check` | no company or product names outside the agreed places |
+| `pnpm secret:check` | no key-shaped values and no env files in tracked files (`--history` checks the whole git log) |
+| `pnpm licences:check` | `THIRD_PARTY_NOTICES` matches the production dependency tree |
+
+Never commit keys, tokens or `.env` files. Use environment variables in your
+shell, not in files in the repository. `pnpm secret:check` fails the build if
+one gets in.
+
+## Changes that change files
+
+A change to how a file looks or what it contains needs:
+
+1. A test that fails without the change. Run it once without your fix and
+   say so in the pull request.
+2. A look at the result. Render the file (`renderToPngs` in
+   `@vatsonai/office-render`, or `pnpm samples` for the README samples) and
+   look at the pages.
+3. Plain English in anything a model or a person reads: tool descriptions,
+   schema descriptions, findings, docs. Short sentences.
+
+## Changesets
+
+Every change a user of a package can notice needs a changeset:
+
+```bash
+pnpm changeset
+```
+
+Pick the bump by semver. While the packages are 0.x, a spec change that breaks
+stored specs is a minor bump and needs a migration note. The ten packages are
+linked, so a release moves them to the same version. To release, a maintainer
+runs `pnpm version-packages` on a branch, which turns the changesets into
+version bumps and `CHANGELOG.md` entries, and merges it through a normal pull
+request; the release workflow then publishes (see
+[docs/repo-settings.md](docs/repo-settings.md#release-flow)).
+
+## Commits
+
+- One logical change per commit, with a message that says what and why.
+- Sign off every commit (`git commit -s`). The sign-off states that you may
+  contribute the change under the project's licence (the
+  [Developer Certificate of Origin](https://developercertificate.org/)).
+- Signed commits (GPG or SSH) are welcome. The `main` branch may require them.
+
+## Add a locale
+
+Locales control number and date formats, paper size, spelling language and a
+few labels. They never imply a country's law or tax rules.
+
+1. `packages/office-spec/src/rules.ts`: add the tag to `LOCALE_CONVENTIONS`
+   (language, Excel date format, default money format) and the language to
+   `LANGUAGE_DEFAULT_REGION`.
+2. `packages/office-compile/src/xlsx/compile.ts`: add the word for "Total" to
+   `TOTAL_LABEL`.
+3. `docs/design-rules.md`: add a row to the locale conventions table.
+4. Add a test that compiles a workbook in the new locale and checks the
+   formats, as the existing locale tests do.
+5. Add a changeset.
+
+Paper size follows the region: Letter for the US and Canada, A4 elsewhere
+(`paperFor` in `packages/office-compile/src/xlsx/print.ts`).
+
+## Regenerate pictures
+
+- Samples: `pnpm build && pnpm samples` (needs LibreOffice and Poppler).
+- Drawings: edit `docs/diagrams/src/spec.mjs` and render it with an
+  Excalidraw spec engine, or edit the `.excalidraw` files at excalidraw.com and
+  export the SVG.

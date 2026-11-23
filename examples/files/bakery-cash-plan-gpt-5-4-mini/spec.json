@@ -1,0 +1,351 @@
+{
+  "filename": "bakery_cash_plan_2027",
+  "spec": {
+    "version": 1,
+    "locale": "en-GB",
+    "title": "6-month cash plan for small bakery (Jan-Jun 2027)",
+    "font": {
+      "name": "Arial",
+      "size": 11
+    },
+    "styles": [
+      {
+        "id": "header",
+        "bold": true,
+        "fill": "D9EAF7",
+        "border": "bottom",
+        "align": "center"
+      },
+      {
+        "id": "input",
+        "numFmt": "€#,##0",
+        "fill": "FFF2CC"
+      },
+      {
+        "id": "calc",
+        "numFmt": "€#,##0"
+      },
+      {
+        "id": "total",
+        "bold": true,
+        "numFmt": "€#,##0",
+        "fill": "E2F0D9",
+        "border": "topBottom"
+      },
+      {
+        "id": "label",
+        "bold": true
+      },
+      {
+        "id": "note",
+        "italic": true,
+        "fontColor": "6B7280"
+      }
+    ],
+    "sheets": [
+      {
+        "name": "Cash Plan",
+        "columns": [
+          {
+            "col": "A",
+            "width": 22
+          },
+          {
+            "col": "B",
+            "width": 14
+          },
+          {
+            "col": "C",
+            "width": 14
+          },
+          {
+            "col": "D",
+            "width": 16
+          },
+          {
+            "col": "E",
+            "width": 14
+          },
+          {
+            "col": "F",
+            "width": 14
+          },
+          {
+            "col": "G",
+            "width": 14
+          }
+        ],
+        "freeze": {
+          "rows": 2,
+          "cols": 1
+        },
+        "cells": [
+          {
+            "ref": "A1",
+            "value": "Small Bakery Cash Plan Jan-Jun 2027",
+            "style": "label"
+          },
+          {
+            "ref": "A2",
+            "value": "EUR",
+            "style": "note"
+          },
+          {
+            "ref": "B2",
+            "value": "Jan-27",
+            "style": "header"
+          },
+          {
+            "ref": "C2",
+            "value": "Feb-27",
+            "style": "header"
+          },
+          {
+            "ref": "D2",
+            "value": "Mar-27",
+            "style": "header"
+          },
+          {
+            "ref": "E2",
+            "value": "Apr-27",
+            "style": "header"
+          },
+          {
+            "ref": "F2",
+            "value": "May-27",
+            "style": "header"
+          },
+          {
+            "ref": "G2",
+            "value": "Jun-27",
+            "style": "header"
+          },
+          {
+            "ref": "A3",
+            "value": "Opening cash",
+            "style": "label"
+          },
+          {
+            "ref": "B3",
+            "value": 20000,
+            "style": "input"
+          },
+          {
+            "ref": "C3",
+            "formula": "=B7",
+            "style": "calc"
+          },
+          {
+            "ref": "D3",
+            "formula": "=C7",
+            "style": "calc"
+          },
+          {
+            "ref": "E3",
+            "formula": "=D7",
+            "style": "calc"
+          },
+          {
+            "ref": "F3",
+            "formula": "=E7",
+            "style": "calc"
+          },
+          {
+            "ref": "G3",
+            "formula": "=F7",
+            "style": "calc"
+          },
+          {
+            "ref": "A4",
+            "value": "Revenue",
+            "style": "label"
+          },
+          {
+            "ref": "B4",
+            "value": 15000,
+            "style": "input"
+          },
+          {
+            "ref": "C4",
+            "formula": "=B4*1.03",
+            "style": "calc"
+          },
+          {
+            "ref": "D4",
+            "formula": "=C4*1.03",
+            "style": "calc"
+          },
+          {
+            "ref": "E4",
+            "formula": "=D4*1.03",
+            "style": "calc"
+          },
+          {
+            "ref": "F4",
+            "formula": "=E4*1.03",
+            "style": "calc"
+          },
+          {
+            "ref": "G4",
+            "formula": "=F4*1.03",
+            "style": "calc"
+          },
+          {
+            "ref": "A5",
+            "value": "Variable costs (60% of revenue)",
+            "style": "label"
+          },
+          {
+            "ref": "B5",
+            "formula": "=B4*60%",
+            "style": "calc"
+          },
+          {
+            "ref": "C5",
+            "formula": "=C4*60%",
+            "style": "calc"
+          },
+          {
+            "ref": "D5",
+            "formula": "=D4*60%",
+            "style": "calc"
+          },
+          {
+            "ref": "E5",
+            "formula": "=E4*60%",
+            "style": "calc"
+          },
+          {
+            "ref": "F5",
+            "formula": "=F4*60%",
+            "style": "calc"
+          },
+          {
+            "ref": "G5",
+            "formula": "=G4*60%",
+            "style": "calc"
+          },
+          {
+            "ref": "A6",
+            "value": "Rent",
+            "style": "label"
+          },
+          {
+            "ref": "B6",
+            "value": 4000,
+            "style": "input"
+          },
+          {
+            "ref": "C6",
+            "value": 4000,
+            "style": "input"
+          },
+          {
+            "ref": "D6",
+            "value": 4000,
+            "style": "input"
+          },
+          {
+            "ref": "E6",
+            "value": 4000,
+            "style": "input"
+          },
+          {
+            "ref": "F6",
+            "value": 4000,
+            "style": "input"
+          },
+          {
+            "ref": "G6",
+            "value": 4000,
+            "style": "input"
+          },
+          {
+            "ref": "A7",
+            "value": "Closing cash",
+            "style": "total"
+          },
+          {
+            "ref": "B7",
+            "formula": "=B3+B4-B5-B6",
+            "style": "total"
+          },
+          {
+            "ref": "C7",
+            "formula": "=C3+C4-C5-C6",
+            "style": "total"
+          },
+          {
+            "ref": "D7",
+            "formula": "=D3+D4-D5-D6",
+            "style": "total"
+          },
+          {
+            "ref": "E7",
+            "formula": "=E3+E4-E5-E6",
+            "style": "total"
+          },
+          {
+            "ref": "F7",
+            "formula": "=F3+F4-F5-F6",
+            "style": "total"
+          },
+          {
+            "ref": "G7",
+            "formula": "=G3+G4-G5-G6",
+            "style": "total"
+          },
+          {
+            "ref": "A9",
+            "value": "Assumptions",
+            "style": "label"
+          },
+          {
+            "ref": "A10",
+            "value": "Revenue growth per month",
+            "style": "label"
+          },
+          {
+            "ref": "B10",
+            "value": 0.03,
+            "style": "input"
+          },
+          {
+            "ref": "A11",
+            "value": "Variable cost % of revenue",
+            "style": "label"
+          },
+          {
+            "ref": "B11",
+            "value": 0.6,
+            "style": "input"
+          }
+        ],
+        "charts": [
+          {
+            "type": "line",
+            "title": "Closing cash by month",
+            "anchor": "I2",
+            "widthCols": 9,
+            "heightRows": 15,
+            "categories": "Cash Plan!B2:G2",
+            "series": [
+              {
+                "name": "Closing cash",
+                "values": "Cash Plan!B7:G7",
+                "color": "0F766E"
+              }
+            ],
+            "yAxis": {
+              "title": "EUR",
+              "numFmt": "€#,##0"
+            },
+            "legend": "none"
+          }
+        ],
+        "gridlines": true,
+        "landscape": true
+      }
+    ]
+  }
+}

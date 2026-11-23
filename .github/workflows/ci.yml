@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm name:check
+      - run: pnpm repo:check
+      - run: pnpm workflow:check
+      - run: pnpm readme:check
+      - run: pnpm secret:check
+      - run: pnpm licences:check
+      - run: pnpm registry:check
+      # eve, the eve-office extension and its fixture agent need Node 24 or
+      # newer; on Node 20 and 22 only the engine packages are checked.
+      # Tests that need LibreOffice and Poppler skip when they are absent.
+      - name: Engine packages (Node 20, 22)
+        if: matrix.node != 24
+        run: |
+          pnpm -r --filter "./packages/office-*" run build
+          pnpm -r --filter "./packages/office-*" run typecheck
+          pnpm -r --filter "./packages/office-*" run lint
+          pnpm -r --filter "./packages/office-*" run test
+          pnpm pack:check
+      - name: All packages and the fixture agent (Node 24)
+        if: matrix.node == 24
+        run: |
+          pnpm build
+          pnpm typecheck
+          pnpm --filter office-fixture-agent typecheck
+          pnpm --filter office-readme-examples typecheck
+          pnpm --filter office-scenarios typecheck
+          pnpm lint
+          pnpm test
+          pnpm --filter office-scenarios test
+          pnpm pack:check
+
+  render:
+    # The same tests with LibreOffice and Poppler installed, so the render,
+    # recalc and layout-scan tests run instead of skipping.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-impress libreoffice-writer poppler-utils libxml2-utils
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      # The ECMA-376 schemas are downloaded on first use (not vendored: see
+      # scripts/ooxml-check/schemas.ts); the cache keeps CI off Ecma's server.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/office-ooxml-check
+          key: ecma-376-5th-${{ hashFiles('scripts/ooxml-check/schemas.ts') }}
+      - run: pnpm --filter office-ooxml-check typecheck
+      # --tests also runs scripts/ooxml-check's own tests: the property tests
+      # (FUZZ_RUNS per format, capped at FUZZ_MS each) and the perf budgets.
+      - name: OOXML schema and semantic checks, fuzzing and perf budgets
+        env:
+          # A fixed seed keeps the gate deterministic; run without it locally to explore.
+          FUZZ_SEED: "20261122"
+          FUZZ_RUNS: "100"
+          FUZZ_MS: "60000"
+        run: pnpm validate:ooxml --tests
+
+  scorecard:
+    # The office file scorecard (scripts/scorecard) in a plain Ubuntu
+    # container with LibreOffice, Poppler and metric-compatible fonts. It must
+    # pass on the briefs and fail on the seeded defects.
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:24.04
+    steps:
+      - name: System packages
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates git curl xz-utils \
+            libreoffice-calc libreoffice-impress libreoffice-writer poppler-utils \
+            fonts-liberation fonts-dejavu-core
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r --filter "./packages/office-*" run build
+      - run: pnpm --filter office-scorecard typecheck
+      - name: Scorecard
+        run: node scripts/scorecard/run.ts --out scorecard.md
+      - name: A seeded defect turns the scorecard red
+        run: |
+          set +e
+          node scripts/scorecard/run.ts --seeded
+          code=$?
+          if [ "$code" -ne 1 ]; then echo "expected exit code 1 on the seeded defects, got $code" >&2; exit 1; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: scorecard
+          path: scorecard.md
+          if-no-files-found: ignore

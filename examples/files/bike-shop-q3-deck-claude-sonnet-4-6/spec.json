@@ -1,0 +1,113 @@
+{
+  "filename": "Bike Shop Q3 Results",
+  "spec": {
+    "title": "Bike Shop Q3 Results",
+    "author": "Management Team",
+    "slideNumbers": true,
+    "aspect": "16:9",
+    "theme": {
+      "headFont": "Arial",
+      "bodyFont": "Arial",
+      "colors": {
+        "accent": "1D6FA4",
+        "accent2": "F59E0B",
+        "ink": "1F2937",
+        "muted": "6B7280",
+        "paper": "FFFFFF"
+      }
+    },
+    "slides": [
+      {
+        "kind": "title",
+        "title": "Q3 2024 Results",
+        "subtitle": "Bike Shop Team Meeting · October 2024"
+      },
+      {
+        "kind": "stat",
+        "title": "Q3 at a Glance",
+        "stats": [
+          {
+            "value": "€420,000",
+            "caption": "Total Revenue"
+          },
+          {
+            "value": "+12%",
+            "caption": "vs. Q3 Last Year"
+          },
+          {
+            "value": "31%",
+            "caption": "Gross Margin"
+          },
+          {
+            "value": "2",
+            "caption": "Stores Now Open"
+          }
+        ]
+      },
+      {
+        "kind": "chart",
+        "title": "Revenue: Q3 This Year vs. Last Year",
+        "takeaway": "Revenue grew 12% year-on-year, reaching €420,000 in Q3 2024.",
+        "chart": {
+          "type": "column",
+          "categories": [
+            "Q3 Last Year",
+            "Q3 This Year"
+          ],
+          "unit": "EUR",
+          "numFmt": "#,##0",
+          "showValues": true,
+          "series": [
+            {
+              "name": "Revenue (EUR)",
+              "values": [
+                375000,
+                420000
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "kind": "bullets",
+        "title": "Second Store Opening — September 2024",
+        "bullets": [
+          "New location successfully launched in September 2024",
+          "Expands our reach to a second neighbourhood / catchment area",
+          "Early customer footfall tracking is on target",
+          "Integration with central inventory and POS system complete",
+          "Dedicated opening team now transitioning to steady-state operations"
+        ]
+      },
+      {
+        "kind": "twoColumn",
+        "title": "Key Risks to Watch",
+        "left": {
+          "heading": "⚠ Supply Delays",
+          "bullets": [
+            "Ongoing supplier lead-time extensions of 4–8 weeks",
+            "Risk of stock-outs on high-demand models heading into autumn",
+            "Mitigation: earlier bulk orders placed for Q4",
+            "Monitoring weekly with our two main distributors"
+          ]
+        },
+        "right": {
+          "heading": "⚠ Staff Turnover",
+          "bullets": [
+            "Two mechanics left in Q3; roles currently unfilled",
+            "Increased pressure on remaining workshop staff",
+            "Mitigation: competitive pay review underway",
+            "Apprenticeship programme being explored for Q1 2025"
+          ]
+        }
+      },
+      {
+        "kind": "closing",
+        "title": "Team Decision Needed",
+        "subtitle": "Approve the hiring of 2 qualified mechanics to restore workshop capacity, support the second store, and reduce staff-turnover risk.",
+        "contact": "Please confirm your approval before the end of this meeting."
+      }
+    ],
+    "version": 1
+  }
+}

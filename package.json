@@ -1,0 +1,43 @@
+{
+  "name": "office-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.12.3",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm -r --filter \"./packages/*\" run build",
+    "test": "pnpm -r --filter \"./packages/*\" run test",
+    "typecheck": "pnpm -r --filter \"./packages/*\" run typecheck",
+    "lint": "pnpm -r --filter \"./packages/*\" run lint",
+    "pack:check": "node scripts/pack-check.mjs",
+    "name:check": "node scripts/name-check.mjs",
+    "readme:check": "node scripts/readme-check.mjs",
+    "licences": "node scripts/licence-scan.mjs",
+    "licences:check": "node scripts/licence-scan.mjs --check",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && changeset publish",
+    "secret:check": "node scripts/secret-check.mjs",
+    "samples": "node scripts/samples.mjs",
+    "registry:build": "node scripts/registry-build.mjs",
+    "registry:check": "node scripts/registry-build.mjs --check",
+    "demo": "node scripts/demo/record.mjs",
+    "validate:ooxml": "node scripts/ooxml-check/run.ts",
+    "scorecard": "pnpm --filter office-scorecard scorecard",
+    "examples": "node scripts/examples.mjs",
+    "repo:check": "node scripts/repo-url.mjs",
+    "workflow:check": "node scripts/workflow-check.mjs",
+    "repo:set": "node scripts/repo-url.mjs --write"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.29.0",
+    "@types/node": "^22.15.0",
+    "fast-check": "^4",
+    "publint": "^0.3.12",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

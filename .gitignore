@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.tgz
+coverage/
+.DS_Store
+.turbo/
+*.log
+packages/*/LICENSE
+packages/*/NOTICE
+packages/*/THIRD_PARTY_NOTICES
+
+# env files and secrets never go into git
+.env
+.env.*
+*.env
+!.env.example
+public/

@@ -1,0 +1,34 @@
+{
+  "name": "office-fixture-agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fixture eve agent that mounts @vatsonai/eve-office, for the offline mount test and local live checks.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "eve build",
+    "dev": "eve dev",
+    "info": "eve info --json",
+    "typecheck": "tsc --noEmit",
+    "eval": "eve eval --exclude-tag live",
+    "eval:live": "eve eval --tag live",
+    "eval:quality": "eve eval --tag quality"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.94",
+    "@vatsonai/eve-office": "workspace:*",
+    "@vatsonai/office-compile": "workspace:*",
+    "@vatsonai/office-render": "workspace:^",
+    "@vatsonai/office-spec": "workspace:*",
+    "ai": "^7.0.172",
+    "eve": "1.3.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "just-bash": "^3.6.1",
+    "typescript": "^5.9.3"
+  }
+}

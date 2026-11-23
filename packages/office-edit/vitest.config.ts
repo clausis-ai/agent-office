@@ -1,0 +1,7 @@
+import { defineConfig } from "vitest/config";
+import { workspaceAlias } from "../../vitest.shared";
+
+export default defineConfig({
+  resolve: { alias: workspaceAlias },
+  test: { globals: true, testTimeout: 60_000 },
+});

@@ -1,0 +1,115 @@
+{
+  "filename": "board-update",
+  "spec": {
+    "lang": "en-US",
+    "title": "Board update, November 2026",
+    "company": "Northwind Foods",
+    "theme": {
+      "headFont": "Arial",
+      "bodyFont": "Arial",
+      "colors": {
+        "accent": "0F766E",
+        "accent2": "B45309"
+      }
+    },
+    "footer": "Northwind Foods · Board update · Confidential",
+    "slides": [
+      {
+        "kind": "title",
+        "title": "Board update",
+        "subtitle": "November 2026 · Results, second plant and one decision"
+      },
+      {
+        "kind": "table",
+        "title": "Results to the end of October",
+        "columns": [
+          "Measure",
+          "Plan",
+          "Actual",
+          "Difference"
+        ],
+        "rows": [
+          [
+            "Revenue (USD m)",
+            18.4,
+            19.1,
+            "+0.7"
+          ],
+          [
+            "Gross margin",
+            "34%",
+            "33%",
+            "-1 pt"
+          ],
+          [
+            "Operating costs (USD m)",
+            4.2,
+            4,
+            "-0.2"
+          ],
+          [
+            "Cash at month end (USD m)",
+            3.1,
+            3.6,
+            "+0.5"
+          ]
+        ],
+        "align": [
+          "left",
+          "right",
+          "right",
+          "right"
+        ]
+      },
+      {
+        "kind": "timeline",
+        "title": "Second plant: the road to first production",
+        "steps": [
+          {
+            "label": "Dec 2026",
+            "title": "Lease signed",
+            "body": "Ten-year lease, option to buy"
+          },
+          {
+            "label": "Feb 2027",
+            "title": "Fit-out",
+            "body": "Cold store and two lines"
+          },
+          {
+            "label": "Apr 2027",
+            "title": "Hiring",
+            "body": "24 operators, 2 shift leads"
+          },
+          {
+            "label": "Jun 2027",
+            "title": "Trial runs",
+            "body": "Customer samples signed off"
+          },
+          {
+            "label": "Aug 2027",
+            "title": "First production",
+            "body": "One shift, five days"
+          }
+        ]
+      },
+      {
+        "kind": "bullets",
+        "title": "Risks we are watching",
+        "bullets": [
+          "Packaging prices rise again in the first quarter",
+          {
+            "text": "Two suppliers asked for new contracts",
+            "level": 1
+          },
+          "The fit-out contractor has a full order book",
+          "Hiring operators in the area takes about ten weeks"
+        ]
+      },
+      {
+        "kind": "closing",
+        "title": "Decision for the board",
+        "subtitle": "Approve the second plant lease and a fit-out budget of USD 2.4 million."
+      }
+    ]
+  }
+}

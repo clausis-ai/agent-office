@@ -1,0 +1,19 @@
+{
+  "slug": "budget-vs-actual",
+  "type": "xlsx",
+  "title": "Budget vs actual, Q3 2026",
+  "tool": "create_workbook",
+  "brief": "Finance wants the Q3 2026 operating costs against budget for seven cost lines, with the variance in dollars and percent, and a flag on every line where the variance is more than 5%. The threshold must be easy to change.",
+  "look": [
+    "The flag threshold in B3 is an input; the Flag column is a formula that reads it.",
+    "Conditional formatting marks flagged lines red and overspends in red text.",
+    "A bar chart compares budget and actual per cost line."
+  ],
+  "source": "spec",
+  "file": "budget-vs-actual.xlsx",
+  "previews": [
+    "preview-1.png"
+  ],
+  "summary": "1 sheet (Q3 2026), 1 chart. 26 formulas, recalculated with LibreOffice; no formula errors.",
+  "findings": []
+}

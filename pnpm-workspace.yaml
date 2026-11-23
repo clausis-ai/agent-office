@@ -1,0 +1,14 @@
+packages:
+  - "packages/*"
+  - "examples/*"
+  - "scripts/scorecard"
+  - "scripts/ooxml-check"
+  - "evals/scenarios"
+
+onlyBuiltDependencies:
+  - "@ironcalc/nodejs"
+  - esbuild
+
+ignoredOptionalDependencies:
+  - "@mongodb-js/zstd"
+  - "node-liblzma"

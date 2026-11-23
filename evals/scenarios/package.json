@@ -1,0 +1,25 @@
+{
+  "name": "office-scenarios",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Scenario library: business document requests with deterministic expectations, and the checks that score a produced file.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "inputs": "node make-inputs.ts",
+    "test": "node --test check.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vatsonai/office-compile": "workspace:*",
+    "@vatsonai/office-read": "workspace:*",
+    "@vatsonai/office-spec": "workspace:*",
+    "jszip": "^3.10.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  }
+}
