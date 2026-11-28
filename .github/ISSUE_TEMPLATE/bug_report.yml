@@ -1,0 +1,57 @@
+name: Bug report
+description: A file looks wrong, a tool fails, or a package does not do what its README says.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Please do not attach confidential files. A small spec that shows the problem is the most useful thing you can send.
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - "@vatsonai/eve-office"
+        - "@vatsonai/office-compile"
+        - "@vatsonai/office-spec"
+        - "@vatsonai/office-render"
+        - "@vatsonai/office-read"
+        - "@vatsonai/office-style"
+        - "@vatsonai/office-edit"
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Node version, operating system, eve version (for eve-office), LibreOffice version or "not installed".
+      placeholder: "Node 24.2, Ubuntu 24.04, eve 1.3.0, LibreOffice 24.8"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected and what you got. Screenshots of the rendered page help.
+    validations:
+      required: true
+  - type: textarea
+    id: spec
+    attributes:
+      label: Spec or input that shows it
+      description: The smallest spec (JSON) or file that shows the problem.
+      render: json
+  - type: textarea
+    id: findings
+    attributes:
+      label: Findings or error text
+      description: The tool result, `feedback` or stack trace.
+      render: text

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommitTypeAll(chore)"],
+  "schedule": ["before 6am on monday"],
+  "labels": ["dependencies"],
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+  "packageRules": [
+    {
+      "description": "Every other update: one grouped pull request a week.",
+      "matchPackageNames": ["*"],
+      "groupName": "weekly dependencies",
+      "groupSlug": "weekly"
+    },
+    {
+      "description": "eve on its own pull request, as soon as a release is out.",
+      "matchPackageNames": ["eve"],
+      "groupName": "eve",
+      "groupSlug": "eve",
+      "schedule": ["at any time"],
+      "minimumReleaseAge": null,
+      "prPriority": 10
+    },
+    {
+      "description": "eve-office builds with the oldest supported eve (1.0.0) so 1.x agents accept the package; the peer range changes by hand.",
+      "matchFileNames": ["packages/eve-office/package.json"],
+      "matchPackageNames": ["eve"],
+      "enabled": false
+    }
+  ]
+}

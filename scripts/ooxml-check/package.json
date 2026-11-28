@@ -1,0 +1,28 @@
+{
+  "name": "office-ooxml-check",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OOXML checks: ECMA-376 schema validation (schemas downloaded at run time), semantic package checks, real Office open checks, fuzzing and perf budgets.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "validate": "node run.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vatsonai/office-compile": "workspace:*",
+    "@vatsonai/office-read": "workspace:*",
+    "@vatsonai/office-render": "workspace:*",
+    "@vatsonai/office-spec": "workspace:*",
+    "jszip": "^3.10.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "fast-check": "^4.11.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

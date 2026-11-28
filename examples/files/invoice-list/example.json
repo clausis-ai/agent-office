@@ -1,0 +1,19 @@
+{
+  "slug": "invoice-list",
+  "type": "csv",
+  "title": "Open invoices",
+  "tool": "write_csv",
+  "brief": "Export the open and overdue customer invoices to CSV for the bookkeeping system: invoice number, customer, issue and due date, amount, currency and status.",
+  "look": [
+    "UTF-8 with a byte order mark, so Excel reads it correctly.",
+    "Numbers stay numbers; dates are ISO text.",
+    "The customer name that starts with '=' is written as text, so a spreadsheet does not run it as a formula."
+  ],
+  "source": "spec",
+  "file": "invoice-list.csv",
+  "previews": [
+    "preview-1.png"
+  ],
+  "summary": "8 rows plus a header row, 7 columns, delimiter \",\". Header: \"Invoice\", \"Customer\", \"Issue date\", \"Due date\", \"Amount\", \"Currency\", \"Status\". It must match the column names the person gave, character for character (case, accents, spelling, order).",
+  "findings": []
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "vatsonai",
+  "homepage": "https://github.com/clausis-ai/agent-office#readme",
+  "items": [
+    {
+      "name": "office",
+      "type": "registry:item",
+      "title": "Vatson Office",
+      "description": "Create Word, Excel, PowerPoint and CSV files from a typed spec, and read .docx, .xlsx, .pptx and .csv attachments as text.",
+      "dependencies": ["@vatsonai/eve-office"],
+      "meta": {
+        "eve": {
+          "requires": ">=1.0.0"
+        }
+      },
+      "files": [
+        {
+          "path": "extensions/office.ts",
+          "type": "registry:file",
+          "target": "agent/extensions/office.ts"
+        }
+      ]
+    }
+  ]
+}

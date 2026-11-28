@@ -1,0 +1,187 @@
+import { buildDocument } from "@vatsonai/office-compile";
+import { readText } from "@vatsonai/office-read";
+import { validatePackage } from "@vatsonai/office-render";
+import { EXAMPLE_DOCUMENT_SPEC } from "@vatsonai/office-spec";
+import { comparePackages, editDocument, outlineDocument, type EditResult, type EditSuccess } from "../src/index";
+import { OfficePackage } from "../src/package";
+import { handDocument } from "./fixtures";
+
+function ok(r: EditResult): EditSuccess & { bytes: Uint8Array } {
+  if (!r.ok) throw new Error(`${r.error} | candidates: ${r.candidates.join("; ")}`);
+  return r as EditSuccess & { bytes: Uint8Array };
+}
+
+const doc = (bytes: Uint8Array) => new OfficePackage(bytes).need("word/document.xml");
+const text = async (bytes: Uint8Array) => (await readText(bytes, { kind: "docx" })).text;
+
+describe("editDocument on a hand-written document", () => {
+  const src = handDocument();
+
+  it("replaces text split across runs and keeps each run's formatting", async () => {
+    const r = ok(await editDocument(src, { ops: [{ op: "replace_text", find: "monthly report", replace: "weekly summary" }] }));
+    const xml = doc(r.bytes);
+    // The new text sits in the run where the match started (plain); the italic run lost its part.
+    expect(xml).toContain('<w:r><w:t xml:space="preserve">Acme sends a weekly summary</w:t></w:r>');
+    expect(xml).not.toContain("thly re");
+    expect(xml).toContain('<w:t xml:space="preserve"> by the 5th day.</w:t>');
+    expect(xml).toContain('<w:bookmarkStart w:id="0" w:name="scope"/>');
+    expect(await text(r.bytes)).toContain("Acme sends a weekly summary by the 5th day.");
+    const cmp = comparePackages(src, r.bytes);
+    expect(cmp.changed).toEqual(["word/document.xml"]);
+    expect(cmp.recompressed).toEqual([]);
+    expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
+  });
+
+  it("fills placeholders cut across runs, in the body, a table and the header", async () => {
+    const r = ok(await editDocument(src, { ops: [{ op: "fill_placeholders", values: { "Client name": "Bolt Kft.", "Monthly fee": "EUR 1,200", "Start date": "1 January", Company: "Acme" } }] }));
+    const t = await text(r.bytes);
+    expect(t).toContain("This agreement is between Bolt Kft. and Acme Ltd.");
+    expect(t).toContain("The fee is EUR 1,200 per month.");
+    expect(t).toContain("Start | 1 January");
+    expect(new OfficePackage(r.bytes).need("word/header1.xml")).toContain("Acme confidential");
+    // The filled name keeps the bold of the run it started in.
+    expect(doc(r.bytes)).toContain('<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">Bolt Kft.</w:t></w:r>');
+    expect(r.changes[0]).toContain("Client name (1x)");
+  });
+
+  it("records edits as tracked changes", async () => {
+    const r = ok(
+      await editDocument(src, {
+        track: { author: "Legal team", date: "2026-11-22T10:00:00Z" },
+        ops: [
+          { op: "replace_text", find: "30 days", replace: "14 days" },
+          { op: "insert_blocks", anchor: { heading: "Late payment" }, position: "section_end", blocks: [{ kind: "paragraph", text: "Interest is 8% a year." }] },
+          { op: "delete_section", heading: "Term" },
+        ],
+      }),
+    );
+    const xml = doc(r.bytes);
+    expect(xml).toMatch(/<w:del w:id="\d+" w:author="Legal team" w:date="2026-11-22T10:00:00Z"><w:r><w:delText xml:space="preserve">30 days<\/w:delText><\/w:r><\/w:del>/);
+    expect(xml).toMatch(/<w:ins w:id="\d+" w:author="Legal team" w:date="2026-11-22T10:00:00Z"><w:r><w:t xml:space="preserve">14 days<\/w:t><\/w:r><\/w:ins>/);
+    expect(xml).toContain("Interest is 8% a year.");
+    expect(xml).toMatch(/<w:pPr><w:rPr><w:ins w:id="\d+" w:author="Legal team"/);
+    // The deleted section stays in the file, marked deleted, table rows too.
+    expect(xml).toContain('<w:delText xml:space="preserve">Term</w:delText>');
+    expect(xml).toMatch(/<w:trPr><w:del /);
+    const ids = [...xml.matchAll(/<w:(?:ins|del) w:id="(\d+)"/g)].map((m) => m[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
+  });
+
+  it("inserts DocumentSpec blocks in the document's own styles", async () => {
+    const r = ok(
+      await editDocument(src, {
+        ops: [
+          {
+            op: "insert_blocks",
+            anchor: { heading: "Fees" },
+            position: "section_end",
+            blocks: [
+              { kind: "heading", level: 2, text: "Discounts" },
+              { kind: "paragraph", text: [{ text: "Early payment ", bold: true }, "earns 2%."] },
+              { kind: "list", style: "number", items: ["Pay within 10 days", "Quote the invoice number"] },
+              { kind: "list", style: "bullet", items: ["Bank transfer only"] },
+              { kind: "table", columns: ["Paid within", "Discount"], rows: [["10 days", 0.02], ["20 days", 0.01]] },
+            ],
+          },
+        ],
+      }),
+    );
+    const xml = doc(r.bytes);
+    expect(xml).toContain('<w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t xml:space="preserve">Discounts</w:t>');
+    expect(xml).toContain('<w:tblStyle w:val="TableGrid"/>');
+    const numbering = new OfficePackage(r.bytes).need("word/numbering.xml");
+    // A numbered list restarts at 1 on the document's decimal list; bullets get a new abstract list.
+    expect(numbering).toContain('<w:num w:numId="2"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>');
+    expect(numbering).toMatch(/<w:abstractNum w:abstractNumId="1">[\s\S]*w:val="bullet"/);
+    expect(numbering.indexOf("<w:abstractNum w:abstractNumId=\"1\"")).toBeLessThan(numbering.indexOf("<w:num "));
+    const t = await text(r.bytes);
+    expect(t.indexOf("Discounts")).toBeGreaterThan(t.indexOf("Late invoices carry interest."));
+    expect(t.indexOf("Discounts")).toBeLessThan(t.indexOf("Term"));
+    expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
+  });
+
+  it("deletes a section and its subsections", async () => {
+    const r = ok(await editDocument(src, { ops: [{ op: "delete_section", heading: "fees" }] }));
+    const t = await text(r.bytes);
+    expect(t).not.toContain("Payment terms");
+    expect(t).not.toContain("Late invoices");
+    expect(t).toContain("Term");
+    expect(outlineDocument(r.bytes).join("\n")).not.toContain("Fees");
+  });
+
+  it("replaces a paragraph keeping its first run's formatting", async () => {
+    const r = ok(await editDocument(src, { ops: [{ op: "replace_paragraph", anchor: { text: "Invoices are due" }, text: "Invoices are due in 14 days." }] }));
+    expect(await text(r.bytes)).toContain("Invoices are due in 14 days.");
+  });
+
+  it("names a missing anchor with candidates", async () => {
+    const r = await editDocument(src, { ops: [{ op: "delete_section", heading: "Payment term" }, { op: "insert_blocks", anchor: { heading: "Feez" }, blocks: [{ kind: "pageBreak" }] }] });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.op).toBe(2);
+    expect(r.error).toContain('No heading "Feez"');
+    expect(r.candidates).toContain("Fees");
+  });
+
+  it("outlines headings with paragraph numbers", () => {
+    const o = outlineDocument(src);
+    expect(o[0]).toBe("Title (paragraph 1): Service agreement");
+    expect(o).toContain("  H2 (paragraph 7): Payment terms");
+  });
+});
+
+describe("editDocument on a compiled document", () => {
+  it("adds a section after the last one and keeps the rest of the package", async () => {
+    const built = await buildDocument(EXAMPLE_DOCUMENT_SPEC);
+    if (!built.ok) throw new Error(built.feedback);
+    const outline = outlineDocument(built.bytes);
+    const lastHeading = outline.filter((l) => / H1 /.test(` ${l}`)).pop() ?? outline[outline.length - 2]!;
+    const heading = lastHeading.replace(/^.*?: /, "");
+    const r = ok(
+      await editDocument(built.bytes, {
+        ops: [{ op: "insert_blocks", anchor: { heading }, position: "section_end", blocks: [{ kind: "heading", level: 1, text: "Contacts" }, { kind: "list", items: ["Finance: finance@example.com"] }] }],
+      }),
+    );
+    const cmp = comparePackages(built.bytes, r.bytes);
+    expect(cmp.changed).toEqual(["word/document.xml", "word/numbering.xml"].filter((n) => cmp.changed.includes(n)));
+    expect(cmp.recompressed).toEqual([]);
+    expect(await text(r.bytes)).toContain("Contacts");
+    expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
+  });
+});
+
+describe("filling the placeholders of a made document", () => {
+  it("gives a filled value the look of the text around it; a placeholder left unfilled keeps its dark red", async () => {
+    const built = await buildDocument({
+      title: "Supplier form",
+      blocks: [
+        { kind: "paragraph", text: "Supplier: [[Supplier name]], VAT number [[VAT number]]." },
+        { kind: "paragraph", text: "[[Contact person]]" },
+      ],
+    });
+    if (!built.ok) throw new Error(built.feedback);
+    expect(doc(built.bytes)).toContain('<w:color w:val="A4161A"/>');
+    const r = ok(await editDocument(built.bytes, { ops: [{ op: "fill_placeholders", values: { "Supplier name": "Birchwood Paper Ltd", "Contact person": "Hannah Cole" } }] }));
+    const xml = doc(r.bytes);
+    const runOf = (t: string) => new RegExp(`<w:r>(?:(?!</w:r>).)*?>${t}</w:t></w:r>`, "s").exec(xml)?.[0] ?? "";
+    const look = (run: string) => /<w:rPr>.*?<\/w:rPr>/s.exec(run)?.[0] ?? "";
+    expect(runOf("Birchwood Paper Ltd")).not.toMatch(/A4161A|<w:b\/>/);
+    expect(look(runOf("Birchwood Paper Ltd"))).toBe(look(runOf("Supplier: ")));
+    // Alone in its paragraph: no neighbour to copy, the placeholder look is dropped.
+    expect(runOf("Hannah Cole")).not.toMatch(/A4161A|<w:b\/>|highlight/);
+    expect(runOf("\\[\\[VAT number\\]\\]")).toContain('<w:color w:val="A4161A"/>');
+    expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
+  });
+});
+
+describe("placeholders in inserted blocks", () => {
+  it("look like the placeholders a made document has: bold dark red, no highlight", async () => {
+    const built = await buildDocument({ title: "Memo", blocks: [{ kind: "heading", level: 1, text: "Terms" }, { kind: "paragraph", text: "Paid monthly." }] });
+    if (!built.ok) throw new Error(built.feedback);
+    const r = ok(await editDocument(built.bytes, { ops: [{ op: "insert_blocks", anchor: { heading: "Terms" }, position: "section_end", blocks: [{ kind: "paragraph", text: "Fee: [[Monthly fee]]." }] }] }));
+    const run = /<w:r>(?:(?!<\/w:r>).)*?Monthly fee(?:(?!<\/w:r>).)*?<\/w:r>/s.exec(doc(r.bytes))![0];
+    expect(run).toContain('<w:b/><w:bCs/><w:color w:val="A4161A"/>');
+    expect(run).not.toContain("highlight");
+  });
+});

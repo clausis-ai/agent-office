@@ -1,0 +1,140 @@
+{
+  "filename": "meeting-minutes",
+  "spec": {
+    "lang": "en-GB",
+    "title": "Management meeting minutes",
+    "subtitle": "Tuesday 17 November 2026, 09:00 to 10:30, meeting room 2",
+    "font": "Arial",
+    "page": {
+      "size": "A4",
+      "orientation": "portrait"
+    },
+    "header": "Management meeting · 17 November 2026",
+    "footer": "Internal",
+    "blocks": [
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "Attendees"
+      },
+      {
+        "kind": "paragraph",
+        "text": [
+          {
+            "text": "Present: ",
+            "bold": true
+          },
+          "Anna Weber (managing director, chair), Tom Price (finance), Lena Novak (sales), Raj Mehta (operations). ",
+          {
+            "text": "Apologies: ",
+            "bold": true
+          },
+          "Sara Kim (people)."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "1. October results"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Tom presented the October figures. Revenue was 4% above plan; costs were on plan. Cash is above the minimum level for the third month in a row."
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Decision"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The forecast for the year stays as it is. Tom will review it again in January."
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "2. Price list for 2027"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Lena proposed a 3% price rise from 1 February 2027. Two large customers have fixed prices until March; they keep their prices until then."
+      },
+      {
+        "kind": "heading",
+        "level": 2,
+        "text": "Decision"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Approved. Customers get written notice by 15 December."
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "3. Warehouse move"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Raj reported that the new warehouse is ready on 8 January. The move takes four days. Deliveries stop for two of them."
+      },
+      {
+        "kind": "list",
+        "style": "bullet",
+        "items": [
+          "Tell customers about the two days without deliveries",
+          "Book extra staff for the move",
+          "Check the insurance cover for stock in transit"
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "Actions"
+      },
+      {
+        "kind": "table",
+        "columns": [
+          "Action",
+          "Owner",
+          "Due"
+        ],
+        "rows": [
+          [
+            "Send the price notice to customers",
+            "Lena Novak",
+            "15 Dec 2026"
+          ],
+          [
+            "Review the year forecast",
+            "Tom Price",
+            "12 Jan 2027"
+          ],
+          [
+            "Write to customers about the delivery stop",
+            "Raj Mehta",
+            "4 Dec 2026"
+          ],
+          [
+            "Confirm insurance cover for the move",
+            "Tom Price",
+            "1 Dec 2026"
+          ],
+          [
+            "Book temporary staff for the move",
+            "Sara Kim",
+            "11 Dec 2026"
+          ]
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "Next meeting"
+      },
+      {
+        "kind": "paragraph",
+        "text": "Tuesday 15 December 2026 at 09:00."
+      }
+    ]
+  }
+}

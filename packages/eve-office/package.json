@@ -1,0 +1,92 @@
+{
+  "name": "@vatsonai/eve-office",
+  "version": "0.1.0",
+  "description": "eve extension: create Word, Excel, PowerPoint and CSV files from a typed spec, edit existing .docx, .xlsx and .pptx files in place, and read them as text.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "keywords": [
+    "eve",
+    "eve-extension",
+    "docx",
+    "xlsx",
+    "pptx",
+    "csv"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clausis-ai/agent-office.git",
+    "directory": "packages/eve-office"
+  },
+  "homepage": "https://github.com/clausis-ai/agent-office/tree/main/packages/eve-office#readme",
+  "bugs": {
+    "url": "https://github.com/clausis-ai/agent-office/issues"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "eve": {
+    "extension": {
+      "source": "./extension",
+      "dist": "./dist/extension",
+      "externalDependencies": [
+        "@ironcalc/nodejs",
+        "wasm-xlsxwriter",
+        "@resvg/resvg-wasm",
+        "roboto-fontface"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./tools": {
+      "types": "./dist/tools/index.d.ts",
+      "default": "./dist/tools/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "eve extension build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "lint": "publint",
+    "prepack": "eve extension build && node ../../scripts/copy-legal.mjs"
+  },
+  "dependencies": {
+    "@ironcalc/nodejs": "^0.7.1",
+    "@resvg/resvg-wasm": "2.6.2",
+    "@vatsonai/office-compile": "workspace:^",
+    "@vatsonai/office-edit": "workspace:^",
+    "@vatsonai/office-read": "workspace:^",
+    "@vatsonai/office-render": "workspace:^",
+    "@vatsonai/office-spec": "workspace:^",
+    "@vatsonai/office-style": "workspace:^",
+    "@vatsonai/office-tools": "workspace:^",
+    "roboto-fontface": "0.10.0",
+    "wasm-xlsxwriter": "0.13.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@vatsonai/office-render": "workspace:^",
+    "ai": "^7.0.172",
+    "eve": "1.0.0",
+    "jszip": "3.10.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  },
+  "peerDependencies": {
+    "eve": ">=1.0.0 <2"
+  }
+}

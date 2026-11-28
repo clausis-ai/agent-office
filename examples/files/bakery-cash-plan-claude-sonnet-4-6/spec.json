@@ -1,0 +1,658 @@
+{
+  "filename": "Bakery Cash Plan 2027",
+  "spec": {
+    "version": 1,
+    "title": "Bakery Cash Plan Jan–Jun 2027",
+    "locale": "en-US",
+    "font": {
+      "name": "Arial",
+      "size": 11
+    },
+    "sheets": [
+      {
+        "name": "Cash Plan",
+        "tabColor": "C8A96E",
+        "freeze": {
+          "rows": 3,
+          "cols": 1
+        },
+        "columns": [
+          {
+            "col": "A",
+            "width": 28
+          },
+          {
+            "col": "B",
+            "width": 15
+          },
+          {
+            "col": "C",
+            "width": 15
+          },
+          {
+            "col": "D",
+            "width": 15
+          },
+          {
+            "col": "E",
+            "width": 15
+          },
+          {
+            "col": "F",
+            "width": 15
+          },
+          {
+            "col": "G",
+            "width": 15
+          }
+        ],
+        "cells": [
+          {
+            "ref": "A1",
+            "value": "Bakery Cash Plan — January to June 2027",
+            "style": {
+              "bold": true,
+              "fontSize": 14
+            }
+          },
+          {
+            "ref": "A3",
+            "value": "Assumptions",
+            "role": "header",
+            "style": {
+              "bold": true,
+              "fill": "C8A96E",
+              "fontColor": "FFFFFF"
+            }
+          },
+          {
+            "ref": "A4",
+            "value": "Opening cash (EUR)",
+            "role": "label"
+          },
+          {
+            "ref": "B4",
+            "value": 20000,
+            "role": "input",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true
+            },
+            "note": "Cash balance at 1 January 2027"
+          },
+          {
+            "ref": "A5",
+            "value": "Revenue Jan 2027 (EUR)",
+            "role": "label"
+          },
+          {
+            "ref": "B5",
+            "value": 15000,
+            "role": "input",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true
+            },
+            "note": "Base revenue for January"
+          },
+          {
+            "ref": "A6",
+            "value": "Monthly revenue growth rate",
+            "role": "label"
+          },
+          {
+            "ref": "B6",
+            "value": 0.03,
+            "role": "input",
+            "style": {
+              "numFmt": "0.0%",
+              "bold": true
+            },
+            "note": "Month-on-month revenue growth"
+          },
+          {
+            "ref": "A7",
+            "value": "Variable cost rate (% of revenue)",
+            "role": "label"
+          },
+          {
+            "ref": "B7",
+            "value": 0.6,
+            "role": "input",
+            "style": {
+              "numFmt": "0.0%",
+              "bold": true
+            },
+            "note": "Variable costs as a share of revenue"
+          },
+          {
+            "ref": "A8",
+            "value": "Monthly rent (EUR)",
+            "role": "label"
+          },
+          {
+            "ref": "B8",
+            "value": 4000,
+            "role": "input",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true
+            },
+            "note": "Fixed monthly rent"
+          },
+          {
+            "ref": "A10",
+            "value": "Cash Plan",
+            "role": "header",
+            "style": {
+              "bold": true,
+              "fill": "C8A96E",
+              "fontColor": "FFFFFF"
+            }
+          },
+          {
+            "ref": "B10",
+            "value": "Jan",
+            "role": "header",
+            "style": {
+              "bold": true,
+              "fill": "C8A96E",
+              "fontColor": "FFFFFF",
+              "align": "right"
+            }
+          },
+          {
+            "ref": "C10",
+            "value": "Feb",
+            "role": "header",
+            "style": {
+              "bold": true,
+              "fill": "C8A96E",
+              "fontColor": "FFFFFF",
+              "align": "right"
+            }
+          },
+          {
+            "ref": "D10",
+            "value": "Mar",
+            "role": "header",
+            "style": {
+              "bold": true,
+              "fill": "C8A96E",
+              "fontColor": "FFFFFF",
+              "align": "right"
+            }
+          },
+          {
+            "ref": "E10",
+            "value": "Apr",
+            "role": "header",
+            "style": {
+              "bold": true,
+              "fill": "C8A96E",
+              "fontColor": "FFFFFF",
+              "align": "right"
+            }
+          },
+          {
+            "ref": "F10",
+            "value": "May",
+            "role": "header",
+            "style": {
+              "bold": true,
+              "fill": "C8A96E",
+              "fontColor": "FFFFFF",
+              "align": "right"
+            }
+          },
+          {
+            "ref": "G10",
+            "value": "Jun",
+            "role": "header",
+            "style": {
+              "bold": true,
+              "fill": "C8A96E",
+              "fontColor": "FFFFFF",
+              "align": "right"
+            }
+          },
+          {
+            "ref": "A11",
+            "value": "Opening cash",
+            "role": "label",
+            "style": {
+              "bold": true
+            }
+          },
+          {
+            "ref": "B11",
+            "formula": "B4",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "C11",
+            "formula": "B17",
+            "role": "link",
+            "style": {
+              "numFmt": "#,##0"
+            },
+            "note": "Closing cash of previous month"
+          },
+          {
+            "ref": "D11",
+            "formula": "C17",
+            "role": "link",
+            "style": {
+              "numFmt": "#,##0"
+            },
+            "note": "Closing cash of previous month"
+          },
+          {
+            "ref": "E11",
+            "formula": "D17",
+            "role": "link",
+            "style": {
+              "numFmt": "#,##0"
+            },
+            "note": "Closing cash of previous month"
+          },
+          {
+            "ref": "F11",
+            "formula": "E17",
+            "role": "link",
+            "style": {
+              "numFmt": "#,##0"
+            },
+            "note": "Closing cash of previous month"
+          },
+          {
+            "ref": "G11",
+            "formula": "F17",
+            "role": "link",
+            "style": {
+              "numFmt": "#,##0"
+            },
+            "note": "Closing cash of previous month"
+          },
+          {
+            "ref": "A12",
+            "value": "Revenue",
+            "role": "label"
+          },
+          {
+            "ref": "B12",
+            "formula": "B5",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "C12",
+            "formula": "B12*(1+$B$6)",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "D12",
+            "formula": "C12*(1+$B$6)",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "E12",
+            "formula": "D12*(1+$B$6)",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "F12",
+            "formula": "E12*(1+$B$6)",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "G12",
+            "formula": "F12*(1+$B$6)",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "A13",
+            "value": "Variable costs",
+            "role": "label"
+          },
+          {
+            "ref": "B13",
+            "formula": "B12*$B$7",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "C13",
+            "formula": "C12*$B$7",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "D13",
+            "formula": "D12*$B$7",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "E13",
+            "formula": "E12*$B$7",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "F13",
+            "formula": "F12*$B$7",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "G13",
+            "formula": "G12*$B$7",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "A14",
+            "value": "Rent",
+            "role": "label"
+          },
+          {
+            "ref": "B14",
+            "formula": "$B$8",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "C14",
+            "formula": "$B$8",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "D14",
+            "formula": "$B$8",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "E14",
+            "formula": "$B$8",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "F14",
+            "formula": "$B$8",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "G14",
+            "formula": "$B$8",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "A15",
+            "value": "Total costs",
+            "role": "label",
+            "style": {
+              "bold": true
+            }
+          },
+          {
+            "ref": "B15",
+            "formula": "B13+B14",
+            "role": "total",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true,
+              "border": "top"
+            }
+          },
+          {
+            "ref": "C15",
+            "formula": "C13+C14",
+            "role": "total",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true,
+              "border": "top"
+            }
+          },
+          {
+            "ref": "D15",
+            "formula": "D13+D14",
+            "role": "total",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true,
+              "border": "top"
+            }
+          },
+          {
+            "ref": "E15",
+            "formula": "E13+E14",
+            "role": "total",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true,
+              "border": "top"
+            }
+          },
+          {
+            "ref": "F15",
+            "formula": "F13+F14",
+            "role": "total",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true,
+              "border": "top"
+            }
+          },
+          {
+            "ref": "G15",
+            "formula": "G13+G14",
+            "role": "total",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true,
+              "border": "top"
+            }
+          },
+          {
+            "ref": "A16",
+            "value": "Net cash flow",
+            "role": "label"
+          },
+          {
+            "ref": "B16",
+            "formula": "B12-B15",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "C16",
+            "formula": "C12-C15",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "D16",
+            "formula": "D12-D15",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "E16",
+            "formula": "E12-E15",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "F16",
+            "formula": "F12-F15",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "G16",
+            "formula": "G12-G15",
+            "role": "calc",
+            "style": {
+              "numFmt": "#,##0"
+            }
+          },
+          {
+            "ref": "A17",
+            "value": "Closing cash",
+            "role": "label",
+            "style": {
+              "bold": true
+            }
+          },
+          {
+            "ref": "B17",
+            "formula": "B11+B16",
+            "role": "total",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true,
+              "border": "topBottom"
+            }
+          },
+          {
+            "ref": "C17",
+            "formula": "C11+C16",
+            "role": "total",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true,
+              "border": "topBottom"
+            }
+          },
+          {
+            "ref": "D17",
+            "formula": "D11+D16",
+            "role": "total",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true,
+              "border": "topBottom"
+            }
+          },
+          {
+            "ref": "E17",
+            "formula": "E11+E16",
+            "role": "total",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true,
+              "border": "topBottom"
+            }
+          },
+          {
+            "ref": "F17",
+            "formula": "F11+F16",
+            "role": "total",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true,
+              "border": "topBottom"
+            }
+          },
+          {
+            "ref": "G17",
+            "formula": "G11+G16",
+            "role": "total",
+            "style": {
+              "numFmt": "#,##0",
+              "bold": true,
+              "border": "topBottom"
+            }
+          }
+        ],
+        "charts": [
+          {
+            "id": "closing_cash_chart",
+            "type": "column",
+            "title": "Closing cash grows steadily through June",
+            "anchor": "B19",
+            "widthCols": 6,
+            "heightRows": 14,
+            "categories": "'Cash Plan'!B10:G10",
+            "series": [
+              {
+                "name": "Closing cash (EUR)",
+                "values": "'Cash Plan'!B17:G17",
+                "color": "C8A96E"
+              }
+            ],
+            "legend": "none",
+            "yAxis": {
+              "title": "EUR",
+              "numFmt": "#,##0"
+            }
+          }
+        ],
+        "merges": [
+          "A1:G1"
+        ]
+      }
+    ]
+  }
+}

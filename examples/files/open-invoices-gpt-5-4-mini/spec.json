@@ -1,0 +1,31 @@
+{
+  "filename": "open invoices",
+  "header": [
+    "number",
+    "customer",
+    "due date",
+    "amount"
+  ],
+  "rows": [
+    [
+      "INV-101",
+      "Acme Ltd",
+      "2027-01-15",
+      1200.5
+    ],
+    [
+      "INV-102",
+      "Birch & Co",
+      "2027-01-20",
+      830
+    ],
+    [
+      "INV-103",
+      "=Cobalt GmbH",
+      "2027-02-01",
+      4100
+    ]
+  ],
+  "bom": true,
+  "locale": "en-US"
+}

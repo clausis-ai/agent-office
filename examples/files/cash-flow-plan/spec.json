@@ -1,0 +1,436 @@
+{
+  "filename": "cash-flow-plan",
+  "spec": {
+    "locale": "en-US",
+    "title": "Cash flow plan H1 2027",
+    "font": {
+      "name": "Arial",
+      "size": 10
+    },
+    "styles": [
+      {
+        "id": "title",
+        "bold": true,
+        "fontSize": 14
+      },
+      {
+        "id": "head",
+        "bold": true,
+        "fill": "E5EDF5",
+        "align": "right",
+        "border": "bottom"
+      },
+      {
+        "id": "headLeft",
+        "bold": true,
+        "fill": "E5EDF5",
+        "border": "bottom"
+      },
+      {
+        "id": "usd",
+        "numFmt": "\"$\"#,##0"
+      },
+      {
+        "id": "pct",
+        "numFmt": "0%"
+      },
+      {
+        "id": "total",
+        "bold": true,
+        "numFmt": "\"$\"#,##0",
+        "border": "top"
+      }
+    ],
+    "sheets": [
+      {
+        "name": "Cash flow",
+        "freeze": {
+          "rows": 8,
+          "cols": 1
+        },
+        "columns": [
+          {
+            "col": "A",
+            "width": 30
+          },
+          {
+            "col": "B",
+            "width": 11
+          },
+          {
+            "col": "C",
+            "width": 11
+          },
+          {
+            "col": "D",
+            "width": 11
+          },
+          {
+            "col": "E",
+            "width": 11
+          },
+          {
+            "col": "F",
+            "width": 11
+          },
+          {
+            "col": "G",
+            "width": 11
+          },
+          {
+            "col": "H",
+            "width": 12
+          }
+        ],
+        "cells": [
+          {
+            "ref": "A1",
+            "value": "Cash flow plan, January to June 2027",
+            "style": "title"
+          },
+          {
+            "ref": "A3",
+            "value": "Opening cash",
+            "role": "label"
+          },
+          {
+            "ref": "B3",
+            "value": 40000,
+            "role": "input",
+            "style": "usd",
+            "note": "Bank balance on 31 December 2026"
+          },
+          {
+            "ref": "A4",
+            "value": "Monthly growth in sales",
+            "role": "label"
+          },
+          {
+            "ref": "B4",
+            "value": 0.04,
+            "role": "input",
+            "style": "pct"
+          },
+          {
+            "ref": "A5",
+            "value": "Materials, share of sales",
+            "role": "label"
+          },
+          {
+            "ref": "B5",
+            "value": 0.38,
+            "role": "input",
+            "style": "pct"
+          },
+          {
+            "ref": "A6",
+            "value": "Rent and salaries per month",
+            "role": "label"
+          },
+          {
+            "ref": "B6",
+            "value": 21000,
+            "role": "input",
+            "style": "usd"
+          },
+          {
+            "ref": "A8",
+            "value": "Month",
+            "style": "headLeft"
+          },
+          {
+            "ref": "B8",
+            "value": "Jan 2027",
+            "style": "head"
+          },
+          {
+            "ref": "C8",
+            "value": "Feb 2027",
+            "style": "head"
+          },
+          {
+            "ref": "D8",
+            "value": "Mar 2027",
+            "style": "head"
+          },
+          {
+            "ref": "E8",
+            "value": "Apr 2027",
+            "style": "head"
+          },
+          {
+            "ref": "F8",
+            "value": "May 2027",
+            "style": "head"
+          },
+          {
+            "ref": "G8",
+            "value": "Jun 2027",
+            "style": "head"
+          },
+          {
+            "ref": "H8",
+            "value": "Total",
+            "style": "head"
+          },
+          {
+            "ref": "A9",
+            "value": "Sales",
+            "role": "label"
+          },
+          {
+            "ref": "B9",
+            "value": 52000,
+            "role": "input",
+            "style": "usd"
+          },
+          {
+            "ref": "C9",
+            "formula": "=B9*(1+$B$4)",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "D9",
+            "formula": "=C9*(1+$B$4)",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "E9",
+            "formula": "=D9*(1+$B$4)",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "F9",
+            "formula": "=E9*(1+$B$4)",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "G9",
+            "formula": "=F9*(1+$B$4)",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "A10",
+            "value": "Materials",
+            "role": "label"
+          },
+          {
+            "ref": "B10",
+            "formula": "=-B9*$B$5",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "C10",
+            "formula": "=-C9*$B$5",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "D10",
+            "formula": "=-D9*$B$5",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "E10",
+            "formula": "=-E9*$B$5",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "F10",
+            "formula": "=-F9*$B$5",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "G10",
+            "formula": "=-G9*$B$5",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "A11",
+            "value": "Rent and salaries",
+            "role": "label"
+          },
+          {
+            "ref": "B11",
+            "formula": "=-$B$6",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "C11",
+            "formula": "=-$B$6",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "D11",
+            "formula": "=-$B$6",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "E11",
+            "formula": "=-$B$6",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "F11",
+            "formula": "=-$B$6",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "G11",
+            "formula": "=-$B$6",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "A12",
+            "value": "Net cash flow",
+            "role": "label",
+            "style": {
+              "bold": true
+            }
+          },
+          {
+            "ref": "B12",
+            "formula": "=SUM(B9:B11)",
+            "role": "calc",
+            "style": "total"
+          },
+          {
+            "ref": "C12",
+            "formula": "=SUM(C9:C11)",
+            "role": "calc",
+            "style": "total"
+          },
+          {
+            "ref": "D12",
+            "formula": "=SUM(D9:D11)",
+            "role": "calc",
+            "style": "total"
+          },
+          {
+            "ref": "E12",
+            "formula": "=SUM(E9:E11)",
+            "role": "calc",
+            "style": "total"
+          },
+          {
+            "ref": "F12",
+            "formula": "=SUM(F9:F11)",
+            "role": "calc",
+            "style": "total"
+          },
+          {
+            "ref": "G12",
+            "formula": "=SUM(G9:G11)",
+            "role": "calc",
+            "style": "total"
+          },
+          {
+            "ref": "A13",
+            "value": "Closing cash",
+            "role": "label",
+            "style": {
+              "bold": true
+            }
+          },
+          {
+            "ref": "B13",
+            "formula": "=$B$3+B12",
+            "role": "calc",
+            "style": "total"
+          },
+          {
+            "ref": "C13",
+            "formula": "=B13+C12",
+            "role": "calc",
+            "style": "total"
+          },
+          {
+            "ref": "D13",
+            "formula": "=C13+D12",
+            "role": "calc",
+            "style": "total"
+          },
+          {
+            "ref": "E13",
+            "formula": "=D13+E12",
+            "role": "calc",
+            "style": "total"
+          },
+          {
+            "ref": "F13",
+            "formula": "=E13+F12",
+            "role": "calc",
+            "style": "total"
+          },
+          {
+            "ref": "G13",
+            "formula": "=F13+G12",
+            "role": "calc",
+            "style": "total"
+          },
+          {
+            "ref": "H9",
+            "formula": "=SUM(B9:G9)",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "H10",
+            "formula": "=SUM(B10:G10)",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "H11",
+            "formula": "=SUM(B11:G11)",
+            "role": "calc",
+            "style": "usd"
+          },
+          {
+            "ref": "H12",
+            "formula": "=SUM(B12:G12)",
+            "role": "calc",
+            "style": "total"
+          }
+        ],
+        "charts": [
+          {
+            "type": "column",
+            "title": "Closing cash by month",
+            "anchor": "A15",
+            "widthCols": 8,
+            "heightRows": 16,
+            "categories": "'Cash flow'!$B$8:$G$8",
+            "series": [
+              {
+                "name": "Closing cash",
+                "values": "'Cash flow'!$B$13:$G$13",
+                "color": "1F4E79"
+              }
+            ],
+            "yAxis": {
+              "numFmt": "\"$\"#,##0"
+            },
+            "legend": "none"
+          }
+        ]
+      }
+    ]
+  }
+}

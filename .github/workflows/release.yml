@@ -1,0 +1,91 @@
+name: Release
+
+# Publish-only release. GitHub Actions never writes to this repository: no
+# push, no tags, no pull requests (scripts/workflow-check.mjs enforces it).
+#
+# 1. A maintainer runs `pnpm version-packages` on a branch, reviews the
+#    version and changelog diff, and merges it through a normal pull request.
+# 2. On that push to main this job publishes every package whose version is
+#    not on npm yet (`changeset publish` skips versions that exist), with
+#    provenance.
+# 3. The maintainer tags the release from their own machine:
+#    `git pull && pnpm changeset tag && git push --tags`.
+#
+# It never publishes while unconsumed changesets are on main: they mean the
+# versions in package.json are not the ones to release yet.
+#
+# Authentication: npm trusted publishing (OIDC through `id-token: write`, no
+# token) once it is set up for each package; until then the NPM_TOKEN secret.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Build and list what would be published, publish nothing"
+        type: boolean
+        default: true
+
+concurrency: release-${{ github.ref }}
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      # npm 11.5.1 or newer publishes through trusted publishing; pinned, not latest.
+      - run: npm install -g npm@11.21.2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm pack:check
+
+      - name: Pending changesets
+        id: pending
+        run: |
+          count=$(find .changeset -name '*.md' ! -name README.md | wc -l | tr -d ' ')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" != "0" ]; then
+            echo "::notice::$count unconsumed changeset(s) on main. Run 'pnpm version-packages' in a pull request to release them. Nothing is published."
+          fi
+
+      - name: Unpublished versions
+        id: unpublished
+        if: steps.pending.outputs.count == '0'
+        run: |
+          list=""
+          for dir in packages/*/; do
+            name=$(node -p "require('./${dir}package.json').name")
+            version=$(node -p "require('./${dir}package.json').version")
+            if ! npm view "${name}@${version}" version >/dev/null 2>&1; then
+              list="$list ${name}@${version}"
+            fi
+          done
+          list="${list# }"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "Unpublished: ${list:-none}"
+
+      - name: Publish to npm
+        if: >-
+          steps.pending.outputs.count == '0' &&
+          steps.unpublished.outputs.list != '' &&
+          !(github.event_name == 'workflow_dispatch' && inputs.dry-run)
+        run: |
+          pnpm changeset publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+

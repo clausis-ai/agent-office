@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "ai": ["./node_modules/ai-v6/dist/index.d.ts"],
+      "ai/test": ["./node_modules/ai-v6/dist/test/index.d.ts"],
+      "@vatsonai/office-spec": ["../office-spec/src/index.ts"],
+      "@vatsonai/office-render": ["../office-render/src/index.ts"],
+      "@vatsonai/office-compile": ["../office-compile/src/index.ts"],
+      "@vatsonai/office-read": ["../office-read/src/index.ts"],
+      "@vatsonai/office-tools": ["../office-tools/src/index.ts"]
+    }
+  }
+}

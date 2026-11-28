@@ -1,0 +1,29 @@
+name: Feature request
+description: Something the packages should do and do not do yet.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need to do?
+      description: The task in plain words, for example "a deck slide with two charts side by side".
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What happens today?
+      description: What you tried and where it stops.
+  - type: textarea
+    id: proposal
+    attributes:
+      label: A possible shape
+      description: Optional. A spec field, a tool input or an API you would expect.
+      render: json
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Checks
+      options:
+        - label: I read the "Limits and not in scope" section of the README.
+          required: true

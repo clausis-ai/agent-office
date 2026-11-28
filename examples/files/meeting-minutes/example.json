@@ -1,0 +1,19 @@
+{
+  "slug": "meeting-minutes",
+  "type": "docx",
+  "title": "Management meeting minutes",
+  "tool": "create_document",
+  "brief": "Minutes of a 90-minute management meeting: who attended, three agenda items with the decision on each, and a table of actions with an owner and a due date. British English, A4.",
+  "look": [
+    "Heading 1 for agenda items and Heading 2 for each decision.",
+    "Bold run labels inside the attendee paragraph.",
+    "The action table with owner and due date, on A4 paper."
+  ],
+  "source": "spec",
+  "file": "meeting-minutes.docx",
+  "previews": [
+    "preview-1.png"
+  ],
+  "summary": "A4 portrait, en-GB: 8 headings, 7 paragraphs, 1 list, 1 table.",
+  "findings": []
+}

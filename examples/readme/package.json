@@ -1,0 +1,27 @@
+{
+  "name": "office-readme-examples",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The code snippets of the root README, type-checked in CI (pnpm readme:check checks they match the README).",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vatsonai/ai-sdk-office": "workspace:*",
+    "@vatsonai/eve-office": "workspace:*",
+    "@vatsonai/office-compile": "workspace:*",
+    "@vatsonai/office-mcp": "workspace:*",
+    "@vatsonai/office-read": "workspace:*",
+    "@vatsonai/office-spec": "workspace:*",
+    "ai": "^7.0.179",
+    "eve": "1.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  }
+}

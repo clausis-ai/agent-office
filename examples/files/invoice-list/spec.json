@@ -1,0 +1,87 @@
+{
+  "filename": "invoice-list",
+  "header": [
+    "Invoice",
+    "Customer",
+    "Issue date",
+    "Due date",
+    "Amount",
+    "Currency",
+    "Status"
+  ],
+  "rows": [
+    [
+      "INV-2026-0412",
+      "Acme Supplies Ltd",
+      "2026-10-02",
+      "2026-11-01",
+      1240.5,
+      "USD",
+      "Overdue"
+    ],
+    [
+      "INV-2026-0418",
+      "Birch & Co",
+      "2026-10-09",
+      "2026-11-08",
+      830,
+      "USD",
+      "Overdue"
+    ],
+    [
+      "INV-2026-0425",
+      "Cobalt Engineering",
+      "2026-10-16",
+      "2026-11-15",
+      4100,
+      "USD",
+      "Overdue"
+    ],
+    [
+      "INV-2026-0431",
+      "Delta Retail Group",
+      "2026-10-23",
+      "2026-11-22",
+      2675.25,
+      "USD",
+      "Due today"
+    ],
+    [
+      "INV-2026-0437",
+      "Evergreen Cafe",
+      "2026-10-30",
+      "2026-11-29",
+      312.8,
+      "USD",
+      "Open"
+    ],
+    [
+      "INV-2026-0442",
+      "Fjord Logistics",
+      "2026-11-05",
+      "2026-12-05",
+      9850,
+      "USD",
+      "Open"
+    ],
+    [
+      "INV-2026-0447",
+      "Granite Studios",
+      "2026-11-12",
+      "2026-12-12",
+      1500,
+      "USD",
+      "Open"
+    ],
+    [
+      "INV-2026-0451",
+      "=Harbor Marine",
+      "2026-11-16",
+      "2026-12-16",
+      760,
+      "USD",
+      "Open"
+    ]
+  ],
+  "bom": true
+}

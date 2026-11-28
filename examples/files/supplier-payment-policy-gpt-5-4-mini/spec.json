@@ -1,0 +1,72 @@
+{
+  "filename": "Supplier payment policy",
+  "spec": {
+    "version": 1,
+    "lang": "en",
+    "title": "Supplier payment policy",
+    "subtitle": "Small company policy for approving and making supplier payments",
+    "font": "Arial",
+    "page": {
+      "size": "A4",
+      "orientation": "portrait"
+    },
+    "blocks": [
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "Purpose"
+      },
+      {
+        "kind": "paragraph",
+        "text": "This policy sets out how supplier invoices are checked, approved, and paid. It is designed for a small company and aims to keep payments timely, accurate, and properly authorised."
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "Payment rules"
+      },
+      {
+        "kind": "list",
+        "style": "number",
+        "items": [
+          "Match every supplier invoice to an approved purchase, contract, or confirmed receipt before payment.",
+          "Check the invoice amount, supplier name, VAT if applicable, and bank details before approval.",
+          "Pay invoices on or before the agreed due date, unless a valid dispute has been raised.",
+          "Use the correct approval level based on the payment amount and obtain approval before releasing funds.",
+          "Keep a record of the invoice, approval, and payment confirmation for audit and review."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "Approval limits"
+      },
+      {
+        "kind": "table",
+        "columns": [
+          "Payment amount",
+          "Approver"
+        ],
+        "rows": [
+          [
+            "Up to 1,000 EUR",
+            "Team lead"
+          ],
+          [
+            "Up to 10,000 EUR",
+            "Finance manager"
+          ],
+          [
+            "Above 10,000 EUR",
+            "CEO"
+          ]
+        ],
+        "align": [
+          "left",
+          "left"
+        ],
+        "caption": "Approval limits for supplier payments"
+      }
+    ]
+  }
+}

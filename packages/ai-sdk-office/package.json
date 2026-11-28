@@ -1,0 +1,71 @@
+{
+  "name": "@vatsonai/ai-sdk-office",
+  "version": "0.1.0",
+  "description": "AI SDK tools for Office files: create Word, Excel, PowerPoint and CSV files from a typed spec, and read .docx, .xlsx, .pptx and .csv files as text.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "keywords": [
+    "ai-sdk",
+    "ai",
+    "tools",
+    "docx",
+    "xlsx",
+    "pptx",
+    "csv"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clausis-ai/agent-office.git",
+    "directory": "packages/ai-sdk-office"
+  },
+  "homepage": "https://github.com/clausis-ai/agent-office/tree/main/packages/ai-sdk-office#readme",
+  "bugs": {
+    "url": "https://github.com/clausis-ai/agent-office/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.ai6.json",
+    "lint": "publint",
+    "prepack": "node ../../scripts/copy-legal.mjs"
+  },
+  "dependencies": {
+    "@vatsonai/office-tools": "workspace:^",
+    "zod": "^3.25.76"
+  },
+  "peerDependencies": {
+    "ai": "^6.0.0 || ^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@vatsonai/office-render": "workspace:^",
+    "@vatsonai/office-spec": "workspace:^",
+    "ai": "^7.0.179",
+    "ai-v6": "npm:ai@6.0.333",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

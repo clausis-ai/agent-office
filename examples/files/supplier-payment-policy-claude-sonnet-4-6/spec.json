@@ -1,0 +1,76 @@
+{
+  "filename": "Supplier Payment Policy",
+  "spec": {
+    "title": "Supplier Payment Policy",
+    "subtitle": "Effective for all company purchasing and accounts payable activities",
+    "lang": "en",
+    "blocks": [
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "Purpose and scope"
+      },
+      {
+        "kind": "paragraph",
+        "text": "This policy establishes the rules governing how the company approves, processes and settles payments to external suppliers. It applies to all employees who request, authorise or process supplier invoices."
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "Payment rules"
+      },
+      {
+        "kind": "paragraph",
+        "text": "All supplier payments must comply with the following rules:"
+      },
+      {
+        "kind": "list",
+        "style": "number",
+        "items": [
+          "Every payment must be supported by an original invoice that includes the supplier name, invoice date, itemised description, and the applicable VAT amount.",
+          "Invoices must be submitted to the finance team within 5 business days of receipt. Late submissions require written approval from the finance manager.",
+          "Payment terms are net 30 days from the invoice date unless a different term has been agreed in the signed supplier contract.",
+          "Payments may only be made to bank accounts that are registered in the company's approved supplier master data. Changes to supplier bank details require written confirmation from the supplier and dual authorisation.",
+          "All payments must be approved in accordance with the approval limits set out in this policy before a transfer is initiated."
+        ]
+      },
+      {
+        "kind": "heading",
+        "level": 1,
+        "text": "Approval limits"
+      },
+      {
+        "kind": "paragraph",
+        "text": "The table below defines the minimum authorisation level required based on the gross invoice amount."
+      },
+      {
+        "kind": "table",
+        "columns": [
+          "Invoice amount (EUR)",
+          "Required approver",
+          "Turnaround target"
+        ],
+        "rows": [
+          [
+            "Up to 1,000",
+            "Team lead",
+            "1 business day"
+          ],
+          [
+            "1,001 – 10,000",
+            "Finance manager",
+            "2 business days"
+          ],
+          [
+            "Above 10,000",
+            "CEO",
+            "3 business days"
+          ]
+        ],
+        "caption": "Approval limits apply to the gross invoice value including VAT."
+      }
+    ],
+    "version": 1,
+    "page": {}
+  }
+}

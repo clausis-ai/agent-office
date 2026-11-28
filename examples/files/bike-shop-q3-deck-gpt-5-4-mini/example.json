@@ -1,0 +1,37 @@
+{
+  "slug": "bike-shop-q3-deck-gpt-5-4-mini",
+  "type": "pptx",
+  "title": "Bike shop Q3 results deck",
+  "tool": "create_deck",
+  "brief": "Make a short PowerPoint deck (about 6 slides) for a team meeting about the Q3 results of a bike shop: revenue 420,000 EUR, up 12% on Q3 last year; gross margin 31%; a second store opened in September; two risks: supply delays and staff turnover. End by asking the team to approve hiring 2 mechanics.",
+  "source": "model",
+  "model": "openai/gpt-5.4-mini",
+  "date": "2026-11-22",
+  "attempts": 1,
+  "rejected": 0,
+  "edited": "the model set `author` to \"OpenAI\"; that field is removed, and the skill now says to leave `author` out unless the person gives one.",
+  "file": "bike-shop-q3-deck-gpt-5-4-mini.pptx",
+  "previews": [
+    "preview-1.png",
+    "preview-2.png",
+    "preview-3.png",
+    "preview-4.png",
+    "preview-5.png",
+    "preview-6.png"
+  ],
+  "summary": "6 slides, 16:9 (title, stat, bullets, closing).",
+  "findings": [
+    {
+      "severity": "warning",
+      "path": "slides[4]",
+      "message": "Third bullet slide in a row; turn one into a chart, stat, timeline, table or two columns",
+      "rule": "D2"
+    },
+    {
+      "severity": "warning",
+      "path": "(deck)",
+      "message": "75% of content slides are plain bullets; turn some into chart, stat, timeline, table or two-column slides",
+      "rule": "D2"
+    }
+  ]
+}

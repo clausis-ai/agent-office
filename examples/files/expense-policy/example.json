@@ -1,0 +1,19 @@
+{
+  "slug": "expense-policy",
+  "type": "docx",
+  "title": "Expense policy",
+  "tool": "create_document",
+  "brief": "A company of 40 people needs a short expense policy: numbered rules, a table of spending limits, how to claim, and what the company does not pay.",
+  "look": [
+    "Real Word heading styles (the navigation pane shows them).",
+    "Numbered rules and a nested numbered procedure that use Word numbering.",
+    "A table of limits with a header row and a caption."
+  ],
+  "source": "spec",
+  "file": "expense-policy.docx",
+  "previews": [
+    "preview-1.png"
+  ],
+  "summary": "Letter portrait, en-US: 6 headings, 2 paragraphs, 3 lists, 1 table.",
+  "findings": []
+}

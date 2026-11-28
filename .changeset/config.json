@@ -1,0 +1,28 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@3.1.1/schema.json",
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "fixed": [],
+  "linked": [
+    [
+      "@vatsonai/office-spec",
+      "@vatsonai/office-compile",
+      "@vatsonai/office-render",
+      "@vatsonai/office-read",
+      "@vatsonai/office-style",
+      "@vatsonai/office-edit",
+      "@vatsonai/office-tools",
+      "@vatsonai/eve-office",
+      "@vatsonai/office-mcp",
+      "@vatsonai/ai-sdk-office"
+    ]
+  ],
+  "access": "public",
+  "baseBranch": "main",
+  "updateInternalDependencies": "patch",
+  "ignore": [],
+  "privatePackages": {
+    "version": false,
+    "tag": false
+  }
+}
