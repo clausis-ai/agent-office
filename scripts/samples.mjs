@@ -5,6 +5,7 @@
 // The specs are fixed; the Office files carry the build time in their
 // properties, so their bytes change from run to run, the pictures do not.
 
+import { execFileSync } from "node:child_process";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -23,8 +24,8 @@ const cashFlow = {
   font: { name: "Arial", size: 10 },
   styles: [
     { id: "title", bold: true, fontSize: 14 },
-    { id: "head", bold: true, fill: "E5EDF5", align: "right", border: "bottom" },
-    { id: "headLeft", bold: true, fill: "E5EDF5", border: "bottom" },
+    { id: "head", bold: true, fill: "1F3A5F", fontColor: "FFFFFF", align: "right" },
+    { id: "headLeft", bold: true, fill: "1F3A5F", fontColor: "FFFFFF" },
     { id: "usd", numFmt: money },
     { id: "pct", numFmt: "0%" },
     { id: "total", bold: true, numFmt: money, border: "top" },
@@ -85,7 +86,7 @@ const deck = {
   lang: "en-US",
   title: "Q3 update",
   company: "Harbor Bikes",
-  theme: { headFont: "Arial", bodyFont: "Arial", colors: { accent: "1F4E79", accent2: "D97706" } },
+  theme: { headFont: "Arial", bodyFont: "Arial" },
   footer: "Harbor Bikes · Q3 update",
   slides: [
     { kind: "title", title: "Q3 update", subtitle: "Sales, service and the plan to spring" },
@@ -101,6 +102,7 @@ const deck = {
           { name: "Service", values: [31, 38, 42] },
         ],
         unit: "USD thousands",
+        showValues: true,
       },
     },
     {
@@ -184,6 +186,12 @@ const policy = {
   ],
 };
 
+/** Crops the white margin around a picture's content, keeping a 48 px border (Pillow). */
+function trim(path) {
+  const code = "import sys\nfrom PIL import Image, ImageChops\nim = Image.open(sys.argv[1]).convert('RGB')\nbox = ImageChops.difference(im, Image.new('RGB', im.size, 'white')).getbbox()\nif box:\n    p = 48\n    im.crop((max(0, box[0] - p), max(0, box[1] - p), min(im.width, box[2] + p), min(im.height, box[3] + p))).save(sys.argv[1], optimize=True)";
+  execFileSync("python3", ["-c", code, path]);
+}
+
 const outDir = `${root}docs/assets/samples`;
 const fileDir = `${outDir}/files`;
 
@@ -211,8 +219,10 @@ for (const job of jobs) {
     continue;
   }
   await writeFile(`${fileDir}/${job.name}.${job.ext}`, result.bytes);
-  const { pages } = await renderToPngs(result.bytes, job.ext, { tools, dpi: 96 });
+  const { pages } = await renderToPngs(result.bytes, job.ext, { tools, dpi: 192 });
   for (const [i, png] of pages.entries()) await writeFile(`${outDir}/${job.name}-${i + 1}.png`, png);
+  // A sheet prints on a whole page; crop the white page around the content.
+  if (job.ext === "xlsx") for (const i of pages.keys()) trim(`${outDir}/${job.name}-${i + 1}.png`);
   console.log(`${job.name}.${job.ext}: ${pages.length} page(s)${result.feedback ? `\n  findings: ${result.feedback.replaceAll("\n", "\n  ")}` : ""}`);
 }
 process.exit(failed ? 1 : 0);
