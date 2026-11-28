@@ -10,7 +10,6 @@ const months = ["Jan 2026", "Feb 2026", "Mar 2026", "Apr 2026", "May 2026", "Jun
 export const EXAMPLE_WORKBOOK_SPEC: WorkbookSpecInput = {
   locale: "en-US",
   title: "Cash plan H1 2026",
-  font: { name: "Arial", size: 10 },
   styles: [
     { id: "usd", numFmt: '"$"#,##0' },
     { id: "pct", numFmt: "0.0%" },
@@ -99,7 +98,7 @@ export const EXAMPLE_DECK_SPEC: DeckSpecInput = {
   lang: "en-US",
   title: "Quarterly business review",
   company: "Northwind Supply Ltd.",
-  theme: { headFont: "Arial", bodyFont: "Arial", colors: { accent: "0F766E", accent2: "D97706" } },
+  theme: { colors: { accent: "0F766E", accent2: "D97706" } },
   footer: "Northwind Supply Ltd. · Confidential",
   slides: [
     { kind: "title", title: "Quarterly business review", subtitle: "Q3 2026", notes: "Welcome, agenda." },
@@ -181,7 +180,6 @@ export const EXAMPLE_DOCUMENT_SPEC: DocumentSpecInput = {
   lang: "en-US",
   title: "Supplier review 2026",
   subtitle: "Findings and next steps for the purchasing team",
-  font: "Arial",
   page: { size: "A4", orientation: "portrait" },
   header: "Supplier review 2026",
   footer: "Internal",

@@ -5,8 +5,12 @@ import type { PreviewRunner } from "./types";
 // (Ubuntu, passwordless sudo). Run it in a sandbox environment's `prepare`
 // callback, so it lands once in the snapshot or image every session starts from.
 
-/** Debian/Ubuntu packages level 2 needs; Liberation fonts stand in for Arial, Times New Roman and Courier New. */
-export const OFFICE_PREVIEW_PACKAGES = ["libreoffice-impress", "libreoffice-calc", "libreoffice-writer", "poppler-utils", "fonts-liberation"] as const;
+/**
+ * Debian/Ubuntu packages level 2 needs. Carlito stands in for Calibri, the
+ * default font of every file, with the same widths; Liberation fonts stand in
+ * for Arial, Times New Roman and Courier New.
+ */
+export const OFFICE_PREVIEW_PACKAGES = ["libreoffice-impress", "libreoffice-calc", "libreoffice-writer", "poppler-utils", "fonts-crosextra-carlito", "fonts-liberation"] as const;
 
 /** The shell command that installs them (no recommends, apt lists removed after). */
 export const OFFICE_PREVIEW_INSTALL_COMMAND = `sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ${OFFICE_PREVIEW_PACKAGES.join(" ")} && sudo rm -rf /var/lib/apt/lists/*`;

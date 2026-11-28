@@ -36,7 +36,6 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const CASH_PLAN: WorkbookSpecInput = {
   locale: "en-US",
   title: "Cash plan 2027",
-  font: { name: "Arial", size: 10 },
   styles: [
     { id: "h1", bold: true, fontSize: 14 },
     { id: "eur", numFmt: '#,##0 "EUR"' },
@@ -127,7 +126,6 @@ const budgetLines: [string, number, number][] = [
 const BUDGET: WorkbookSpecInput = {
   locale: "en-GB",
   title: "Budget and actual, October 2027",
-  font: { name: "Arial", size: 10 },
   styles: [{ id: "pct", numFmt: "0.0%" }],
   names: [{ name: "FlagAbove", ref: "'Budget'!$B$10", comment: "Variance share above which a line is flagged" }],
   sheets: [
@@ -367,7 +365,6 @@ const agingRows: [string, string, number, number][] = [
 const PL_RECEIVABLES: WorkbookSpecInput = {
   locale: "pl-PL",
   title: "Należności według wieku",
-  font: { name: "Arial", size: 10 },
   sheets: [
     {
       name: "Należności",

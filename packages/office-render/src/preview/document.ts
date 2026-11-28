@@ -47,6 +47,8 @@ export interface DocParagraph {
   pictures: number[];
   /** A numbered (not bulleted) list item. */
   numbered?: boolean;
+  /** The font of its first run, else of its style. */
+  font?: string;
 }
 
 export interface DocTable {
@@ -136,10 +138,12 @@ function paragraph(xml: string, base: ParaStyle, styles: Map<string, Partial<Par
   const runs = [...xml.matchAll(/<w:r\b[^>]*>([\s\S]*?)<\/w:r>/g)].map((m) => m[1]!);
   const text = runs.map((r) => [...r.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:(tab|br)\b[^>]*\/>/g)].map((t) => (t[2] === "tab" ? "\t" : t[2] === "br" ? (/w:type="page"/.test(t[0]) ? "" : "\n") : decodeXml(t[1] ?? ""))).join("")).join("");
   const sizes = runs.map((r) => Number(attr(/<w:sz\b[^>]*>/.exec(r)?.[0] ?? "", "w:val") ?? 0) / 2).filter((s) => s > 0);
+  let runFont: string | undefined;
   for (const r of runs) {
     const f = attr(/<w:rFonts\b[^>]*>/.exec(r)?.[0] ?? "", "w:ascii");
-    if (f) fonts.add(f);
+    if (f) fonts.add(f), (runFont ??= f);
   }
+  const font = runFont ?? st.font;
   const own = /<w:spacing\b[^>]*>/.exec(pPr)?.[0] ?? "";
   const ind = /<w:ind\b[^>]*>/.exec(pPr)?.[0] ?? "";
   const numPr = /<w:numPr>([\s\S]*?)<\/w:numPr>/.exec(pPr)?.[1];
@@ -167,6 +171,7 @@ function paragraph(xml: string, base: ParaStyle, styles: Map<string, Partial<Par
     indentPt: ind ? Number(attr(ind, "w:left") ?? attr(ind, "w:start") ?? 0) / TWIP : numPr ? 36 * (level + 1) : 0,
     pictures,
     ...(numFmt && numFmt !== "bullet" && numFmt !== "none" ? { numbered: true } : {}),
+    ...(font ? { font } : {}),
   };
 }
 
@@ -225,12 +230,18 @@ function textLines(text: string, widthIn: number, sizePt: number, bold: boolean)
   return Math.ceil((wrap(text.slice(0, SAMPLE_CHARS)) * text.length) / SAMPLE_CHARS);
 }
 
-/** Word's single line for Arial-class fonts is about 1.15 em. */
-const WORD_LINE_EM = 1.15;
+/**
+ * Word's single line in em: about 1.15 for Arial-class fonts, 1.22 for Calibri
+ * and Carlito (their ascent plus descent). At 1.15 a Calibri policy measured
+ * as one page and printed on two.
+ */
+export function wordLineEm(font?: string): number {
+  return font && /^(calibri|carlito)\b/i.test(font) ? 1.22 : 1.15;
+}
 const CELL_PAD_PT = 5.4;
 
 export function paragraphHeight(p: DocParagraph, widthPt: number): { lines: number; lineH: number; height: number } {
-  const lineH = p.sizePt * WORD_LINE_EM * p.line;
+  const lineH = p.sizePt * wordLineEm(p.font) * p.line;
   const lines = p.text.trim() ? textLines(p.text, Math.max(0.2, (widthPt - p.indentPt) / 72), p.sizePt, p.bold) : p.pictures.length ? 0 : 1;
   return { lines, lineH, height: lines * lineH + p.pictures.reduce((a, b) => a + b, 0) + p.beforePt + p.afterPt };
 }

@@ -69,7 +69,7 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-impress libreoffice-writer poppler-utils libxml2-utils
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-impress libreoffice-writer poppler-utils libxml2-utils fonts-crosextra-carlito
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test
@@ -92,7 +92,8 @@ jobs:
 
   scorecard:
     # The office file scorecard (scripts/scorecard) in a plain Ubuntu
-    # container with LibreOffice, Poppler and metric-compatible fonts. It must
+    # container with LibreOffice, Poppler and metric-compatible fonts (Carlito
+    # for Calibri, the default font; Liberation for Arial). It must
     # pass on the briefs and fail on the seeded defects.
     runs-on: ubuntu-latest
     container:
@@ -104,7 +105,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             ca-certificates git curl xz-utils \
             libreoffice-calc libreoffice-impress libreoffice-writer poppler-utils \
-            fonts-liberation fonts-dejavu-core
+            fonts-crosextra-carlito fonts-liberation fonts-dejavu-core
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false

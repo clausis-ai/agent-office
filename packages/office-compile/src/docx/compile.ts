@@ -29,7 +29,7 @@ import {
 import { estimatePageNumbers } from "docx/layout";
 import JSZip from "jszip";
 import { BOLD_WIDTH, textWidth } from "@vatsonai/office-render";
-import { type ChangeKind, type DocumentBlock, type DocumentSpec, formatMoney, listItemParts, moneyColumns, PALETTE, SPACING_SCALE, type SpecIssue, TYPE_SCALE } from "@vatsonai/office-spec";
+import { type ChangeKind, type DocumentBlock, type DocumentSpec, FONT_FAMILY, formatMoney, listItemParts, moneyColumns, PALETTE, SPACING_SCALE, type SpecIssue, TYPE_SCALE } from "@vatsonai/office-spec";
 import { finishMetadata, type Provenance } from "../metadata";
 import { columnDecimals, tableColumns, withTotals } from "../pptx/compile";
 import type { ImageResolver } from "../pptx/image";
@@ -47,7 +47,7 @@ import { type DocImage, displaySize, loadDocImage } from "./media";
 // numbers, and Word refreshes it on open.
 
 export interface CompileDocumentOptions {
-  /** Font when the spec names none. Default Arial. */
+  /** Font when the spec names none. Default Calibri (`FONT_FAMILY`). */
   defaultFont?: string;
   /** Resolves non-`data:` image sources (https, `asset:<id>`). An unresolved image becomes a labelled placeholder and a finding. */
   resolveImage?: ImageResolver;
@@ -72,6 +72,7 @@ const ACCENT = PALETTE.accent;
 const T = TYPE_SCALE.document;
 const SP = SPACING_SCALE.document;
 const TITLE_RULE = { style: BorderStyle.SINGLE, size: 8, color: ACCENT, space: 6 };
+const NO_LINE = { style: BorderStyle.NONE, size: 0, color: "auto" };
 
 const BULLETS = "bullets";
 const NUMBERS = "numbers";
@@ -81,7 +82,7 @@ const CLAUSES = "clauses";
 const pt = (n: number) => n * 2;
 
 export async function compileDocument(spec: DocumentSpec, opts: CompileDocumentOptions = {}): Promise<CompiledDocument> {
-  const font = spec.font ?? opts.defaultFont ?? "Arial";
+  const font = spec.font ?? opts.defaultFont ?? FONT_FAMILY;
   const lang = spec.lang;
   const size = PAGE[spec.page.size ?? "A4"];
   const numberFormat = new Intl.NumberFormat(lang);
@@ -229,13 +230,17 @@ function extraStyles(font: string) {
   ];
 }
 
+/** Left indent of a first-level list item's text, in twips (3/8 in). */
+const LIST_INDENT = 540;
+
 function levels(text: [string, string], format: (typeof LevelFormat)[keyof typeof LevelFormat], nested = format): ILevelsOptions[] {
   return [0, 1].map((level) => ({
     level,
     format: level === 0 ? format : nested,
     text: text[level],
     alignment: AlignmentType.LEFT,
-    style: { paragraph: { indent: { left: 720 * (level + 1), hanging: 360 } } },
+    // The marker sits an eighth of an inch in, the text a quarter inch after it; a nested item starts under its parent's text.
+    style: { paragraph: { indent: { left: LIST_INDENT + 360 * level, hanging: 360 } } },
   }));
 }
 
@@ -589,7 +594,8 @@ function tableContent(given: Extract<DocumentBlock, { kind: "table" }>, ctx: Blo
     width: { size: textTwips, type: WidthType.DXA },
     columnWidths: widths,
     layout: TableLayoutType.FIXED,
-    borders: { top: line, bottom: line, left: line, right: line, insideHorizontal: line, insideVertical: line },
+    // Rules between rows only: no verticals and no outer frame, so the columns read by their alignment.
+    borders: { top: line, bottom: line, left: NO_LINE, right: NO_LINE, insideHorizontal: line, insideVertical: NO_LINE },
     rows: [
       new TableRow({ tableHeader: true, cantSplit: true, keepNext: keep[0], children: block.columns.map((h, c) => cell(h, c, true)) }),
       ...text.map((row, r) => {

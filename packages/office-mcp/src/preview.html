@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office file preview</title>
+<!--
+  MCP Apps view for the office MCP server. One file, no build step, no network.
+  It talks to the host with JSON-RPC over postMessage (ui/initialize, then the
+  tool result), shows the page images the result carries, and asks the host
+  to call preview_file and export_pdf, and to save the file.
+-->
+<style>
+  :root {
+    color-scheme: light dark;
+    --color-background-primary: light-dark(#ffffff, #1f1f1e);
+    --color-background-secondary: light-dark(#f5f5f4, #2a2a28);
+    --color-text-primary: light-dark(#1f2937, #f5f5f4);
+    --color-text-secondary: light-dark(#6b7280, #a8a29e);
+    --color-text-danger: light-dark(#b91c1c, #fca5a5);
+    --color-border-primary: light-dark(#d1d5db, #44403c);
+    --color-border-secondary: light-dark(#e5e7eb, #3a3836);
+    --color-ring-primary: light-dark(#1f3a5f, #93c5fd);
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --font-text-sm-size: 13px;
+    --font-text-md-size: 14px;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --border-radius-sm: 6px;
+    --border-radius-md: 8px;
+    --border-width-regular: 1px;
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--color-background-primary); }
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--font-text-md-size);
+    color: var(--color-text-primary);
+    padding: 12px;
+  }
+  header { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .badge {
+    flex: none; font-size: 11px; font-weight: var(--font-weight-semibold); letter-spacing: .04em;
+    color: #fff; border-radius: var(--border-radius-sm); padding: 4px 6px; background: #1f3a5f;
+  }
+  .badge.xlsx { background: #1d6f42; }
+  .badge.pptx { background: #c2410c; }
+  .badge.docx { background: #1f3a5f; }
+  .title { min-width: 0; flex: 1; }
+  .name { font-weight: var(--font-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { color: var(--color-text-secondary); font-size: var(--font-text-sm-size); }
+  .actions { display: flex; gap: 6px; flex: none; }
+  button {
+    font: inherit; font-size: var(--font-text-sm-size); font-weight: var(--font-weight-medium);
+    color: var(--color-text-primary); background: var(--color-background-secondary);
+    border: var(--border-width-regular) solid var(--color-border-primary); border-radius: var(--border-radius-sm);
+    padding: 5px 10px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--color-text-secondary); }
+  button:focus-visible { outline: 2px solid var(--color-ring-primary); outline-offset: 1px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .stage {
+    margin-top: 10px; display: flex; justify-content: center; align-items: center;
+    background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px; min-height: 60px;
+  }
+  .stage img {
+    display: block; width: auto; height: auto; max-width: 100%; max-height: 520px; background: #fff;
+    border: var(--border-width-regular) solid var(--color-border-secondary); border-radius: 2px;
+  }
+  :root[data-display="fullscreen"] .stage img { max-height: calc(100vh - 190px); }
+  .strip { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding: 2px 2px 4px; align-items: flex-end; }
+  .thumb {
+    flex: none; padding: 3px; background: var(--color-background-primary); display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .thumb img { display: block; height: 64px; width: auto; background: #fff; }
+  .thumb span { font-size: 11px; color: var(--color-text-secondary); }
+  .thumb[aria-current="true"] { border-color: var(--color-ring-primary); box-shadow: 0 0 0 1px var(--color-ring-primary); }
+  .more { flex: none; align-self: stretch; }
+  .outline {
+    margin: 0; padding: 10px 12px; list-style: none; width: 100%; max-height: 320px; overflow: auto;
+    font-family: var(--font-mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+  }
+  .status { margin-top: 8px; font-size: var(--font-text-sm-size); color: var(--color-text-secondary); min-height: 1em; overflow-wrap: anywhere; }
+  .status.error { color: var(--color-text-danger); }
+  .status:empty { display: none; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <span class="badge" id="badge">FILE</span>
+  <div class="title">
+    <div class="name" id="name">Waiting for the file</div>
+    <div class="meta" id="meta"></div>
+  </div>
+  <div class="actions">
+    <button id="save" type="button" hidden title="Save a copy of the file">Save</button>
+    <button id="pdf" type="button" hidden title="Export the file to PDF">PDF</button>
+    <button id="full" type="button" hidden title="Show the preview larger">Full screen</button>
+  </div>
+</header>
+<div class="stage" id="stage"></div>
+<div class="strip" id="strip" role="tablist" aria-label="Pages"></div>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  "use strict";
+  const PROTOCOL = "2026-01-26";
+  const IMAGES_KEY = "office/previews";
+  const MORE_AT_ONCE = 6;
+  const $ = (id) => document.getElementById(id);
+  const ui = { badge: $("badge"), name: $("name"), meta: $("meta"), stage: $("stage"), strip: $("strip"), status: $("status"), save: $("save"), pdf: $("pdf"), full: $("full") };
+
+  // --- JSON-RPC over postMessage ---
+  let nextId = 1;
+  const pending = new Map();
+  const post = (message) => window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
+  const request = (method, params) =>
+    new Promise((resolve, reject) => {
+      const id = nextId++;
+      pending.set(id, { resolve, reject });
+      post({ id, method, params });
+    });
+  const notify = (method, params) => post({ method, params });
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent) return;
+    const m = event.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.id !== undefined && m.method === undefined) {
+      const waiter = pending.get(m.id);
+      if (!waiter) return;
+      pending.delete(m.id);
+      if (m.error) waiter.reject(new Error(m.error.message || "The host refused the request."));
+      else waiter.resolve(m.result);
+      return;
+    }
+    if (m.id !== undefined) {
+      // A request from the host.
+      if (m.method === "ui/resource-teardown" || m.method === "ping") post({ id: m.id, result: {} });
+      else post({ id: m.id, error: { code: -32601, message: "Method not found" } });
+      return;
+    }
+    if (m.method === "ui/notifications/tool-result") showResult(m.params || {});
+    else if (m.method === "ui/notifications/host-context-changed") applyContext(m.params || {});
+  });
+
+  // --- Host context: theme, style variables, fonts, display mode ---
+  let host = { capabilities: {}, context: {} };
+  function applyContext(context) {
+    host.context = { ...host.context, ...context };
+    const root = document.documentElement;
+    if (context.theme === "light" || context.theme === "dark") {
+      root.setAttribute("data-theme", context.theme);
+      root.style.colorScheme = context.theme;
+    }
+    const vars = context.styles && context.styles.variables;
+    if (vars) for (const [k, v] of Object.entries(vars)) if (typeof v === "string" && k.startsWith("--")) root.style.setProperty(k, v);
+    const fonts = context.styles && context.styles.css && context.styles.css.fonts;
+    if (typeof fonts === "string" && !document.getElementById("host-fonts")) {
+      const style = document.createElement("style");
+      style.id = "host-fonts";
+      style.textContent = fonts;
+      document.head.appendChild(style);
+    }
+    if (context.displayMode) root.setAttribute("data-display", context.displayMode);
+    const modes = host.context.availableDisplayModes || [];
+    ui.full.hidden = !modes.includes("fullscreen");
+    ui.full.textContent = host.context.displayMode === "fullscreen" ? "Close" : "Full screen";
+  }
+
+  // --- Size: the host sizes the frame to the content ---
+  let lastW = 0, lastH = 0, queued = false;
+  function reportSize() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      const root = document.documentElement;
+      const before = root.style.height;
+      root.style.height = "max-content";
+      const height = Math.ceil(root.getBoundingClientRect().height);
+      root.style.height = before;
+      const width = Math.ceil(window.innerWidth);
+      if (width !== lastW || height !== lastH) {
+        lastW = width;
+        lastH = height;
+        notify("ui/notifications/size-changed", { width, height });
+      }
+    });
+  }
+
+  // --- State and drawing ---
+  const UNITS = { slide: ["slide", "slides", "Slide"], sheet: ["sheet", "sheets", "Sheet"], page: ["page", "pages", "Page"] };
+  let file = null; // { name, path, uri, kind, mimeType, size }
+  let preview = null; // { count, unit, level, outline, pages }
+  const images = new Map(); // page -> { src, width, height }
+  let selected = 0;
+  let pdfLink = null;
+
+  const isPng = (x) => x && typeof x.data === "string" && /^[A-Za-z0-9+/=]+$/.test(x.data) && (x.mimeType === "image/png" || x.mimeType === undefined);
+  const sizeText = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " bytes");
+  const unitWords = () => UNITS[(preview && preview.unit) || "page"] || UNITS.page;
+
+  function status(text, error) {
+    ui.status.textContent = text || "";
+    ui.status.classList.toggle("error", Boolean(error));
+  }
+
+  function draw() {
+    if (!file) return;
+    ui.badge.textContent = String(file.kind || "file").toUpperCase();
+    ui.badge.className = "badge " + (file.kind || "");
+    ui.name.textContent = file.name;
+    ui.name.title = file.path || file.name;
+    const words = unitWords();
+    const parts = [];
+    if (file.size) parts.push(sizeText(file.size));
+    if (preview) parts.push(preview.count + " " + (preview.count === 1 ? words[0] : words[1]));
+    ui.meta.textContent = parts.join(" · ");
+
+    const pages = [...images.keys()].sort((a, b) => a - b);
+    if (!images.has(selected)) selected = pages[0] || 0;
+    ui.stage.replaceChildren();
+    if (selected) {
+      const img = images.get(selected);
+      const el = document.createElement("img");
+      el.src = img.src;
+      if (img.width && img.height) {
+        el.width = img.width;
+        el.height = img.height;
+      }
+      el.alt = words[2] + " " + selected + " of " + file.name;
+      ui.stage.appendChild(el);
+    } else {
+      const list = document.createElement("ol");
+      list.className = "outline";
+      const lines = (preview && preview.outline) || [];
+      for (const line of lines.length ? lines : ["No preview of this file."]) {
+        const li = document.createElement("li");
+        li.textContent = line;
+        list.appendChild(li);
+      }
+      ui.stage.appendChild(list);
+    }
+
+    ui.strip.replaceChildren();
+    if (pages.length > 1 || canShowMore()) {
+      for (const page of pages) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "thumb";
+        b.setAttribute("role", "tab");
+        b.setAttribute("aria-current", String(page === selected));
+        b.setAttribute("aria-label", words[2] + " " + page);
+        const t = document.createElement("img");
+        t.src = images.get(page).src;
+        t.alt = "";
+        const n = document.createElement("span");
+        n.textContent = String(page);
+        b.append(t, n);
+        b.addEventListener("click", () => {
+          selected = page;
+          draw();
+        });
+        ui.strip.appendChild(b);
+      }
+      if (canShowMore()) {
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "more";
+        more.textContent = "More " + words[1];
+        more.addEventListener("click", () => loadPages(nextPages(), more));
+        ui.strip.appendChild(more);
+      }
+    }
+    ui.save.hidden = !(host.capabilities.downloadFile && file.uri);
+    ui.pdf.hidden = !host.capabilities.serverTools || !file.path;
+    reportSize();
+  }
+
+  const lastPage = () => Math.max(0, ...images.keys());
+  const canShowMore = () => Boolean(host.capabilities.serverTools && file && file.path && preview && lastPage() < preview.count && images.size > 0);
+  const nextPages = () => {
+    const from = lastPage() + 1;
+    return from + "-" + Math.min(preview.count, from + MORE_AT_ONCE - 1);
+  };
+
+  function showResult(result) {
+    const data = result.structuredContent;
+    if (!data || !data.file) {
+      status(result.isError ? "The tool did not make a file." : "", Boolean(result.isError));
+      return;
+    }
+    file = data.file;
+    preview = data.preview || null;
+    images.clear();
+    const sent = (result._meta && result._meta[IMAGES_KEY]) || [];
+    for (const image of sent) if (isPng(image) && Number.isInteger(image.page)) images.set(image.page, { src: "data:image/png;base64," + image.data, width: image.width, height: image.height });
+    selected = 0;
+    status("");
+    draw();
+    // A host that drops the result's _meta: ask for the first pages instead.
+    if (!images.size && preview && preview.pages && preview.pages.length && host.capabilities.serverTools) loadPages("1-" + preview.pages.length);
+  }
+
+  async function callTool(name, args) {
+    const result = await request("tools/call", { name, arguments: args });
+    const text = ((result && result.content) || []).filter((c) => c.type === "text").map((c) => c.text).join("\n");
+    if (!result || result.isError) throw new Error(text || name + " failed.");
+    return { result, text };
+  }
+
+  async function loadPages(pages, button) {
+    if (button) button.disabled = true;
+    status("Drawing " + unitWords()[1] + " " + pages + "...");
+    try {
+      const { result, text } = await callTool("preview_file", { path: file.path, pages, images: true });
+      const shown = /Images of \w+ ([\d, ]+) follow\./.exec(text);
+      const numbers = shown ? shown[1].split(",").map((s) => Number(s.trim())) : [];
+      const got = result.content.filter((c) => c.type === "image" && isPng(c));
+      const start = Number(pages.split("-")[0]);
+      got.forEach((c, i) => images.set(numbers[i] || start + i, { src: "data:image/png;base64," + c.data }));
+      if (!selected && got.length) selected = numbers[0] || start;
+      status(got.length ? "" : "No more images of this file.");
+    } catch (e) {
+      status(e.message, true);
+    }
+    draw();
+  }
+
+  async function readBlob(uri) {
+    if (!host.capabilities.serverResources) return null;
+    const read = await request("resources/read", { uri });
+    const c = read && read.contents && read.contents[0];
+    return c && typeof c.blob === "string" ? c.blob : null;
+  }
+
+  async function download(uri, name, mimeType) {
+    let blob = null;
+    try {
+      blob = await readBlob(uri);
+    } catch {
+      blob = null;
+    }
+    const contents = blob ? [{ type: "resource", resource: { uri, mimeType, blob } }] : [{ type: "resource_link", uri, name, mimeType }];
+    await request("ui/download-file", { contents });
+  }
+
+  ui.save.addEventListener("click", async () => {
+    ui.save.disabled = true;
+    try {
+      await download(file.uri, file.name, file.mimeType);
+      status("");
+    } catch (e) {
+      status("Not saved: " + e.message + (file.path ? " The file is at " + file.path + "." : ""), true);
+    }
+    ui.save.disabled = false;
+  });
+
+  ui.pdf.addEventListener("click", async () => {
+    if (pdfLink && host.capabilities.downloadFile) {
+      ui.pdf.disabled = true;
+      try {
+        await download(pdfLink.uri, pdfLink.name, "application/pdf");
+      } catch (e) {
+        status("Not saved: " + e.message, true);
+      }
+      ui.pdf.disabled = false;
+      return;
+    }
+    ui.pdf.disabled = true;
+    status("Exporting to PDF...");
+    try {
+      const { result, text } = await callTool("export_pdf", { path: file.path });
+      const link = result.content.find((c) => c.type === "resource_link" && typeof c.uri === "string");
+      status(text.split("\n")[0]);
+      if (link && host.capabilities.downloadFile) {
+        pdfLink = { uri: link.uri, name: link.name || "export.pdf" };
+        ui.pdf.textContent = "Save PDF";
+      }
+    } catch (e) {
+      status(e.message, true);
+    }
+    ui.pdf.disabled = false;
+  });
+
+  ui.full.addEventListener("click", async () => {
+    const mode = host.context.displayMode === "fullscreen" ? "inline" : "fullscreen";
+    try {
+      const r = await request("ui/request-display-mode", { mode });
+      applyContext({ displayMode: (r && r.mode) || mode });
+      draw();
+    } catch (e) {
+      status(e.message, true);
+    }
+  });
+
+  // --- Start ---
+  new ResizeObserver(reportSize).observe(document.body);
+  request("ui/initialize", {
+    appInfo: { name: "office-preview", version: "1.0.0" },
+    appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
+    protocolVersion: PROTOCOL,
+  })
+    .then((r) => {
+      host.capabilities = (r && r.hostCapabilities) || {};
+      applyContext((r && r.hostContext) || {});
+      notify("ui/notifications/initialized", {});
+      draw();
+      reportSize();
+    })
+    .catch((e) => status("The host did not start the preview: " + e.message, true));
+})();
+</script>
+</body>
+</html>

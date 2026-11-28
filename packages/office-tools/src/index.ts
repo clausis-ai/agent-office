@@ -17,6 +17,7 @@ export {
   extractStyleResultText,
   type ExtractStyleOutput,
   type PreviewImage,
+  type PreviewImageLimits,
   previewResultText,
   type PreviewToolFinding,
   type PreviewToolOutput,

@@ -1,10 +1,33 @@
 # @vatsonai/office-mcp
 
+## 0.2.0
+
+### Minor Changes
+
+- The server speaks MCP 2026-07-28: a client asks `server/discover` instead of the `initialize` handshake, and requests are stateless, with no `Mcp-Session-Id`. Clients of the 2025-era versions (2025-06-18, 2025-11-25 and older) still work, over stdio and HTTP, with sessions over HTTP as before. The tools, their schemas, the prompt, the resources and every flag are unchanged.
+
+  The package is built on the v2 MCP SDK (`@modelcontextprotocol/server`) instead of `@modelcontextprotocol/sdk` 1.x. For library users:
+
+  - `createOfficeServer()` returns the v2 `McpServer`. Pass it as a factory to `serveStdio` or `createMcpHandler` to serve both protocol eras.
+  - `startStdioServer()` resolves to a handle with `close()`, not to the `McpServer`.
+  - `connectOfficeServer()` connects one transport and speaks only the 2025-era protocol.
+  - A tool name the server does not have is now a JSON-RPC error, not an error result.
+  - Tools no longer list `execution: { taskSupport: "forbidden" }`; the v2 SDK has no tasks.
+  - The stdio transport reads messages up to 64 MiB, the same as the HTTP body limit.
+
+- A preview of each made file in the chat, for clients that show MCP Apps (Claude, ChatGPT, VS Code, Goose and others). When a client declares the `io.modelcontextprotocol/ui` extension, `create_workbook`, `create_deck`, `create_document` and the edit tools point to the view `ui://office/preview.html`, and their results add `structuredContent` (the file's name, path, size and URI, and an outline) and PNG images of the first 3 pages in `_meta` (at most 800 px wide and 300 KB together). The view shows the pages, the file name and size, and buttons to show more pages, export a PDF and save the file. Clients without MCP Apps get exactly what they got before.
+
+### Patch Changes
+
+- The package names its MCP Registry entry (`mcpName`), so the server can be listed in the official MCP Registry.
+- Updated dependencies
+  - @vatsonai/office-tools@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
 
-- 0d29381: First public release, 0.1.0.
+- First public release, 0.1.0.
 
   - `@vatsonai/office-spec`: zod schemas for `WorkbookSpec`, `DeckSpec` and `DocumentSpec`, with parse, normalise, spec checks, design rules, locale conventions and the `[[placeholder]]` mark.
   - `@vatsonai/office-compile`: `WorkbookSpec` to `.xlsx` (live formulas, tables, named ranges, conditional formats, validation, native charts, formula results from LibreOffice or IronCalc), `DeckSpec` to `.pptx` (slide kinds from title to closing, native charts, a theme), `DocumentSpec` to `.docx` (heading styles, Word numbering, clause lists, tables, images, a table of contents, footnotes, comments, tracked changes, sections), rows to `.csv` (formula-injection guard), templates for all three formats, review findings, and no program name in the file metadata (provenance properties only when asked for).
@@ -19,5 +42,5 @@
 
 ### Patch Changes
 
-- Updated dependencies [0d29381]
+- Updated dependencies
   - @vatsonai/office-tools@0.1.0

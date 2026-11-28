@@ -220,6 +220,7 @@ export const WorkbookChartSchema = z
     totalLast: z.boolean().optional().describe("waterfall: the last point is a total bar, not a change"),
     xAxis: z.object({ title: z.string().max(255).optional() }).strict().optional(),
     legend: z.enum(["bottom", "right", "top", "none"]).optional(),
+    showValues: z.boolean().optional().describe("A value label on every point. Default: on for column, bar and line charts with at most 8 points"),
   })
   .strict();
 export type WorkbookChartSpec = z.infer<typeof WorkbookChartSchema>;
@@ -243,7 +244,7 @@ export const PrintSetupSchema = z
     landscape: z.boolean().optional(),
     paper: z.enum(["A4", "letter"]).optional().describe("Default from the locale"),
     gridlines: z.boolean().optional().describe("Print the gridlines"),
-    centre: z.boolean().optional().describe("Centre the sheet horizontally on the page"),
+    centre: z.boolean().optional().describe("Centre the sheet horizontally on the page. Default true"),
   })
   .strict();
 
@@ -282,7 +283,7 @@ export const SheetSchema = z
     conditionalFormats: z.array(ConditionalFormatSchema).max(100).optional(),
     validations: z.array(DataValidationSchema).max(100).optional(),
     charts: z.array(WorkbookChartSchema).max(20).optional(),
-    gridlines: z.boolean().optional(),
+    gridlines: z.boolean().optional().describe("Cell gridlines on screen. Default: hidden on a sheet with a table or a row of headers, shown elsewhere"),
     landscape: z.boolean().optional(),
     notes: z
       .array(z.string().min(1).max(300))
@@ -319,7 +320,8 @@ export const WorkbookSpecSchema = z
     font: z
       .object({ name: z.string().min(1).max(64), size: z.number().min(6).max(24).optional() })
       .strict()
-      .optional(),
+      .optional()
+      .describe("Workbook font; default Calibri 11"),
     styles: z.array(NamedStyleSchema).max(100).optional(),
     names: z.array(DefinedNameSchema).max(500).optional(),
     sheets: z.array(SheetSchema).min(1).max(50),

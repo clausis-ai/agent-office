@@ -48,23 +48,45 @@ Rules:
 | | Card title / card text | 20 to 14 / 16 to 12 |
 | | Captions, axis labels | 14 |
 | | Footer, slide number | 10 |
-| Document | Title | 22 |
-| | Heading 1 / 2 / 3 | 14 / 12 / 11 |
-| | Body | 10.5 |
+| Document | Title | 24 |
+| | Heading 1 / 2 / 3 | 15 / 12.5 / 11 |
+| | Body | 11 |
 | | Table text | 10 |
 | | Caption, footer | 9 |
-| Workbook | Sheet title | 14 |
-| | Cells | 10 (the workbook font) |
-| | Notes under tables | 9, italic, grey |
+| Workbook | Sheet title | 15 |
+| | Cells | 11 (the workbook font) |
+| | Notes under tables | 10, italic, grey |
 
-One font family per file (Arial by default). Hierarchy comes from size,
-weight and the accent colour, not from more fonts.
+One font family per file. Hierarchy comes from size, weight and the accent
+colour, not from more fonts.
+
+## Font
+
+The default is Calibri (`FONT_FAMILY`). We chose it for three reasons:
+
+- It ships with Microsoft Office on Windows and Mac, so every reader has it.
+- LibreOffice sets it in Carlito, which has the same advance widths. On
+  Debian and Ubuntu, install `fonts-crosextra-carlito`. The LibreOffice build
+  for macOS bundles Carlito. A line breaks in the same place in Word,
+  PowerPoint, Excel and our renders, so the fit checks measure what the
+  reader sees.
+- It is a humanist sans that reads better at 10 and 11 pt than Arial, and it
+  is about 10% narrower, so tables and cards hold more text.
+
+Aptos, the newer Office default, has no metric-compatible free twin, so a
+Linux render would set it in another font with other widths. The fit
+measurement (`text-measure.ts`) keeps Arial-class widths. That is
+conservative for Calibri: text that fits the measure fits the page. Word's
+line height for Calibri is 1.22 em, and the page preview uses that value.
 
 ## Spacing scale
 
-- Documents (twips, 1/20 pt): 6 pt after a paragraph, 1.1 line spacing, 3 pt
-  after a list item, 12 pt before and 4 pt after a level-1 heading, table
-  cells padded 3.5 pt top and bottom and 5.5 pt left and right. The title
+- Documents (twips, 1/20 pt): 6 pt after a paragraph, single line spacing
+  (Calibri's own line is already open), 3 pt after a list item, 13 pt before
+  and 4 pt after a level-1 heading, table cells padded 3.5 pt top and bottom
+  and 5.5 pt left and right. Tables are ruled between rows only: no vertical
+  lines and no side frame. List text sits 3/8 in from the margin, and a
+  nested item sits under its parent's text. The title
   block (title, one metadata line) closes with an accent rule. A short policy
   fits its page; the preview reports a spill.
 - Decks (inches): 0.6 in side margins, the title band at 0.38 in, the body
@@ -88,8 +110,26 @@ weight and the accent colour, not from more fonts.
   steps with Owner, Due, Status; a summary list) and `decision` (the ask, then
   one labelled line per fact). Short card sets sit side by side, longer ones
   as bands.
-- Charts: a chart with a value on every bar drops the value axis and its grid
-  lines. Series take the accent, then the second accent.
+- Charts: no tick marks, no border, no rounded corners, a hairline grid
+  (`E5E7EB`), a light baseline under the categories and no line on the value
+  axis. The title is regular weight in the ink colour, 13 pt at most in
+  workbooks. Axis labels and the legend are 9 pt and grey. Series take the
+  accent, then the second accent.
+- Value labels: on by default when there are few points. In workbooks that
+  means a plain column, bar or line chart on one axis with at most 8 points,
+  when the number format is known (the cells' money or number format). In
+  decks it means columns or bars with at most 3 series and 12 points, or one
+  line with at most 8 points. `showValues` overrides the rule. A chart with a
+  value on every point drops the value axis and its grid. In a deck the unit
+  moves into a caption above the chart. Every label flag is written,
+  because LibreOffice reads a missing flag as on.
+- Workbook sheets read as reports. A sheet with a table or a header row hides
+  the cell grid (`gridlines: true` keeps it). A table that starts in the
+  first 10 rows and runs more than 20 rows below its header freezes at the
+  header. Sheets print centred across the page (`print.centre: false`
+  turns that off). Input cells keep blue text on pale yellow.
+- Deck tables are ruled between rows only, like document tables. Big figures
+  on stat cards are centred in their frame.
 
 ## Checks
 

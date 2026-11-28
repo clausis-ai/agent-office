@@ -21,7 +21,6 @@ const money = '"$"#,##0';
 const cashFlow = {
   locale: "en-US",
   title: "Cash flow plan H1 2027",
-  font: { name: "Arial", size: 10 },
   styles: [
     { id: "title", bold: true, fontSize: 14 },
     { id: "head", bold: true, fill: "1F3A5F", fontColor: "FFFFFF", align: "right" },
@@ -86,7 +85,6 @@ const deck = {
   lang: "en-US",
   title: "Q3 update",
   company: "Harbor Bikes",
-  theme: { headFont: "Arial", bodyFont: "Arial" },
   footer: "Harbor Bikes · Q3 update",
   slides: [
     { kind: "title", title: "Q3 update", subtitle: "Sales, service and the plan to spring" },
@@ -132,7 +130,6 @@ const policy = {
   lang: "en-US",
   title: "Expense policy",
   subtitle: "How to spend, approve and claim company money",
-  font: "Arial",
   page: { size: "Letter", orientation: "portrait" },
   header: "Expense policy",
   footer: "Internal · Version 1.0",

@@ -11,7 +11,6 @@ const usd = '"$"#,##0';
 const cashFlowPlan = {
   locale: "en-US",
   title: "Cash flow plan H1 2027",
-  font: { name: "Arial", size: 10 },
   styles: [
     { id: "title", bold: true, fontSize: 14 },
     { id: "head", bold: true, fill: "E5EDF5", align: "right", border: "bottom" },
@@ -86,7 +85,6 @@ const totalRow = lastLine + 1;
 const budgetVsActual = {
   locale: "en-US",
   title: "Budget vs actual Q3 2026",
-  font: { name: "Arial", size: 10 },
   styles: [
     { id: "title", bold: true, fontSize: 14 },
     { id: "head", bold: true, fill: "E5EDF5", align: "right", border: "bottom" },
@@ -165,7 +163,7 @@ const quarterlyUpdate = {
   lang: "en-US",
   title: "Q3 2026 update",
   company: "Harbor Bikes",
-  theme: { headFont: "Arial", bodyFont: "Arial", colors: { accent: "1F4E79", accent2: "D97706" } },
+  theme: { colors: { accent: "1F4E79", accent2: "D97706" } },
   footer: "Harbor Bikes · Q3 2026 update",
   slides: [
     { kind: "title", title: "Q3 2026 update", subtitle: "Sales, service and the plan to spring" },
@@ -215,7 +213,7 @@ const boardUpdate = {
   lang: "en-US",
   title: "Board update, November 2026",
   company: "Northwind Foods",
-  theme: { headFont: "Arial", bodyFont: "Arial", colors: { accent: "0F766E", accent2: "B45309" } },
+  theme: { colors: { accent: "0F766E", accent2: "B45309" } },
   footer: "Northwind Foods · Board update · Confidential",
   slides: [
     { kind: "title", title: "Board update", subtitle: "November 2026 · Results, second plant and one decision" },
@@ -265,7 +263,6 @@ const expensePolicy = {
   lang: "en-US",
   title: "Expense policy",
   subtitle: "How to spend, approve and claim company money",
-  font: "Arial",
   page: { size: "Letter", orientation: "portrait" },
   header: "Expense policy",
   footer: "Internal · Version 1.1",
@@ -332,7 +329,6 @@ const meetingMinutes = {
   lang: "en-GB",
   title: "Management meeting minutes",
   subtitle: "Tuesday 17 November 2026, 09:00 to 10:30, meeting room 2",
-  font: "Arial",
   page: { size: "A4", orientation: "portrait" },
   header: "Management meeting · 17 November 2026",
   footer: "Internal",

@@ -136,7 +136,7 @@ async function csvPreviewWorkbook(bytes) {
     }),
   );
   const result = await buildWorkbook(
-    { locale: "en-US", font: { name: "Arial", size: 10 }, sheets: [{ name: "CSV", columns: width.map((w, i) => ({ col: letter(i), width: w })), cells }] },
+    { locale: "en-US", sheets: [{ name: "CSV", columns: width.map((w, i) => ({ col: letter(i), width: w })), cells }] },
     { recalc: "never" },
   );
   if (!result.ok) throw new Error(`csv preview: ${result.feedback}`);

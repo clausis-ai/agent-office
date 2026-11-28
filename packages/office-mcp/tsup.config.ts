@@ -1,3 +1,5 @@
+import { copyFile } from "node:fs/promises";
+
 import { defineConfig } from "tsup";
 
 export default defineConfig({
@@ -10,4 +12,6 @@ export default defineConfig({
   clean: true,
   tsconfig: "tsconfig.build.json",
   removeNodeProtocol: false,
+  // The MCP Apps view is read at run time from next to the code (src/app.ts).
+  onSuccess: () => copyFile("src/preview.html", "dist/preview.html"),
 });

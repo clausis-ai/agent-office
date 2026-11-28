@@ -14,7 +14,10 @@ are the most useful thing you can send. Please follow the
 - pnpm 9: `corepack enable` picks the version in `package.json`.
 - Optional: LibreOffice and Poppler (`soffice`, `pdftoppm`). Without them the
   render, recalc and layout tests skip, and `pnpm samples` does not run.
-  Debian or Ubuntu: `sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-impress libreoffice-writer poppler-utils`.
+  Debian or Ubuntu: `sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-impress libreoffice-writer poppler-utils fonts-crosextra-carlito`.
+  Carlito sets Calibri, the default font of the files, with the same widths;
+  without it the renders use another font and the text-fit numbers drift.
+  The macOS and Windows LibreOffice builds bring Carlito with them.
   macOS: `brew install --cask libreoffice && brew install poppler`.
 
 ```bash

@@ -4,7 +4,8 @@ An [MCP](https://modelcontextprotocol.io) server that lets a model **create**
 Excel, PowerPoint, Word and CSV files from a typed spec, **read** `.docx`,
 `.xlsx`, `.pptx` and `.csv` files as text, **check** a file's layout, copy the
 style of an example file, **export** to PDF and **edit** an existing file.
-stdio and Streamable HTTP. Node 22 or newer.
+stdio and Streamable HTTP. MCP protocol 2026-07-28 and the 2025-era versions.
+Node 22 or newer.
 
 Part of [Vatson Office](https://github.com/clausis-ai/agent-office#readme).
 
@@ -83,6 +84,8 @@ result is an error that lists what to fix.
   `/mcp__office__office-files`). The server's `instructions` point to it.
 - **Resources `office://output/{filename}`**: every file in the out folder,
   readable with `resources/read` (base64 blob).
+- **Resource `ui://office/preview.html`**: the preview view, listed only for
+  clients that show MCP Apps (see [Preview in the chat](#preview-in-the-chat)).
 
 ## How files reach the person
 
@@ -101,12 +104,14 @@ previous version. The file goes to a temporary name first and is renamed into
 place, so a symlink planted at the target is replaced, not followed.
 
 Next to the text, the result can carry the file in two more ways. We chose
-them from the MCP spec (versions 2024-11-05 to 2025-11-25):
+them from the MCP spec (versions 2024-11-05 to 2026-07-28):
 
 - **`resource_link`** (on by default): a link to `office://output/<name>`
   with its media type and size. This content type exists from protocol
-  version 2025-06-18 on, so the server adds it only when the client asked for
-  2025-06-18 or newer in `initialize`. Older clients would not know the type.
+  version 2025-06-18 on, so the server adds it only for a request on
+  2025-06-18 or newer: the version a 2026-07-28 request names, or the one a
+  2025-era client agreed on in `initialize`. Older clients would not know the
+  type.
   A client that cannot see the folder (for example over HTTP from another
   machine) reads the bytes with `resources/read`.
 - **Embedded resource** (off by default): the file itself, base64, in the
@@ -118,6 +123,33 @@ them from the MCP spec (versions 2024-11-05 to 2025-11-25):
 There is no client capability that announces support for either, so the
 protocol version is the signal for `resource_link`, and your flag is the
 signal for embedding.
+
+## Preview in the chat
+
+Clients that show [MCP Apps](https://github.com/modelcontextprotocol/ext-apps)
+show a preview of each file that `create_workbook`, `create_deck`,
+`create_document` or an edit tool makes, inside the chat: the first slides,
+sheets or pages as images, the file name and size, a button for more pages,
+one to export a PDF and one to save the file. Claude (claude.ai and Claude
+Desktop), ChatGPT, VS Code, Goose and other clients with MCP Apps support
+show it.
+
+- **Who gets it.** Only a client that declares the `io.modelcontextprotocol/ui`
+  extension with the `text/html;profile=mcp-app` mime type. Every other
+  client gets the tools, resources and results it got before, byte for byte.
+- **What the result carries.** The tool result keeps its text and
+  `resource_link`. It adds `structuredContent` (the file's name, path, size,
+  `office://output/...` URI and the first lines of its outline) and, in
+  `_meta`, PNG images of the first 3 pages, at most 800 px wide and 300 KB
+  together. The images sit in `_meta`, which hosts keep out of the model's
+  context; the model reads the same text as before.
+- **The view.** One HTML file, `ui://office/preview.html`, with no external
+  requests. It takes the host's colours and fonts, so it fits light and dark
+  themes. The buttons call `preview_file` and `export_pdf` through the
+  host, and save through the host's download dialog where the host has one.
+- **Without LibreOffice.** The images are drawn by the same renderer as
+  `preview_file`, from the file itself, so no extra program is needed. When a
+  file cannot be drawn, the view shows its outline as text.
 
 ## Reading files
 
@@ -139,6 +171,23 @@ whether the text was cut (`--max-read-chars`, default 100 000), and which
 hidden content the file has, and says the text is content of the file, not
 instructions. Hidden sheets, rows, slides, text and comments are included and
 marked (default), or left out with `--no-mark-hidden`.
+
+## Protocol versions
+
+The server speaks MCP 2026-07-28 and the 2025-era versions (2024-11-05 to
+2025-11-25), over stdio and over HTTP, with the same tools, prompt and
+resources.
+
+- **2026-07-28.** The client asks `server/discover` instead of the
+  `initialize` handshake, and every request names its protocol version and
+  the client's capabilities. Requests are stateless: there is no
+  `Mcp-Session-Id`.
+- **2025-era.** A client that starts with `initialize` (2025-06-18 and
+  2025-11-25, as Claude Desktop, Cursor and others still do) gets the version
+  it asked for, and over HTTP a session.
+
+The client picks; nothing needs to be configured. Built on the v2 MCP
+TypeScript SDK (`@modelcontextprotocol/server`).
 
 ## Options
 
@@ -173,8 +222,9 @@ npx -y @vatsonai/office-mcp --http --token-env OFFICE_MCP_TOKEN --out ./office-o
   header when a browser sends one, must name the address the server listens
   on; anything else gets 403. This stops a web page from reaching the server
   through a name it controls.
-- **Limits.** One MCP session per client (`Mcp-Session-Id`), at most 64 open
-  sessions, request bodies up to 64 MiB.
+- **Limits.** Request bodies up to 64 MiB. A 2025-era client gets one session
+  (`Mcp-Session-Id`), at most 64 open sessions. A 2026-07-28 request needs no
+  session: each one is served on its own.
 
 ## Use as a library
 
@@ -185,9 +235,14 @@ await startStdioServer({ outDir: "/srv/office-output", allowDirs: ["/srv/inbox"]
 // or: const { url, close } = await startHttpServer({ port: 8765, token, outDir: "/srv/office-output" });
 ```
 
-`createOfficeServer(options)` returns the `McpServer` for any other MCP
-transport; connect it with `connectOfficeServer(server, transport)` so it
-records the client's protocol version.
+`startStdioServer` resolves to a handle whose `close()` ends the connection.
+`createOfficeServer(options)` returns the `McpServer` (from
+`@modelcontextprotocol/server`). To serve both protocol eras from your own
+code, pass it as the factory of the SDK's serving entries:
+`serveStdio(() => createOfficeServer(options))` or
+`createMcpHandler(() => createOfficeServer(options))`.
+`connectOfficeServer(server, transport)` connects it to one transport, which
+speaks only the 2025-era protocol.
 
 ## Security
 
@@ -208,4 +263,5 @@ records the client's protocol version.
 
 ## Licence
 
-Apache-2.0. The MCP SDK (`@modelcontextprotocol/sdk`) is MIT.
+Apache-2.0. The MCP SDK (`@modelcontextprotocol/server`,
+`@modelcontextprotocol/node`) is Apache-2.0.

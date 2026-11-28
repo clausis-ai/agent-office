@@ -1,10 +1,27 @@
 # @vatsonai/eve-office
 
+## 0.2.0
+
+### Minor Changes
+
+- The preview install adds `fonts-crosextra-carlito`, so Calibri files render with matching widths on Linux. The page estimate uses Calibri's taller line.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @vatsonai/office-render@0.2.0
+  - @vatsonai/office-spec@0.2.0
+  - @vatsonai/office-compile@0.2.0
+  - @vatsonai/office-tools@0.2.0
+  - @vatsonai/office-edit@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
 
-- 0d29381: First public release, 0.1.0.
+- First public release, 0.1.0.
 
   - `@vatsonai/office-spec`: zod schemas for `WorkbookSpec`, `DeckSpec` and `DocumentSpec`, with parse, normalise, spec checks, design rules, locale conventions and the `[[placeholder]]` mark.
   - `@vatsonai/office-compile`: `WorkbookSpec` to `.xlsx` (live formulas, tables, named ranges, conditional formats, validation, native charts, formula results from LibreOffice or IronCalc), `DeckSpec` to `.pptx` (slide kinds from title to closing, native charts, a theme), `DocumentSpec` to `.docx` (heading styles, Word numbering, clause lists, tables, images, a table of contents, footnotes, comments, tracked changes, sections), rows to `.csv` (formula-injection guard), templates for all three formats, review findings, and no program name in the file metadata (provenance properties only when asked for).
@@ -19,7 +36,7 @@
 
 ### Patch Changes
 
-- Updated dependencies [0d29381]
+- Updated dependencies
   - @vatsonai/office-spec@0.1.0
   - @vatsonai/office-compile@0.1.0
   - @vatsonai/office-render@0.1.0

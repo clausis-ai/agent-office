@@ -6,7 +6,7 @@ export * from "./refs";
 export * from "./workbook";
 export * from "./deck";
 export * from "./document";
-export { luminance, PALETTE, placeholderColorOn, SPACING_SCALE, TYPE_SCALE } from "./design";
+export { FONT_FAMILY, luminance, PALETTE, placeholderColorOn, SPACING_SCALE, TYPE_SCALE } from "./design";
 export { currencyIn, formatMoney, isSummableColumn, moneyColumns, PER_UNIT_HEADER, perUnitColumns, totalsRow, totalWord, type PlainCell, unitPriceTotal } from "./totals";
 export { countPlaceholders, hasPlaceholder, PLACEHOLDER_PATTERN, showPlaceholders, splitPlaceholders, type TextPart } from "./placeholder";
 export { checkWorkbookSpec } from "./check-workbook";

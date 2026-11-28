@@ -2,25 +2,30 @@ import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { CallToolResult, JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
+import { type CallToolResult, Client, InMemoryTransport, type JSONRPCMessage } from "@modelcontextprotocol/client";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { validatePackage } from "@vatsonai/office-render";
 import { EXAMPLE_DECK_SPEC, EXAMPLE_DOCUMENT_SPEC, EXAMPLE_WORKBOOK_SPEC } from "@vatsonai/office-spec";
 import { TOOL_NAMES } from "@vatsonai/office-tools";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { connectOfficeServer, createOfficeServer, type OfficeMcpOptions } from "../src/server";
+import { createOfficeServer, type OfficeMcpOptions } from "../src/server";
 
 let dir: string;
 let out: string;
 let client: Client;
 
-async function connect(options: OfficeMcpOptions = {}): Promise<Client> {
+/** The server as the stdio command serves it (both eras), over an in-memory pipe. */
+function serve(options: OfficeMcpOptions = {}): InMemoryTransport {
   const [a, b] = InMemoryTransport.createLinkedPair();
-  await connectOfficeServer(createOfficeServer({ outDir: out, cwd: dir, recalc: "never", ...options }), a);
-  const c = new Client({ name: "test", version: "0.0.0" });
-  await c.connect(b);
+  serveStdio(() => createOfficeServer({ outDir: out, cwd: dir, recalc: "never", ...options }), { transport: a });
+  return b;
+}
+
+/** A client of protocol 2026-07-28 by default; "legacy" is a 2025-era client (initialize, 2025-11-25). */
+async function connect(options: OfficeMcpOptions = {}, era: "modern" | "legacy" = "modern"): Promise<Client> {
+  const c = new Client({ name: "test", version: "0.0.0" }, era === "modern" ? { versionNegotiation: { mode: { pin: "2026-07-28" } } } : {});
+  await c.connect(serve(options));
   return c;
 }
 
@@ -149,9 +154,26 @@ describe("read_text", () => {
 });
 
 describe("protocol versions", () => {
+  it("speaks 2026-07-28 to a modern client and 2025-11-25 to a legacy one, with the same tools and resource links", async () => {
+    expect(client.getProtocolEra()).toBe("modern");
+    expect(client.getNegotiatedProtocolVersion()).toBe("2026-07-28");
+    const legacy = await connect({}, "legacy");
+    try {
+      expect(legacy.getProtocolEra()).toBe("legacy");
+      expect(legacy.getNegotiatedProtocolVersion()).toBe("2025-11-25");
+      expect(legacy.getInstructions()).toContain("office-files prompt");
+      expect((await legacy.listTools()).tools).toEqual((await client.listTools()).tools);
+      for (const c of [client, legacy]) {
+        const r = (await c.callTool({ name: "write_csv", arguments: { rows: [["a"]] } })) as CallToolResult;
+        expect(r.content.map((x) => x.type)).toEqual(["text", "resource_link"]);
+      }
+    } finally {
+      await legacy.close();
+    }
+  });
+
   it("leaves out resource_link for a client on 2025-03-26", async () => {
-    const [a, b] = InMemoryTransport.createLinkedPair();
-    await connectOfficeServer(createOfficeServer({ outDir: out, cwd: dir }), a);
+    const b = serve();
     const replies: JSONRPCMessage[] = [];
     b.onmessage = (m) => void replies.push(m);
     await b.start();

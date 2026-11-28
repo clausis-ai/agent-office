@@ -412,7 +412,7 @@ typed list) and must fail; CI checks that it does.
 | Node | 22 or newer for the engines; 24 or newer for `@vatsonai/eve-office` |
 | eve | `>=1.0.0 <2` (peer dependency of `@vatsonai/eve-office`) |
 | AI SDK (`ai`) | 6 or 7 (peer dependency of `@vatsonai/ai-sdk-office`; ai 7 needs Node 22 or newer) |
-| MCP | `@modelcontextprotocol/sdk` 1.x; protocol versions 2024-11-05 to 2025-11-25 |
+| MCP | `@modelcontextprotocol/server` 2.x; protocol 2026-07-28 and the 2025-era versions 2024-11-05 to 2025-11-25 |
 | LibreOffice + Poppler | optional; used for recalculation, formula-error checks and rendering |
 
 ## Contributing

@@ -1,13 +1,15 @@
 // Streamable HTTP transport, opt in. Binds 127.0.0.1 by default, checks the
-// Host header against the address it listens on (DNS rebinding), checks an
-// optional bearer token, and keeps one MCP session per client.
+// Host header against the address it listens on (DNS rebinding) and an
+// optional bearer token. Protocol 2026-07-28 requests are stateless: each one
+// is served by a fresh server. Clients of the 2025-era versions start with
+// `initialize` and keep one session each (`Mcp-Session-Id`).
 
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
+import { NodeStreamableHTTPServerTransport, toNodeHandler, toWebRequest } from "@modelcontextprotocol/node";
+import { createMcpHandler, isInitializeRequest, isLegacyRequest } from "@modelcontextprotocol/server";
 
 import { connectOfficeServer, createOfficeServer, type OfficeMcpOptions } from "./server";
 
@@ -25,7 +27,7 @@ export interface HttpOptions extends OfficeMcpOptions {
   path?: string;
 }
 
-/** Most open sessions at once. */
+/** Most open sessions of 2025-era clients at once. */
 export const MAX_SESSIONS = 64;
 
 /** Largest request body, in bytes. */
@@ -55,14 +57,18 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-/** Starts the HTTP server. Resolves once it listens; `close()` stops it and every session. */
+/** Starts the HTTP server. Resolves once it listens; `close()` stops it, every session and every open request. */
 export async function startHttpServer(options: HttpOptions = {}): Promise<{ server: Server; url: string; close: () => Promise<void> }> {
   const host = options.host ?? "127.0.0.1";
   const path = options.path ?? "/mcp";
   if (!isLoopback(host) && !options.token) throw new Error(`Listening on ${host} needs a bearer token; pass one or bind 127.0.0.1.`);
   const expected = options.token ? digest(options.token) : undefined;
-  const sessions = new Map<string, StreamableHTTPServerTransport>();
+  const sessions = new Map<string, NodeStreamableHTTPServerTransport>();
   let allowedHosts: Set<string> = new Set();
+  const report = (error: Error) => process.stderr.write(`office-mcp: request failed: ${error.message}\n`);
+  // 2026-07-28 only: 2025-era traffic goes to the sessions below.
+  const modern = createMcpHandler(() => createOfficeServer(options), { legacy: "reject", maxRequestBodySize: MAX_BODY_BYTES, onerror: report });
+  const serveModern = toNodeHandler(modern, { onerror: report, maxRequestBodySize: MAX_BODY_BYTES });
 
   const http = createServer(async (req, res) => {
     try {
@@ -93,10 +99,12 @@ export async function startHttpServer(options: HttpOptions = {}): Promise<{ serv
         } catch (error) {
           return (error as Error).message === "too_large" ? send(res, 413, "Request too large") : send(res, 400, "Body is not JSON");
         }
+        // A request that carries the 2026-07-28 `_meta` envelope; the SDK decides, so the two never disagree.
+        if (!(await isLegacyRequest(await toWebRequest(req, body), body))) return await serveModern(req, res, body);
         if (existing) return await existing.handleRequest(req, res, body);
         if (sessionId !== undefined || !isInitializeRequest(body)) return send(res, 400, "No valid session; start with initialize");
         if (sessions.size >= MAX_SESSIONS) return send(res, 503, "Too many sessions");
-        const transport = new StreamableHTTPServerTransport({
+        const transport = new NodeStreamableHTTPServerTransport({
           sessionIdGenerator: () => randomUUID(),
           onsessioninitialized: (id) => {
             sessions.set(id, transport);
@@ -114,7 +122,7 @@ export async function startHttpServer(options: HttpOptions = {}): Promise<{ serv
       }
       return send(res, 405, "Method not allowed", { allow: "GET, POST, DELETE" });
     } catch (error) {
-      process.stderr.write(`office-mcp: request failed: ${(error as Error).message}\n`);
+      report(error as Error);
       if (!res.headersSent) send(res, 500, "Internal error");
     }
   });
@@ -131,6 +139,7 @@ export async function startHttpServer(options: HttpOptions = {}): Promise<{ serv
     url: `http://${shown}:${port}${path}`,
     close: async () => {
       await Promise.all([...sessions.values()].map((t) => t.close()));
+      await modern.close();
       await new Promise<void>((done) => http.close(() => done()));
     },
   };
