@@ -5,6 +5,51 @@ are the most useful thing you can send. Please follow the
 [code of conduct](CODE_OF_CONDUCT.md). Report security problems privately, as
 [SECURITY.md](SECURITY.md) explains.
 
+## Ways to help
+
+- **Report a file it gets wrong.** Open a [bug report](https://github.com/clausis-ai/agent-office/issues/new?template=bug_report.yml)
+  with the spec (or the prompt) and a screenshot of the page. A file that
+  looks wrong in Excel, Word or PowerPoint is a bug, even if no check failed.
+- **Pick an issue.** Issues labelled
+  [`good first issue`](https://github.com/clausis-ai/agent-office/labels/good%20first%20issue)
+  are small and have a pointer to the code. Comment on the issue before you
+  start, so two people do not do the same work.
+- **Add a locale** (see [below](#add-a-locale)): number and date formats,
+  paper size and a few labels.
+- **Improve the docs.** If a step did not work for you, fix it.
+- **Propose something bigger** (a new tool, a new file format, a new slide
+  kind) in a [feature request](https://github.com/clausis-ai/agent-office/issues/new?template=feature_request.yml)
+  first, so we can agree on the shape before you write code.
+
+## Where things are
+
+| Package | What it does |
+|---|---|
+| `packages/office-spec` | the spec schemas, checks, design rules and locales |
+| `packages/office-compile` | spec to `.xlsx`, `.pptx`, `.docx` and `.csv` |
+| `packages/office-render` | preview, layout findings, PDF export, recalculation |
+| `packages/office-read` | Office files to text |
+| `packages/office-style` | the style of an example file as rules |
+| `packages/office-edit` | edits to existing files |
+| `packages/office-tools` | the eleven tools, framework-free |
+| `packages/office-mcp` | the MCP server (stdio and HTTP, MCP Apps preview) |
+| `packages/ai-sdk-office` | AI SDK tools |
+| `packages/eve-office` | the eve extension |
+
+A bug in a made file is almost always in `office-compile`; a wrong finding is
+in `office-spec` or `office-render`; a tool that behaves differently in MCP,
+the AI SDK and eve is in `office-tools`.
+
+## Pull requests
+
+1. Fork, branch from `main`, and keep the pull request to one change.
+2. Run the [checks](#checks) and add a [changeset](#changesets).
+3. Open the pull request and fill in the template.
+4. CodeRabbit reviews every pull request automatically within a few minutes.
+   Treat its comments as suggestions: fix what is right, and reply to what is
+   not. A maintainer reviews after that, usually within two working days.
+5. A maintainer squash-merges when CI is green.
+
 ## Set up
 
 - Node 24 (see `.nvmrc`). The engine packages, `@vatsonai/office-tools` and
@@ -69,11 +114,9 @@ pnpm changeset
 
 Pick the bump by semver. While the packages are 0.x, a spec change that breaks
 stored specs is a minor bump and needs a migration note. The ten packages are
-linked, so a release moves them to the same version. To release, a maintainer
-runs `pnpm version-packages` on a branch, which turns the changesets into
-version bumps and `CHANGELOG.md` entries, and merges it through a normal pull
-request; the release workflow then publishes (see
-[docs/repo-settings.md](docs/repo-settings.md#release-flow)).
+linked, so a release moves them to the same version. To release, a maintainer runs `pnpm version-packages` on a branch, which
+turns the changesets into version bumps and `CHANGELOG.md` entries, merges it
+through a normal pull request and publishes the packages to npm.
 
 ## Commits
 
