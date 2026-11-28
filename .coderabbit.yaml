@@ -1,0 +1,35 @@
+# CodeRabbit reviews pull requests on this repository (free for open-source
+# projects). Settings: https://docs.coderabbit.ai/reference/configuration
+language: en-US
+tone_instructions: "Be brief and concrete. Point at the line and say what to change."
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!pnpm-lock.yaml"
+    - "!**/CHANGELOG.md"
+    - "!**/THIRD_PARTY_NOTICES"
+    - "!docs/assets/**"
+    - "!**/dist/**"
+  path_instructions:
+    - path: "packages/*/src/**"
+      instructions: |
+        Check that a change to a made file has a test that fails without it.
+        Tool, schema and finding texts are read by models and people: plain
+        English, short sentences. No network calls, no telemetry, no new
+        runtime dependency without a reason in the pull request.
+    - path: "packages/office-spec/src/**"
+      instructions: |
+        A schema change that breaks stored specs needs a minor changeset and a
+        migration note.
+    - path: ".changeset/**"
+      instructions: "Check the bump level against semver for 0.x packages."
+chat:
+  auto_reply: true

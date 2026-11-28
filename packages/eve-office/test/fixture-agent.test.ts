@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 
 import { describe, expect, it } from "vitest";
 
-// Mounts the extension in examples/fixture-agent (eve 1.3.0) and drives it with
+// Mounts the extension in examples/fixture-agent (eve 1.5.0) and drives it with
 // a scripted model: no provider, no network. eve needs Node 24 or newer.
 const run = promisify(execFile);
 const agent = fileURLToPath(new URL("../../../examples/fixture-agent/", import.meta.url));
