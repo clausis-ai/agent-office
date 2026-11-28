@@ -32,16 +32,25 @@ export const PALETTE = {
   inputFill: "FFF2CC",
 } as const;
 
+/**
+ * The font every format uses when the spec names none. Calibri ships with
+ * Microsoft Office on Windows and Mac. LibreOffice on Linux sets it in Carlito
+ * (Debian and Ubuntu: fonts-crosextra-carlito), which has the same advance
+ * widths, so a line breaks in the same place in every app and the fit checks
+ * measure what the reader sees.
+ */
+export const FONT_FAMILY = "Calibri";
+
 /** Type scale in points, per format. */
 export const TYPE_SCALE = {
   deck: { cover: 40, section: 36, title: 32, body: 20, card: 18, caption: 14, footer: 10 },
-  document: { title: 22, h1: 14, h2: 12, h3: 11, body: 10.5, table: 10, small: 9 },
-  workbook: { title: 14, body: 10, note: 9 },
+  document: { title: 24, h1: 15, h2: 12.5, h3: 11, body: 11, table: 10, small: 9 },
+  workbook: { title: 15, body: 11, note: 10 },
 } as const;
 
 /** Spacing scale. Documents in twips (1/20 pt), decks in inches. */
 export const SPACING_SCALE = {
-  document: { after: 120, listAfter: 60, line: 264, headingBefore: 240, headingAfter: 80, titleAfter: 120, cellX: 110, cellY: 70 },
+  document: { after: 120, listAfter: 60, line: 240, headingBefore: 260, headingAfter: 80, titleAfter: 80, cellX: 110, cellY: 70 },
   deck: { gap: 0.25, pad: 0.25 },
 } as const;
 

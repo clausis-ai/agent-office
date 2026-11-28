@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { HexColorSchema, LocaleSchema, SpecIdSchema } from "./common";
-import { PALETTE } from "./design";
+import { FONT_FAMILY, PALETTE } from "./design";
 
 // DeckSpec: what the model emits for a .pptx deliverable. The model picks a slide
 // kind and fills its slots; layout, spacing and the size ladder belong to the
@@ -20,8 +20,8 @@ export type Bullet = z.infer<typeof BulletSchema>;
 
 export const DeckThemeSchema = z
   .object({
-    headFont: z.string().min(1).max(64).default("Arial"),
-    bodyFont: z.string().min(1).max(64).default("Arial"),
+    headFont: z.string().min(1).max(64).default(FONT_FAMILY),
+    bodyFont: z.string().min(1).max(64).default(FONT_FAMILY),
     colors: z
       .object({
         ink: HexColorSchema.default(PALETTE.ink).describe("Main text colour"),

@@ -169,11 +169,12 @@ describe("workbook labels outside tables", () => {
 
 describe("workbook chart title and legend", () => {
   it("sizes the title to fit the chart width on one line", async () => {
-    // Six default columns = 4 in wide: the 30-character title fits at 14 pt.
-    expect(chartTitlePt("Budget and actual by cost line", 4)).toBe(14);
+    // Six default columns = 4 in wide: the 30-character title fits at 13 pt, the top of the ladder.
+    expect(chartTitlePt("Budget and actual by cost line", 4)).toBe(13);
     expect(chartTitlePt("Budget and actual by cost line for every cost centre in the third quarter", 4)).toBe(10);
     const chart = (await (await JSZip.loadAsync(await compileWorkbook(workbookSpec(budgetVsActual)))).file("xl/charts/chart1.xml")?.async("string")) ?? "";
-    expect(/<c:title>[\s\S]*?<a:defRPr sz="(\d+)" b="1"/.exec(chart)?.[1]).toBe("1400");
+    // A calm title: regular weight, in the ink colour.
+    expect(/<c:title>[\s\S]*?<a:defRPr sz="(\d+)" b="0">/.exec(chart)?.[1]).toBe("1300");
   });
 
   it("writes clustered bar series in reverse, so the legend reads in the spec's order; columns keep theirs", async () => {

@@ -6,7 +6,9 @@
 // it in a minimal agent, checks `eve info` lists the six tools, and runs one
 // offline eval (scripted model) that makes a deck and a workbook through the
 // agent's own build. It also starts the office-mcp command from the installed
-// tarball and calls two tools through the MCP SDK client over stdio, and on
+// tarball, connects a 2025-era and a 2026-07-28 MCP client over stdio and
+// calls two tools, then reads the MCP Apps preview view as a client that shows
+// apps, and on
 // Node 24 installs ai-sdk-office with ai and runs one tool. Run after `pnpm build`. Usage: node scripts/pack-check.mjs [--keep]
 
 import { execFileSync } from "node:child_process";
@@ -36,7 +38,9 @@ try {
   const app = join(work, "app");
   run("mkdir", ["-p", app]);
   writeFileSync(join(app, "package.json"), JSON.stringify({ name: "pack-check-app", private: true, type: "module" }));
-  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error", ...tarballs], app);
+  // The MCP client the office-mcp check below talks through, at the version office-mcp tests with.
+  const mcpClient = JSON.parse(readFileSync(join(root, "packages", "office-mcp", "package.json"), "utf8")).devDependencies["@modelcontextprotocol/client"];
+  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error", ...tarballs, `@modelcontextprotocol/client@${mcpClient}`], app);
 
   writeFileSync(
     join(app, "sample.mjs"),
@@ -83,11 +87,17 @@ console.log(JSON.stringify({
     join(app, "mcp.mjs"),
     `
 import { existsSync } from "node:fs";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
-const client = new Client({ name: "pack-check", version: "0.0.0" });
-await client.connect(new StdioClientTransport({ command: "node_modules/.bin/vatson-office-mcp", args: ["--out", "mcp-out", "--recalc", "never"], stderr: "inherit" }));
+const command = { command: "node_modules/.bin/vatson-office-mcp", args: ["--out", "mcp-out", "--recalc", "never"], stderr: "inherit" };
+// A 2025-era client (initialize) first, then a 2026-07-28 one (server/discover).
+const legacy = new Client({ name: "pack-check", version: "0.0.0" });
+await legacy.connect(new StdioClientTransport(command));
+if (legacy.getProtocolEra() !== "legacy" || (await legacy.listTools()).tools.length !== 11) throw new Error("office-mcp: the 2025-era handshake failed");
+await legacy.close();
+const client = new Client({ name: "pack-check", version: "0.0.0" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+await client.connect(new StdioClientTransport(command));
 const { tools } = await client.listTools();
 if (tools.length !== 11) throw new Error("office-mcp lists " + tools.length + " tools");
 const csv = await client.callTool({ name: "write_csv", arguments: { header: ["A"], rows: [[1]] } });
@@ -96,6 +106,14 @@ if (csv.isError || doc.isError || !existsSync("mcp-out/data.csv") || !existsSync
 const read = await client.callTool({ name: "read_text", arguments: { path: "mcp-out/Pack-check.docx" } });
 if (!read.content[0].text.includes("From npm.")) throw new Error("office-mcp read_text: " + JSON.stringify(read));
 await client.close();
+// A client that shows MCP Apps gets the preview view, read from the tarball's dist.
+const apps = new Client({ name: "pack-check", version: "0.0.0" }, { capabilities: { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } }, versionNegotiation: { mode: { pin: "2026-07-28" } } });
+await apps.connect(new StdioClientTransport(command));
+const view = (await apps.readResource({ uri: "ui://office/preview.html" })).contents[0];
+if (view.mimeType !== "text/html;profile=mcp-app" || !view.text.includes("ui/initialize")) throw new Error("office-mcp preview view: " + JSON.stringify(view).slice(0, 200));
+const shown = await apps.callTool({ name: "create_document", arguments: { filename: "Pack check app", spec: { title: "Pack check", blocks: [{ kind: "paragraph", text: "From npm." }] } } });
+if (!shown.structuredContent?.file || !shown._meta?.["office/previews"]?.length) throw new Error("office-mcp preview data: " + JSON.stringify(shown).slice(0, 300));
+await apps.close();
 console.log(JSON.stringify({ mcpTools: tools.length, mcp: "passed" }));
 `,
   );

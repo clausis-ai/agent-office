@@ -122,14 +122,15 @@ export default defineSandbox(() => environment.open());
 
 `installOfficePreview` (from `@vatsonai/office-render`, add it to the app) runs `apt-get install --no-install-recommends
 libreoffice-impress libreoffice-calc libreoffice-writer poppler-utils
-fonts-liberation` (`OFFICE_PREVIEW_INSTALL_COMMAND`). For Docker, the same in
+fonts-crosextra-carlito fonts-liberation` (`OFFICE_PREVIEW_INSTALL_COMMAND`). Carlito
+sets Calibri, the default font of the files, with the same widths. For Docker, the same in
 `agent/sandbox/Dockerfile`:
 
 ```dockerfile
 FROM ghcr.io/vercel/eve:<the tag your eve release pins>
 RUN sudo apt-get update -qq \
  && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-    libreoffice-impress libreoffice-calc libreoffice-writer poppler-utils fonts-liberation \
+    libreoffice-impress libreoffice-calc libreoffice-writer poppler-utils fonts-crosextra-carlito fonts-liberation \
  && sudo rm -rf /var/lib/apt/lists/*
 ```
 

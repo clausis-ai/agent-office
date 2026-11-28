@@ -28,16 +28,21 @@ export const SEEDED: Brief[] = [
   {
     id: "seeded-clipped-label",
     format: "workbook",
-    brief: "A long label in a narrow column next to a filled cell: clipped text.",
+    brief: "A long label in a merge of two narrow columns next to a filled cell: clipped text.",
     expectCharts: 0,
     spec: {
       sheets: [
         {
           name: "Inputs",
-          columns: [{ col: "A", width: 8 }],
+          // A lone label in a narrow column is now widened or wrapped by the compiler; a merge is not.
+          merges: ["A1:B1"],
+          columns: [
+            { col: "A", width: 8 },
+            { col: "B", width: 8 },
+          ],
           cells: [
             { ref: "A1", value: "Average monthly subscription revenue per customer", role: "label" },
-            { ref: "B1", value: 49, role: "input" },
+            { ref: "C1", value: 49, role: "input" },
           ],
         },
       ],

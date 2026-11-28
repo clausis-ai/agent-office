@@ -15,3 +15,5 @@ packages/*/THIRD_PARTY_NOTICES
 *.env
 !.env.example
 public/
+.impeccable/
+.claude/worktrees/

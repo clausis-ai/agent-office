@@ -5,8 +5,6 @@
     "title": "Q3 2026 update",
     "company": "Harbor Bikes",
     "theme": {
-      "headFont": "Arial",
-      "bodyFont": "Arial",
       "colors": {
         "accent": "1F4E79",
         "accent2": "D97706"

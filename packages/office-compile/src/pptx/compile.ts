@@ -1,4 +1,4 @@
-import { type Bullet, type DeckChartSpec, type DeckSpec, formatMoney, hasPlaceholder, moneyColumns, type SlideSpec, type SpecIssue, totalsRow, totalWord } from "@vatsonai/office-spec";
+import { type Bullet, type DeckChartSpec, type DeckSpec, formatMoney, hasPlaceholder, moneyColumns, type SlideSpec, type SpecIssue, totalsRow, totalWord, TYPE_SCALE } from "@vatsonai/office-spec";
 import pptxgen from "pptxgenjs";
 import { containBox, type ImageResolver, resolveImage } from "./image";
 import {
@@ -43,7 +43,7 @@ export interface CompiledDeck {
 type Pptx = InstanceType<typeof pptxgen>;
 export type Slide = ReturnType<Pptx["addSlide"]>;
 type Colors = DeckSpec["theme"]["colors"];
-type Border = { type: "solid"; pt: number; color: string };
+type Border = { type: "solid"; pt: number; color: string } | { type: "none" };
 
 const MASTER = { content: "OFFICE_CONTENT", cover: "OFFICE_COVER", section: "OFFICE_SECTION", plain: "OFFICE_PLAIN" } as const;
 
@@ -519,11 +519,14 @@ function tableSlide(ctx: Ctx, given: Extract<SlideSpec, { kind: "table" }>, path
   if (grow > 1) rowH = rowH.map((h) => h * grow);
   sumH = rowH.reduce((a, b) => a + b, 0);
 
-  const border: Border = { type: "solid", pt: 0.5, color: mix(c.ink, c.paper, 0.82) };
+  const line: Border = { type: "solid", pt: 0.5, color: mix(c.ink, c.paper, 0.82) };
+  const none: Border = { type: "none" };
+  // Rules between rows only (top, right, bottom, left): no verticals, the columns read by their alignment.
+  const border: [Border, Border, Border, Border] = [line, none, line, none];
   const stripe = mix(c.accent, c.paper, 0.93);
   const head = slide.columns.map((h, ci) => ({
     text: h,
-    options: { bold: true, color: textOn(c.ink), fill: { color: c.ink }, align: align[ci] },
+    options: { bold: true, color: textOn(c.ink), fill: { color: c.ink }, align: align[ci], border },
   }));
   const last = text.length - 1;
   const body = text.map((r, ri) =>
@@ -535,7 +538,7 @@ function tableSlide(ctx: Ctx, given: Extract<SlideSpec, { kind: "table" }>, path
           align: align[ci],
           bold: total,
           fill: { color: total ? mix(c.accent, c.paper, 0.82) : ri % 2 ? stripe : c.paper },
-          border: total ? ([{ type: "solid" as const, pt: 1.5, color: c.ink }, border, border, border] as [Border, Border, Border, Border]) : border,
+          border: total ? ([{ type: "solid" as const, pt: 1.5, color: c.ink }, none, line, none] as [Border, Border, Border, Border]) : border,
         },
       };
     }),
@@ -714,6 +717,12 @@ function chartSlide(ctx: Ctx, slide: Extract<SlideSpec, { kind: "chart" }>, path
   return s;
 }
 
+/**
+ * Height of a one-line figure's frame in em. Calibri's glyph box (ascent plus
+ * descent) is 1.22 em, Arial's 1.12: a 1.2 em frame was too short for it.
+ */
+const FIGURE_LINE_EM = 1.3;
+
 /** Share of the content width the chart keeps when key figures sit beside it. */
 const CHART_WITH_STATS_SHARE = 0.64;
 const CARD_PAD_IN = 0.25;
@@ -744,7 +753,7 @@ function statCards(
   // Keep 10% slack: the glyph estimate runs narrow for bold words ("18 months" wrapped at 80 pt).
   const valuePt = ladder.find((pt) => widest(pt) <= inner * 0.9) ?? ladder[ladder.length - 1];
   if (widest(valuePt) > inner + CARD_PAD_IN) ctx.warn(path, `A figure does not fit its card on one line even at ${valuePt} pt; shorten it or use fewer figures`);
-  const valueH = (valuePt * 1.2) / 72 + 0.05;
+  const valueH = (valuePt * FIGURE_LINE_EM) / 72 + 0.05;
   const captionH = Math.max(...stats.map((st) => textHeight([{ text: st.caption }], inner, CARD_CAPTION_PT, 0)));
   // An icon row above the values when any figure carries one, so values stay on one baseline.
   const iconH = stats.some((st) => st.icon) ? CARD_ICON_IN + 0.15 : 0;
@@ -760,7 +769,8 @@ function statCards(
     const iy = y + Math.max(CARD_PAD_IN, (cardH - contentH) / 2);
     if (st.icon) addIcon(ctx, s, st.icon, { x: x + CARD_PAD_IN, y: iy, w: CARD_ICON_IN, h: CARD_ICON_IN }, c.accent, `${path}[${i}].icon`);
     const vy = iy + iconH;
-    s.addText(st.value, { x: x + CARD_PAD_IN, y: vy, w: inner, h: valueH, fontFace: ctx.headFont, fontSize: valuePt, bold: true, color: c.accent, margin: 0, valign: "bottom", lang: ctx.lang });
+    // Centred in a frame a little taller than the glyph box: a bottom-anchored Calibri figure ran 4 pt below its frame in LibreOffice.
+    s.addText(st.value, { x: x + CARD_PAD_IN, y: vy, w: inner, h: valueH, fontFace: ctx.headFont, fontSize: valuePt, bold: true, color: c.accent, margin: 0, valign: "middle", lang: ctx.lang });
     fixedText(ctx, s, st.caption, { x: x + CARD_PAD_IN, y: vy + valueH + 0.1, w: inner, h: Math.max(captionH, y + cardH - CARD_PAD_IN - (vy + valueH + 0.1)) }, { fontSize: CARD_CAPTION_PT, color: c.ink, valign: "top" }, `${path}[${i}].caption`);
   });
 }
@@ -819,6 +829,8 @@ function addChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: number; y:
       legendFontSize: LEGEND_PT,
       legendColor: ctx.c.ink,
       catAxisLabelFontFace: ctx.bodyFont,
+    catAxisMajorTickMark: "none" as const,
+    valAxisMajorTickMark: "none" as const,
       catAxisLabelFontSize: 13,
       catAxisLabelColor: axisColor,
       valAxisLabelFontFace: ctx.bodyFont,
@@ -884,6 +896,8 @@ function addChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: number; y:
     legendFontSize: LEGEND_PT,
     legendColor: c.ink,
     catAxisLabelFontFace: ctx.bodyFont,
+    catAxisMajorTickMark: "none" as const,
+    valAxisMajorTickMark: "none" as const,
     catAxisLabelFontSize: 13,
     catAxisLabelColor: axisColor,
     catGridLine: { style: "none" },
@@ -891,6 +905,22 @@ function addChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: number; y:
     catAxes: anySecondary ? [{ catAxisTitle: "" }, { catAxisHidden: true }] : [{ catAxisTitle: "" }],
     lang: ctx.lang,
   } as never);
+}
+
+/** Height of the unit caption over a chart whose value axis is dropped, in inches. */
+const UNIT_CAPTION_IN = 0.4;
+/** A chart with at most this many points shows a value on each by default. */
+const LABEL_MAX_POINTS = 12;
+
+/**
+ * Value labels by default: on for columns and bars with up to three series and
+ * `LABEL_MAX_POINTS` points, and for a single line with up to 8 points. Two
+ * labelled lines collide where they cross; areas are read by their shape.
+ */
+export function defaultShowValues(type: DeckChartSpec["type"], seriesCount: number, categoryCount: number): boolean {
+  if (type === "line") return seriesCount === 1 && categoryCount <= 8;
+  if (type !== "column" && type !== "bar") return false;
+  return seriesCount <= 3 && seriesCount * categoryCount <= LABEL_MAX_POINTS;
 }
 
 function addPlainChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: number; y: number; w: number; h: number }) {
@@ -904,7 +934,13 @@ function addPlainChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: numbe
   const axisColor = c.muted;
   const grid = mix(c.ink, c.paper, 0.88);
   const numFmt = chart.numFmt ?? "#,##0";
-  const showValues = chart.showValues ?? (series.length === 1 && chart.categories.length <= 8);
+  const showValues = chart.showValues ?? defaultShowValues(chart.type, series.length, chart.categories.length);
+  // With a value on every point the value axis goes; its unit moves to a caption over the plot's top-left corner.
+  const unitCaption = !round && showValues && chart.unit ? chart.unit : undefined;
+  if (unitCaption) {
+    s.addText(unitCaption, { x: box.x, y: box.y, w: box.w, h: UNIT_CAPTION_IN, fontFace: ctx.bodyFont, fontSize: TYPE_SCALE.deck.caption, color: c.muted, margin: 0, valign: "top", lang: ctx.lang });
+    box = { ...box, y: box.y + UNIT_CAPTION_IN, h: box.h - UNIT_CAPTION_IN };
+  }
 
   const common = {
     ...(round ? roundChartBox(box, chart.categories) : box),
@@ -938,6 +974,8 @@ function addPlainChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: numbe
 
   const axes = {
     catAxisLabelFontFace: ctx.bodyFont,
+    catAxisMajorTickMark: "none" as const,
+    valAxisMajorTickMark: "none" as const,
     catAxisLabelFontSize: 13,
     catAxisLabelColor: axisColor,
     catAxisLineShow: true,
@@ -948,10 +986,10 @@ function addPlainChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: numbe
     valAxisLabelFormatCode: numFmt,
     valAxisLineShow: false,
     // With a label on every bar the value axis and its grid only repeat the figures: drop them.
-    valAxisHidden: showValues && !chart.unit,
+    valAxisHidden: showValues,
     valGridLine: showValues ? { style: "none" as const } : { color: grid, size: 0.75 },
     catGridLine: { style: "none" as const },
-    showValAxisTitle: Boolean(chart.unit),
+    showValAxisTitle: Boolean(chart.unit) && !showValues,
     valAxisTitle: chart.unit,
     valAxisTitleFontFace: ctx.bodyFont,
     valAxisTitleFontSize: 12,
@@ -1235,7 +1273,7 @@ function kpiSlide(ctx: Ctx, slide: Extract<SlideSpec, { kind: "kpis" }>, path: s
       addIcon(ctx, s, k.icon, { x: x + pad, y: ty, w: 0.42, h: 0.42 }, c.accent, `${path}.items[${i}].icon`);
       ty += 0.55;
     }
-    const valueH = (valuePt * 1.2) / 72;
+    const valueH = (valuePt * FIGURE_LINE_EM) / 72;
     s.addText(k.value, { x: x + pad, y: ty, w: room, h: valueH, fontFace: ctx.headFont, fontSize: valuePt, bold: true, color: c.ink, margin: 0, valign: "top", lang: ctx.lang });
     ty += valueH + 0.05;
     fixedText(ctx, s, k.label, { x: x + pad, y: ty, w: room, h: 0.5 }, { fontSize: 14, color: c.muted, valign: "top" }, `${path}.items[${i}].label`);

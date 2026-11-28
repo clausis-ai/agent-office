@@ -2,6 +2,7 @@ import {
   type CellStyle,
   type CellValue,
   columnToIndex,
+  FONT_FAMILY,
   hasPlaceholder,
   layoutWorkbookSpec,
   luminance,
@@ -17,9 +18,10 @@ import {
   type TableSpec,
   type WorkbookChartSpec,
   type WorkbookSpec,
+  TYPE_SCALE,
 } from "@vatsonai/office-spec";
 import * as X from "wasm-xlsxwriter";
-import { BOLD_WIDTH, textWidth } from "../pptx/layout";
+import { textWidth } from "../pptx/layout";
 import { fitLabels } from "./label-fit";
 import { estimateColumnWidths, tableDataWidth } from "./widths";
 import { accountingFormat, isAmountFormat, percentDecimals, percentFormat } from "./number-formats";
@@ -66,16 +68,16 @@ export interface CompileWorkbookOptions {
 /** Requires a spec that passed `parseWorkbookSpec` (normalised, semantically checked). */
 export async function compileWorkbook(written: WorkbookSpec, opts: CompileWorkbookOptions = {}): Promise<Uint8Array> {
   // Title row, attached header rows, months with their year (idempotent: a laid-out spec stays as it is).
-  const spec = expandWaterfalls(layoutWorkbookSpec(withWaitingNotes(written)));
+  const laid = expandWaterfalls(layoutWorkbookSpec(withWaitingNotes(written)));
+  // One font on every cell and chart: the spec's, else the design default (Calibri 11).
+  const spec: WorkbookSpec = { ...laid, font: { name: laid.font?.name ?? FONT_FAMILY, size: laid.font?.size ?? TYPE_SCALE.workbook.body } };
   const wb = new X.Workbook();
   const formats = new FormatCache(spec.font);
   const named = new Map<string, CellStyle>((spec.styles ?? []).map(({ id, ...s }) => [id, s]));
   const sheetByLower = new Map(spec.sheets.map((s) => [s.name.toLowerCase(), s.name]));
 
-  if (spec.font) {
-    // Empty cells and row heights follow the default format.
-    wb.setDefaultFormat(formats.get({}), 17, COL_PX);
-  }
+  // Empty cells and row heights follow the default format.
+  wb.setDefaultFormat(formats.get({}), defaultRowPx(spec.font!.size!), COL_PX);
   if (spec.title) {
     wb.setProperties(new X.DocProperties().setTitle(spec.title));
   }
@@ -89,6 +91,11 @@ export async function compileWorkbook(written: WorkbookSpec, opts: CompileWorkbo
     wb.defineName(n.name, `=${n.ref}`);
   }
   return finishMetadata(await postProcessWorkbook(wb.saveToBufferSync(), spec), opts.provenance);
+}
+
+/** Default row height in pixels for a font size: 17 px (12.75 pt) up to 10 pt, 20 px (15 pt) at 11 pt, as Excel sets them. */
+export function defaultRowPx(fontPt: number): number {
+  return fontPt <= 10 ? 17 : Math.ceil(fontPt * 1.8);
 }
 
 interface Ctx {
@@ -170,10 +177,12 @@ function writeSheet(ws: X.Worksheet, sheet: SheetSpec, ctx: Ctx) {
     if (c.hidden && !explicit.has(col)) ws.setColumnWidth(col, 8.43);
   }
 
-  if (sheet.freeze && (sheet.freeze.rows > 0 || sheet.freeze.cols > 0)) {
-    ws.setFreezePanes(sheet.freeze.rows, sheet.freeze.cols);
+  const freeze = sheet.freeze ?? defaultFreeze(sheet);
+  if (freeze && (freeze.rows > 0 || freeze.cols > 0)) {
+    ws.setFreezePanes(freeze.rows, freeze.cols);
   }
-  if (sheet.gridlines === false) ws.setScreenGridlines(false);
+  // A sheet laid out as a report (a table or a row of headers) reads cleaner without the cell grid.
+  if (!(sheet.gridlines ?? !isReportSheet(sheet))) ws.setScreenGridlines(false);
   const print = planPrintLayout(sheet, widths, ctx.spec.locale);
   ws.setPaperSize(print.paper);
   if (print.landscape) ws.setLandscape();
@@ -182,7 +191,7 @@ function writeSheet(ws: X.Worksheet, sheet: SheetSpec, ctx: Ctx) {
   if (sheet.print?.repeatRows) ws.setRepeatRows(0, sheet.print.repeatRows - 1);
   if (sheet.print?.repeatCols) ws.setRepeatColumns(0, sheet.print.repeatCols - 1);
   if (sheet.print?.gridlines) ws.setPrintGridlines(true);
-  if (sheet.print?.centre) ws.setPrintCenterHorizontally(true);
+  if (sheet.print?.centre ?? true) ws.setPrintCenterHorizontally(true);
   if (sheet.autofilter) {
     const r = parseRangeRef(sheet.autofilter)!;
     ws.autofilter(r.start.row, r.start.col, r.end.row, r.end.col);
@@ -264,7 +273,41 @@ function writeSheet(ws: X.Worksheet, sheet: SheetSpec, ctx: Ctx) {
 }
 
 /** A note line under the sheet's tables: small, italic, grey. */
-export const NOTE_STYLE: CellStyle = { italic: true, fontColor: PALETTE.muted, fontSize: 9 };
+export const NOTE_STYLE: CellStyle = { italic: true, fontColor: PALETTE.muted, fontSize: TYPE_SCALE.workbook.note };
+
+/** The first row (0-based) holding two or more header cells side by side, or -1. */
+function headerRow(sheet: SheetSpec): number {
+  const byRow = new Map<number, number>();
+  for (const c of sheet.cells) {
+    if (c.role !== "header") continue;
+    const at = parseCellRef(c.ref);
+    if (at) byRow.set(at.row, (byRow.get(at.row) ?? 0) + 1);
+  }
+  const rows = [...byRow].filter(([, n]) => n >= 2).map(([r]) => r);
+  return rows.length ? Math.min(...rows) : -1;
+}
+
+/** A sheet with a table or a row of column headers: it is read as a report, so the grid is hidden by default. */
+export function isReportSheet(sheet: SheetSpec): boolean {
+  return (sheet.tables?.length ?? 0) > 0 || headerRow(sheet) >= 0;
+}
+
+/** Data rows under a header before the header row is frozen by default (about one screen). */
+const FREEZE_AFTER_ROWS = 20;
+
+/**
+ * Frozen rows when the spec sets none: the rows down to the first header row
+ * (a table's or a loose one), when more than a screen of rows follows it, so
+ * the column names stay in view while scrolling. A header far down the sheet
+ * is left alone: freezing it would pin half the window.
+ */
+export function defaultFreeze(sheet: SheetSpec): { rows: number; cols: number } | undefined {
+  const tableHeaders = (sheet.tables ?? []).map((t) => parseCellRef(t.at)!.row);
+  const loose = headerRow(sheet);
+  const header = Math.min(...tableHeaders, loose >= 0 ? loose : Number.POSITIVE_INFINITY);
+  if (!Number.isFinite(header) || header > 10) return undefined;
+  return lastUsedRow(sheet) - header > FREEZE_AFTER_ROWS ? { rows: header + 1, cols: 0 } : undefined;
+}
 
 /** The last row (0-based) any cell, table (with its totals row) or merge uses; -1 for an empty sheet. */
 export function lastUsedRow(sheet: SheetSpec): number {
@@ -504,26 +547,94 @@ function chartRange(ref: string, ownSheet: string, ctx: Ctx): X.ChartRange {
   return X.ChartRange.newFromRange(sheet, q.start.row, q.start.col, q.end.row, q.end.col);
 }
 
-/** Chart title sizes in points, largest first. */
-const CHART_TITLE_LADDER = [14, 13, 12, 11, 10] as const;
+/** Chart title sizes in points, largest first: a calm regular-weight title, a step above the axis text. */
+const CHART_TITLE_LADDER = [13, 12, 11, 10] as const;
 /** Space the chart frame keeps on each side of its title, in inches. */
 const CHART_TITLE_PAD_IN = 0.2;
 
 /**
  * Size of a workbook chart's title: the largest on the ladder at which the
- * bold title, measured per glyph, fits the chart's width on one line. Without
+ * title, measured per glyph, fits the chart's width on one line. Without
  * a size LibreOffice set "Budget and actual by cost line" at about 18 pt in a
  * six-column chart and wrapped it. A title too long even at 10 pt wraps at 10.
  */
 export function chartTitlePt(title: string, chartWidthIn: number): number {
   const room = chartWidthIn - 2 * CHART_TITLE_PAD_IN;
-  return CHART_TITLE_LADDER.find((pt) => textWidth(title, pt) * BOLD_WIDTH <= room) ?? CHART_TITLE_LADDER[CHART_TITLE_LADDER.length - 1];
+  return CHART_TITLE_LADDER.find((pt) => textWidth(title, pt) <= room) ?? CHART_TITLE_LADDER[CHART_TITLE_LADDER.length - 1];
 }
 
 /** Series of a combo chart: the chart's own type, or column/line/area per series (not for bar, pie, doughnut or scatter). */
 function seriesType(chart: WorkbookChartSpec, s: WorkbookChartSpec["series"][number]): WorkbookChartSpec["type"] {
   const mixable = chart.type === "column" || chart.type === "line" || chart.type === "area";
   return mixable && s.type ? s.type : chart.type;
+}
+
+/** A chart with at most this many points gets a value on every point by default. */
+export const LABEL_MAX_POINTS = 8;
+
+/** Cells in a range reference. */
+function rangeSize(ref: string): number {
+  const q = parseQualifiedRange(ref);
+  return q ? (q.end.row - q.start.row + 1) * (q.end.col - q.start.col + 1) : Number.POSITIVE_INFINITY;
+}
+
+/**
+ * The number format of a series' first value cell: its cell style (with a
+ * currency the header names), its table column's format, or `#,##0` when every
+ * value is a whole number typed in. Undefined when it cannot be known.
+ */
+function sourceNumFmt(ref: string, ownSheet: string, ctx: Ctx): string | undefined {
+  const q = parseQualifiedRange(ref);
+  if (!q) return undefined;
+  const name = q.sheet ? ctx.sheetByLower.get(q.sheet.toLowerCase()) ?? q.sheet : ownSheet;
+  const sheet = ctx.spec.sheets.find((s) => s.name === name);
+  if (!sheet) return undefined;
+  const cellByRef = new Map(sheet.cells.map((c) => [c.ref.replaceAll("$", "").toUpperCase(), c]));
+  const values: unknown[] = [];
+  for (let row = q.start.row; row <= q.end.row; row++) {
+    for (let col = q.start.col; col <= q.end.col; col++) {
+      const cell = cellByRef.get(formatCellRef({ row, col }));
+      if (cell) {
+        const style = moneyStyle(resolveStyle(cell.role ?? (cell.formula ? "calc" : undefined), cell.style, ctx.named), cell, cellByRef, row, col, ctx.spec.locale);
+        if (style.numFmt) return style.numFmt;
+        values.push(cell.formula ? undefined : cell.value);
+        continue;
+      }
+      const table = (sheet.tables ?? []).find((t) => {
+        const at = parseCellRef(t.at)!;
+        return row > at.row && row <= at.row + t.rows.length && col >= at.col && col < at.col + t.columns.length;
+      });
+      if (!table) return undefined;
+      const at = parseCellRef(table.at)!;
+      const i = col - at.col;
+      const fmt = columnMoneyFormat(table.columns[i]!.header, table.columns[i]!.numFmt, isFigureColumn(table, i), ctx.spec.locale);
+      if (fmt) return fmt;
+      const v = table.rows[row - at.row - 1]?.[i];
+      values.push(v && typeof v === "object" ? undefined : v);
+    }
+  }
+  return values.length && values.every((v) => typeof v === "number" && Number.isInteger(v)) ? "#,##0" : undefined;
+}
+
+/**
+ * Value labels for a chart: on by default for a plain (not stacked, not combo,
+ * single axis) column, bar or line chart with at most `LABEL_MAX_POINTS` points
+ * whose number format is known. The post-pass then drops the value axis and its
+ * grid, which only repeat the figures.
+ */
+function valueLabels(spec: WorkbookChartSpec, ownSheet: string, ctx: Ctx): X.ChartDataLabel | undefined {
+  const plain = (spec.type === "column" || spec.type === "bar" || spec.type === "line") && !spec.stacked && spec.series.every((s) => !s.secondaryAxis && (!s.type || s.type === spec.type));
+  const points = spec.series.reduce((n, s) => n + rangeSize(s.values), 0);
+  if (spec.showValues === false || (spec.showValues === undefined && !(plain && points <= LABEL_MAX_POINTS))) return undefined;
+  if (spec.type === "pie" || spec.type === "doughnut" || spec.type === "scatter" || spec.type === "waterfall") return undefined;
+  const fmt = spec.yAxis?.numFmt ?? sourceNumFmt(spec.series[0]!.values, ownSheet, ctx);
+  if (!fmt && spec.showValues === undefined) return undefined;
+  let label = new X.ChartDataLabel()
+    .showValue()
+    .setPosition(spec.type === "line" ? X.ChartDataLabelPosition.Above : spec.stacked ? X.ChartDataLabelPosition.Center : X.ChartDataLabelPosition.OutsideEnd)
+    .setFont(new X.ChartFont().setSize(9).setColor(rgb(PALETTE.ink)));
+  if (fmt) label = label.setNumFormat(fmt);
+  return label;
 }
 
 function insertChart(ws: X.Worksheet, sheet: SheetSpec, spec: WorkbookChartSpec, ctx: Ctx, rowShift = 0) {
@@ -536,8 +647,9 @@ function insertChart(ws: X.Worksheet, sheet: SheetSpec, spec: WorkbookChartSpec,
 
   if (spec.title) {
     const pt = chartTitlePt(spec.title, ((spec.widthCols ?? 8) * COL_PX) / 96);
-    chart.title().setName(literalChartText(spec.title)).setFont(new X.ChartFont().setBold().setSize(pt));
+    chart.title().setName(literalChartText(spec.title)).setFont(new X.ChartFont().unsetBold().setSize(pt).setColor(rgb(PALETTE.ink)));
   }
+  const labels = valueLabels(spec, sheet.name, ctx);
   let secondary = false;
   for (const s of spec.series) {
     const type = mixable ? seriesType(spec, s) : spec.type;
@@ -559,6 +671,7 @@ function insertChart(ws: X.Worksheet, sheet: SheetSpec, spec: WorkbookChartSpec,
       series = series.setSecondaryAxis(true);
       secondary = true;
     }
+    if (labels) series = series.setDataLabel(labels);
     target.pushSeries(series);
   }
   if (other) chart.combine(other);

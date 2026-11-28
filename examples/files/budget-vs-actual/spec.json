@@ -3,10 +3,6 @@
   "spec": {
     "locale": "en-US",
     "title": "Budget vs actual Q3 2026",
-    "font": {
-      "name": "Arial",
-      "size": 10
-    },
     "styles": [
       {
         "id": "title",

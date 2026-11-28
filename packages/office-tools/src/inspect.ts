@@ -61,8 +61,18 @@ const LEVEL = {
 } as const;
 const MAX_OUTLINE = 60;
 
+/** Smaller images for a caller that shows them to a person, not to a model. */
+export interface PreviewImageLimits {
+  /** Image width in pixels. Default 1000. */
+  imageWidth?: number;
+  /** Most images returned. Default 6. */
+  maxImages?: number;
+  /** Most bytes of all images together. Default 1.5 MB. */
+  maxImageBytes?: number;
+}
+
 /** preview_file: outline and layout findings of a made file, and page images on request. */
-export async function runPreviewFile({ path, pages, images }: PreviewFileInput, host: ToolHost): Promise<PreviewToolOutput> {
+export async function runPreviewFile({ path, pages, images }: PreviewFileInput, host: ToolHost, limits: PreviewImageLimits = {}): Promise<PreviewToolOutput> {
   const { previewFile, sniffKind } = await import("@vatsonai/office-render");
   const read = await readInput(host, path, MAX_OUTPUT_BYTES);
   if (!read.ok) return { ok: false, path, error: read.error };
@@ -72,6 +82,7 @@ export async function runPreviewFile({ path, pages, images }: PreviewFileInput, 
     kind,
     pages,
     images: images ?? false,
+    ...limits,
     // Level 2 runs next to the file when the host can run LibreOffice there.
     ...(host.runner ? { runner: host.runner, path } : {}),
   });

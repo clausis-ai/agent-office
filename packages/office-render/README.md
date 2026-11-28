@@ -19,7 +19,7 @@ returns `null` when one is missing, so callers can skip the rest.
 
 ```bash
 # Debian or Ubuntu
-sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-impress libreoffice-writer poppler-utils
+sudo apt-get install -y --no-install-recommends libreoffice-calc libreoffice-impress libreoffice-writer poppler-utils fonts-crosextra-carlito
 # macOS
 brew install --cask libreoffice && brew install poppler
 ```

@@ -93,6 +93,8 @@ describe("core tools", () => {
     const preview = await runPreviewFile({ path: "out/memo.docx" }, host);
     expect(preview.ok && preview.kind).toBe("docx");
     expect(previewResultText(preview)).toMatch(/^Preview of out\/memo\.docx/);
+    const small = await runPreviewFile({ path: "out/memo.docx", images: true }, host, { imageWidth: 400, maxImages: 1 });
+    expect(small.ok && small.images.map((i) => i.width)).toEqual([400]);
     const style = await runExtractStyle({ path: "out/memo.docx" }, host);
     expect(extractStyleResultText(style)).toContain('pass template: "out/memo.docx" to create_document');
     const pdf = await runExportPdf({ path: "out/memo.docx" }, host);

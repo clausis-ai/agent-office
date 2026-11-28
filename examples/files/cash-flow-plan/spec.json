@@ -3,10 +3,6 @@
   "spec": {
     "locale": "en-US",
     "title": "Cash flow plan H1 2027",
-    "font": {
-      "name": "Arial",
-      "size": 10
-    },
     "styles": [
       {
         "id": "title",

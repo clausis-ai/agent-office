@@ -1,5 +1,5 @@
 import type { SheetSpec, WorkbookSpec } from "@vatsonai/office-spec";
-import { columnToIndex, indexToColumn, parseQualifiedRange, quoteSheetName } from "@vatsonai/office-spec";
+import { columnToIndex, indexToColumn, PALETTE, parseQualifiedRange, quoteSheetName } from "@vatsonai/office-spec";
 import JSZip from "jszip";
 import { stampLang } from "../pptx/post-pass";
 
@@ -369,10 +369,71 @@ export function localizeChart(xml: string, lang: string, fontName?: string): str
   let tail = out.slice(head.length);
   if (/^(?:<c:spPr>[\s\S]*?<\/c:spPr>)?<c:txPr>/.test(tail)) return out;
   const face = escapeXml(fontName);
-  const txPr = `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr><a:latin typeface="${face}"/><a:cs typeface="${face}"/></a:defRPr></a:pPr><a:endParaRPr lang="${lang}"/></a:p></c:txPr>`;
+  // Axis text, legend and labels: 9 pt in the muted grey; the title and value labels set their own size and colour.
+  const txPr = `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="900"><a:solidFill><a:srgbClr val="${PALETTE.muted}"/></a:solidFill><a:latin typeface="${face}"/><a:cs typeface="${face}"/></a:defRPr></a:pPr><a:endParaRPr lang="${lang}"/></a:p></c:txPr>`;
   const spPr = /^<c:spPr>[\s\S]*?<\/c:spPr>/.exec(tail)?.[0] ?? "";
   tail = spPr + txPr + tail.slice(spPr.length);
   return head + tail;
+}
+
+/** Hairline grid: 0.5 pt in a grey lighter than the table rule. */
+const GRID = `<c:majorGridlines><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="E5E7EB"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>`;
+/** The category axis line: a 0.75 pt baseline in the table rule grey. */
+const BASELINE = `<c:spPr><a:ln w="9525"><a:solidFill><a:srgbClr val="${PALETTE.rule}"/></a:solidFill></a:ln></c:spPr>`;
+const NO_LINE = "<c:spPr><a:ln><a:noFill/></a:ln></c:spPr>";
+
+/**
+ * The default chart look. The engine writes bare axes, and Excel and
+ * LibreOffice fill them in with their own defaults: minor tick marks on the
+ * value axis, dark grid lines, a box round the chart and wide gaps between
+ * bars. Here: no tick marks, a hairline grid, a light baseline under the
+ * categories, no value axis line, no border or rounded corners round the chart,
+ * and bars a little wider than the gaps. A chart whose every series carries a
+ * value label drops its value axis and grid (they only repeat the figures),
+ * unless the axis has a title.
+ */
+export function styleChart(xml: string): string {
+  let out = xml;
+  if (!/<c:roundedCorners\b/.test(out)) {
+    out = /<c:lang\b[^>]*\/>/.test(out) ? out.replace(/(<c:lang\b[^>]*\/>)/, '$1<c:roundedCorners val="0"/>') : out.replace(/(<c:chartSpace\b[^>]*>)/, '$1<c:roundedCorners val="0"/>');
+  }
+  // Label flags the engine leaves out are written as off: LibreOffice reads a missing one as on
+  // and drew the legend key, category and series name beside every value.
+  out = out.replace(/<c:dLbls>[\s\S]*?<\/c:dLbls>/g, (lbls) => {
+    const flags = ["showLegendKey", "showVal", "showCatName", "showSerName", "showPercent", "showBubbleSize"];
+    if (flags.every((f) => lbls.includes(`<c:${f} `))) return lbls;
+    const set = flags.map((f) => new RegExp(`<c:${f} val="([01]|true|false)"/>`).exec(lbls)?.[0] ?? `<c:${f} val="0"/>`).join("");
+    const stripped = lbls.replace(new RegExp(`<c:(?:${flags.join("|")}) [^>]*/>`, "g"), "");
+    return stripped.replace(/(<c:separator>|<c:showLeaderLines\b|<c:extLst>|<\/c:dLbls>)/, `${set}$1`);
+  });
+  const series = out.match(/<c:ser>[\s\S]*?<\/c:ser>/g) ?? [];
+  const labelled = series.length > 0 && series.every((s) => /<c:dLbls>[\s\S]*?<c:showVal val="1"\/>/.test(s));
+  const axis = (kind: "catAx" | "valAx" | "dateAx") => (ax: string) => {
+    let a = ax.replace(/<c:(?:majorTickMark|minorTickMark)\b[^>]*\/>/g, "");
+    a = a.replace(/(<c:tickLblPos\b[^>]*\/>)/, '<c:majorTickMark val="none"/><c:minorTickMark val="none"/>$1');
+    const value = kind === "valAx" && !/<c:crossBetween val="midCat"\/>/.test(a);
+    if (value && labelled && !/<c:title>/.test(a) && !/<c:delete val="1"\/>/.test(a)) {
+      a = a.replace(/<c:delete\b[^>]*\/>/, "").replace(/(<\/c:scaling>)/, '$1<c:delete val="1"/>');
+      a = a.replace(/<c:majorGridlines\/>|<c:majorGridlines>[\s\S]*?<\/c:majorGridlines>/, "");
+    } else {
+      a = a.replace(/<c:majorGridlines\/>|<c:majorGridlines>[\s\S]*?<\/c:majorGridlines>/, GRID);
+    }
+    if (!/<c:spPr>/.test(a)) a = a.replace(/(<c:tickLblPos\b[^>]*\/>)/, `$1${value ? NO_LINE : BASELINE}`);
+    return a;
+  };
+  out = out.replace(/<c:catAx>[\s\S]*?<\/c:catAx>/g, axis("catAx"));
+  out = out.replace(/<c:dateAx>[\s\S]*?<\/c:dateAx>/g, axis("dateAx"));
+  out = out.replace(/<c:valAx>[\s\S]*?<\/c:valAx>/g, axis("valAx"));
+  // Bars about one and a half times as wide as the gaps between them.
+  out = out.replace(/<c:barChart>[\s\S]*?<\/c:barChart>/g, (chart) =>
+    /<c:gapWidth\b/.test(chart) ? chart : chart.replace(/(<c:overlap\b|<c:serLines>|<c:axId\b)/, '<c:gapWidth val="60"/>$1'),
+  );
+  // No border round the chart: it sits on the sheet like a figure in a report.
+  const end = out.lastIndexOf("</c:chart>");
+  if (end !== -1 && !out.slice(end).startsWith("</c:chart><c:spPr>")) {
+    out = `${out.slice(0, end)}</c:chart><c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr>${out.slice(end + "</c:chart>".length)}`;
+  }
+  return out;
 }
 
 const LITERAL = "VOLITERAL";
@@ -514,7 +575,7 @@ export async function postProcessWorkbook(bytes: Uint8Array, spec: WorkbookSpec)
   }
   for (const path of Object.keys(zip.files).filter((p) => /^xl\/charts\/chart\d+\.xml$/.test(p))) {
     const xml = await zip.file(path)!.async("string");
-    const out = localizeChart(waterfallChart(zeroBaseValueAxis(legendInSeriesOrder(topDownBarChart(exponentChartNumbers(restoreChartText(xml)))))), spec.locale, spec.font?.name);
+    const out = styleChart(localizeChart(waterfallChart(zeroBaseValueAxis(legendInSeriesOrder(topDownBarChart(exponentChartNumbers(restoreChartText(xml)))))), spec.locale, spec.font?.name));
     if (out !== xml) zip.file(path, out);
   }
 

@@ -233,18 +233,18 @@ describe("chart language and font", () => {
       const xml = await read(name);
       expect(xml).not.toContain("en-US");
       expect(xml).toContain('<c:lang val="hu-HU"/>');
-      expect(xml).toMatch(/<a:rPr lang="hu-HU"[^>]*\/>/);
+      expect(xml).toMatch(/<a:rPr lang="hu-HU"[^>]*>/);
       // One chart-space txPr, after the chart and before printSettings.
-      expect(xml).toMatch(/<\/c:chart><c:txPr>[\s\S]*<a:latin typeface="Liberation Serif"\/>[\s\S]*<\/c:txPr><c:printSettings>/);
+      expect(xml).toMatch(/<\/c:chart>(?:<c:spPr>[\s\S]*?<\/c:spPr>)?<c:txPr>[\s\S]*<a:latin typeface="Liberation Serif"\/>[\s\S]*<\/c:txPr><c:printSettings>/);
     }
   });
 
-  it("without a spec font only the language changes", async () => {
+  it("without a spec font the chart takes the default font, Calibri", async () => {
     const { read } = await parts(await compile({ ...spec(), locale: "cs-CZ" }));
     const xml = await read("xl/charts/chart1.xml");
     expect(xml).toContain('<c:lang val="cs-CZ"/>');
     expect(xml).not.toContain("en-US");
-    expect(xml).not.toContain("<c:txPr>");
+    expect(xml).toMatch(/<\/c:chart><c:spPr>[\s\S]*?<\/c:spPr><c:txPr>[\s\S]*<a:latin typeface="Calibri"\/>/);
   });
 
   it("keeps an existing chart-space txPr and escapes the font name", () => {

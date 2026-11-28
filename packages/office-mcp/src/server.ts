@@ -1,13 +1,12 @@
-// The MCP server: the eleven Office tools, the `office-files` prompt and the
-// made files as resources. Transport-free; see stdio in cli.ts and HTTP in http.ts.
+// The MCP server: the eleven Office tools, the `office-files` prompt, the
+// made files as resources and, for clients that show apps, a preview view.
+// Transport-free; see stdio in cli.ts and HTTP in http.ts.
 
 import { readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
-import { type CallToolResult, isInitializeRequest, LATEST_PROTOCOL_VERSION, SUPPORTED_PROTOCOL_VERSIONS } from "@modelcontextprotocol/sdk/types.js";
+import { type CallToolResult, McpServer, PROTOCOL_VERSION_META_KEY, ResourceTemplate, type ServerContext, type Transport } from "@modelcontextprotocol/server";
+import { serveStdio, type StdioServerHandle, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
   createDeckInput,
   createDocumentInput,
@@ -54,6 +53,8 @@ import {
 } from "@vatsonai/office-tools";
 import { z } from "zod";
 
+import { clientShowsApps, registerPreviewApp, withPreview } from "./app";
+import { standardSchema } from "./schema";
 import { VERSION } from "./version";
 
 export interface OfficeMcpOptions {
@@ -84,7 +85,39 @@ export const EMBED_LIMIT_BYTES = 5 * 1024 * 1024;
 /** First protocol version with the `resource_link` content type. */
 const RESOURCE_LINK_SINCE = "2025-06-18";
 
-const PROTOCOL = Symbol("protocolVersion");
+/** Largest message the stdio transport reads; the same as the HTTP body limit, so `read_text` can take 50 MiB of base64. */
+export const MAX_MESSAGE_BYTES = 64 * 1024 * 1024;
+
+const schemas = {
+  createWorkbook: standardSchema(createWorkbookInput),
+  createDeck: standardSchema(createDeckInput),
+  createDocument: standardSchema(createDocumentInput),
+  writeCsv: standardSchema(writeCsvInput),
+  previewFile: standardSchema(previewFileInput),
+  extractStyle: standardSchema(extractStyleInput),
+  exportPdf: standardSchema(exportPdfInput),
+  editWorkbook: standardSchema(editWorkbookInput),
+  editDocument: standardSchema(editDocumentInput),
+  editDeck: standardSchema(editDeckInput),
+  readText: standardSchema(
+    z.object({
+      path: z.string().min(1).max(4096).optional().describe("Path of the file; relative paths start at the server's working directory"),
+      base64: z.string().min(1).optional().describe("The file content as base64, when there is no path"),
+      kind: readKindInput,
+    }),
+  ),
+};
+
+/**
+ * The protocol version of one request. A 2026-07-28 request names it in its
+ * `_meta`; a 2025-era client agreed on it once, in `initialize`.
+ */
+function protocolVersion(server: McpServer, ctx: ServerContext): string {
+  const named = (ctx.mcpReq.envelope as Record<string, unknown> | undefined)?.[PROTOCOL_VERSION_META_KEY];
+  if (typeof named === "string") return named;
+  // Deprecated for 2026-07-28 requests only; on a 2025-era connection it is the version from initialize.
+  return server.server.getNegotiatedProtocolVersion() ?? "2024-11-05";
+}
 
 /** URI of a made file as an MCP resource. */
 export const fileUri = (filename: string) => `office://output/${encodeURIComponent(filename)}`;
@@ -120,14 +153,13 @@ export function resolveOptions(options: OfficeMcpOptions = {}): ResolvedOptions 
 
 /**
  * Makes an MCP server with the eleven tools, the `office-files` prompt and a
- * resource per made file. Connect it with {@link connectOfficeServer} so it
- * knows the protocol version the client agreed to.
+ * resource per made file. Use it as the factory of `serveStdio` or
+ * `createMcpHandler` (`() => createOfficeServer(options)`) to serve both the
+ * 2026-07-28 protocol and 2025-era clients.
  */
 export function createOfficeServer(options: OfficeMcpOptions = {}): McpServer {
   const o = resolveOptions(options);
   const server = new McpServer({ name: "office", title: "Office files", version: VERSION }, { instructions: INSTRUCTIONS });
-  const state = { protocolVersion: "2024-11-05" };
-  (server as McpServer & { [PROTOCOL]?: typeof state })[PROTOCOL] = state;
 
   /** A folder host per call that remembers what it saved, for the resource link and the embedded copy. */
   const callHost = () => {
@@ -143,21 +175,28 @@ export function createOfficeServer(options: OfficeMcpOptions = {}): McpServer {
     return { host, saved };
   };
   const fail = (text: string): CallToolResult => ({ isError: true, content: [{ type: "text", text }] });
-  const withFiles = (text: string, saved: ReturnType<typeof callHost>["saved"], at: (filename: string) => string): CallToolResult => {
+  type Saved = ReturnType<typeof callHost>["saved"];
+  const withFiles = (ctx: ServerContext, text: string, saved: Saved, at: (filename: string) => string): CallToolResult => {
     const content: CallToolResult["content"] = [{ type: "text", text }];
+    const links = protocolVersion(server, ctx) >= RESOURCE_LINK_SINCE;
     for (const { filename, kind, bytes } of saved) {
       const mimeType = MEDIA_TYPES[kind];
-      if (state.protocolVersion >= RESOURCE_LINK_SINCE) {
+      if (links) {
         content.push({ type: "resource_link", uri: fileUri(filename), name: filename, mimeType, size: bytes.length, description: `Saved at ${at(filename)}` });
       }
       if (bytes.length <= o.embedMaxBytes) content.push({ type: "resource", resource: { uri: fileUri(filename), mimeType, blob: Buffer.from(bytes).toString("base64") } });
     }
     return { content };
   };
-  const created = (result: CreateOutput, saved: ReturnType<typeof callHost>["saved"]): CallToolResult =>
-    result.ok ? withFiles(createResultText(result), saved, () => result.file.path) : fail(createResultText(result));
-  const edited = (result: EditToolOutput, saved: ReturnType<typeof callHost>["saved"]): CallToolResult =>
-    result.ok ? withFiles(editResultText(result), saved, () => result.path ?? "") : fail(editResultText(result));
+  /** For a client that shows MCP Apps, the result also carries what the preview view needs. */
+  const shown = async (ctx: ServerContext, result: CallToolResult, path: string | undefined, host: ToolHost): Promise<CallToolResult> =>
+    path && clientShowsApps(server, ctx) ? withPreview(result, resolve(options.cwd ?? process.cwd(), path), host, fileUri) : result;
+  const created = async (ctx: ServerContext, result: CreateOutput, { host, saved }: ReturnType<typeof callHost>): Promise<CallToolResult> =>
+    result.ok ? shown(ctx, withFiles(ctx, createResultText(result), saved, () => result.file.path), result.file.path, host) : fail(createResultText(result));
+  const edited = async (ctx: ServerContext, result: EditToolOutput, { host, saved }: ReturnType<typeof callHost>): Promise<CallToolResult> =>
+    result.ok
+      ? shown(ctx, withFiles(ctx, editResultText(result), saved, () => result.path ?? ""), result.dryRun ? undefined : result.path, host)
+      : fail(editResultText(result));
   const writes = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false };
   const reads = { readOnlyHint: true, openWorldHint: false };
   const describe = (name: ToolName) => toolDescription(name);
@@ -165,39 +204,39 @@ export function createOfficeServer(options: OfficeMcpOptions = {}): McpServer {
 
   server.registerTool(
     "create_workbook",
-    { title: "Create workbook", description: describe("create_workbook"), inputSchema: createWorkbookInput.shape, annotations: writes },
-    async (input) => {
-      const { host, saved } = callHost();
-      return created(await runCreateWorkbook(input, host, createOptions), saved);
+    { title: "Create workbook", description: describe("create_workbook"), inputSchema: schemas.createWorkbook, annotations: writes },
+    async (input, ctx) => {
+      const call = callHost();
+      return created(ctx, await runCreateWorkbook(input, call.host, createOptions), call);
     },
   );
   server.registerTool(
     "create_deck",
-    { title: "Create deck", description: describe("create_deck"), inputSchema: createDeckInput.shape, annotations: writes },
-    async (input) => {
-      const { host, saved } = callHost();
-      return created(await runCreateDeck(input, host, createOptions), saved);
+    { title: "Create deck", description: describe("create_deck"), inputSchema: schemas.createDeck, annotations: writes },
+    async (input, ctx) => {
+      const call = callHost();
+      return created(ctx, await runCreateDeck(input, call.host, createOptions), call);
     },
   );
   server.registerTool(
     "create_document",
-    { title: "Create document", description: describe("create_document"), inputSchema: createDocumentInput.shape, annotations: writes },
-    async (input) => {
-      const { host, saved } = callHost();
-      return created(await runCreateDocument(input, host, createOptions), saved);
+    { title: "Create document", description: describe("create_document"), inputSchema: schemas.createDocument, annotations: writes },
+    async (input, ctx) => {
+      const call = callHost();
+      return created(ctx, await runCreateDocument(input, call.host, createOptions), call);
     },
   );
   server.registerTool(
     "write_csv",
-    { title: "Write CSV", description: describe("write_csv"), inputSchema: writeCsvInput.shape, annotations: writes },
-    async (input) => {
-      const { host, saved } = callHost();
-      return created(await runWriteCsv(input, host, { locale: o.locale }), saved);
+    { title: "Write CSV", description: describe("write_csv"), inputSchema: schemas.writeCsv, annotations: writes },
+    async (input, ctx) => {
+      const call = callHost();
+      return created(ctx, await runWriteCsv(input, call.host, { locale: o.locale }), call);
     },
   );
   server.registerTool(
     "preview_file",
-    { title: "Preview file", description: describe("preview_file"), inputSchema: previewFileInput.shape, annotations: reads },
+    { title: "Preview file", description: describe("preview_file"), inputSchema: schemas.previewFile, annotations: reads },
     async (input): Promise<CallToolResult> => {
       const out = await runPreviewFile(input, callHost().host);
       if (!out.ok) return fail(previewResultText(out));
@@ -206,7 +245,7 @@ export function createOfficeServer(options: OfficeMcpOptions = {}): McpServer {
   );
   server.registerTool(
     "extract_style",
-    { title: "Read the style of a file", description: describe("extract_style"), inputSchema: extractStyleInput.shape, annotations: reads },
+    { title: "Read the style of a file", description: describe("extract_style"), inputSchema: schemas.extractStyle, annotations: reads },
     async (input): Promise<CallToolResult> => {
       const out = await runExtractStyle(input, callHost().host);
       return out.ok ? { content: [{ type: "text", text: extractStyleResultText(out) }] } : fail(extractStyleResultText(out));
@@ -214,35 +253,35 @@ export function createOfficeServer(options: OfficeMcpOptions = {}): McpServer {
   );
   server.registerTool(
     "export_pdf",
-    { title: "Export to PDF", description: describe("export_pdf"), inputSchema: exportPdfInput.shape, annotations: writes },
-    async (input): Promise<CallToolResult> => {
+    { title: "Export to PDF", description: describe("export_pdf"), inputSchema: schemas.exportPdf, annotations: writes },
+    async (input, ctx): Promise<CallToolResult> => {
       const { host, saved } = callHost();
       const out: ExportPdfToolOutput = await runExportPdf(input, host, { locale: o.locale });
-      return out.ok ? withFiles(exportPdfResultText(out), saved, () => out.file.path) : fail(exportPdfResultText(out));
+      return out.ok ? withFiles(ctx, exportPdfResultText(out), saved, () => out.file.path) : fail(exportPdfResultText(out));
     },
   );
   server.registerTool(
     "edit_workbook",
-    { title: "Edit workbook", description: describe("edit_workbook"), inputSchema: editWorkbookInput.shape, annotations: writes },
-    async (input) => {
-      const { host, saved } = callHost();
-      return edited(await runEditWorkbook(input, host), saved);
+    { title: "Edit workbook", description: describe("edit_workbook"), inputSchema: schemas.editWorkbook, annotations: writes },
+    async (input, ctx) => {
+      const call = callHost();
+      return edited(ctx, await runEditWorkbook(input, call.host), call);
     },
   );
   server.registerTool(
     "edit_document",
-    { title: "Edit document", description: describe("edit_document"), inputSchema: editDocumentInput.shape, annotations: writes },
-    async (input) => {
-      const { host, saved } = callHost();
-      return edited(await runEditDocument(input, host), saved);
+    { title: "Edit document", description: describe("edit_document"), inputSchema: schemas.editDocument, annotations: writes },
+    async (input, ctx) => {
+      const call = callHost();
+      return edited(ctx, await runEditDocument(input, call.host), call);
     },
   );
   server.registerTool(
     "edit_deck",
-    { title: "Edit deck", description: describe("edit_deck"), inputSchema: editDeckInput.shape, annotations: writes },
-    async (input) => {
-      const { host, saved } = callHost();
-      return edited(await runEditDeck(input, host), saved);
+    { title: "Edit deck", description: describe("edit_deck"), inputSchema: schemas.editDeck, annotations: writes },
+    async (input, ctx) => {
+      const call = callHost();
+      return edited(ctx, await runEditDeck(input, call.host), call);
     },
   );
 
@@ -251,11 +290,7 @@ export function createOfficeServer(options: OfficeMcpOptions = {}): McpServer {
     {
       title: "Read file as text",
       description: `${toolDescription("read_text")} Give either a path (inside the folders this server may read: ${o.allowDirs.join(", ")}) or the file content as base64.`,
-      inputSchema: {
-        path: z.string().min(1).max(4096).optional().describe("Path of the file; relative paths start at the server's working directory"),
-        base64: z.string().min(1).optional().describe("The file content as base64, when there is no path"),
-        kind: readKindInput,
-      },
+      inputSchema: schemas.readText,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ path, base64, kind }): Promise<CallToolResult> => {
@@ -306,31 +341,29 @@ export function createOfficeServer(options: OfficeMcpOptions = {}): McpServer {
     },
   );
 
+  registerPreviewApp(server);
   return server;
 }
 
 /**
- * Connects the server to a transport and records the protocol version the
- * client asks for in `initialize` (the server agrees to it when it supports
- * it), so tool results add a `resource_link` only for clients that know it.
+ * Connects the server to one transport. A connection made this way speaks the
+ * 2025-era protocol (the `initialize` handshake) only; `startStdioServer`
+ * and `startHttpServer` serve 2026-07-28 too. Kept for embedding with a
+ * transport of your own.
  */
 export async function connectOfficeServer(server: McpServer, transport: Transport): Promise<void> {
   await server.connect(transport);
-  const state = (server as McpServer & { [PROTOCOL]?: { protocolVersion: string } })[PROTOCOL];
-  const inner = transport.onmessage;
-  if (!state || !inner) return;
-  transport.onmessage = (message, extra) => {
-    if (isInitializeRequest(message)) {
-      const asked = message.params.protocolVersion;
-      state.protocolVersion = SUPPORTED_PROTOCOL_VERSIONS.includes(asked) ? asked : LATEST_PROTOCOL_VERSION;
-    }
-    inner.call(transport, message, extra);
-  };
 }
 
-/** Serves the tools over stdio (this process's stdin and stdout). Resolves once connected. */
-export async function startStdioServer(options: OfficeMcpOptions = {}): Promise<McpServer> {
-  const server = createOfficeServer(options);
-  await connectOfficeServer(server, new StdioServerTransport());
-  return server;
+/**
+ * Serves the tools over stdio (this process's stdin and stdout), to clients of
+ * protocol 2026-07-28 (`server/discover`) and of the 2025-era versions
+ * (`initialize`). Returns a handle whose `close()` ends the connection.
+ */
+export async function startStdioServer(options: OfficeMcpOptions = {}): Promise<StdioServerHandle> {
+  resolveOptions(options); // fail now on bad options, not at the first message
+  return serveStdio(() => createOfficeServer(options), {
+    transport: new StdioServerTransport(process.stdin, process.stdout, { maxBufferSize: MAX_MESSAGE_BYTES }),
+    onerror: (error) => process.stderr.write(`office-mcp: ${error.message}\n`),
+  });
 }
