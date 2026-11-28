@@ -19,6 +19,30 @@ The model gets back the file path and a short list of findings, so it can fix
 the spec and try again. Attachments go the other way: an Office file in, plain
 text out, with hidden content marked.
 
+## Add it to your agent in one line
+
+No API key, no account. The server runs on your machine and saves files to
+`./office-output`.
+
+| Agent | Run this |
+|---|---|
+| Claude Code | `claude mcp add office -- npx -y @vatsonai/office-mcp` |
+| Codex CLI | `codex mcp add office -- npx -y @vatsonai/office-mcp` |
+| VS Code | `code --add-mcp '{"name":"office","command":"npx","args":["-y","@vatsonai/office-mcp"]}'` |
+| Cursor | [Add to Cursor](https://cursor.com/en/install-mcp?name=office&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB2YXRzb25haS9vZmZpY2UtbWNwIl19) |
+| VS Code (button) | [Install in VS Code](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522office%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540vatsonai%252Foffice-mcp%2522%255D%257D) |
+| Claude Desktop and others | add `"office": { "command": "npx", "args": ["-y", "@vatsonai/office-mcp"] }` under `mcpServers` ([details](#use-with-mcp)) |
+
+Or paste this to your agent and let it set itself up:
+
+```text
+Add the MCP server "office" (command: npx -y @vatsonai/office-mcp) to your MCP settings.
+Use it whenever I ask for an Excel, Word, PowerPoint or CSV file, or to read one.
+```
+
+Then ask for a file: *"Make me a 12-month cash-flow plan as an Excel workbook
+with a chart."*
+
 ![How it works: the model writes a spec, office-spec checks it, office-compile builds the file and sends findings back; office-read turns attachments into text](docs/diagrams/01-how-it-works.svg)
 
 The tools come as an eve extension, an MCP server and AI SDK tools, all
@@ -125,7 +149,7 @@ files to a folder and returns their paths.
 Claude Code:
 
 ```bash
-claude mcp add office -- npx -y @vatsonai/office-mcp --out ./office-output
+claude mcp add office -- npx -y @vatsonai/office-mcp
 ```
 
 Claude Desktop (`claude_desktop_config.json`) and Cursor (`.cursor/mcp.json`):

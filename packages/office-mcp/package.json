@@ -2,6 +2,7 @@
   "name": "@vatsonai/office-mcp",
   "version": "0.1.0",
   "description": "MCP server for Office files: create Word, Excel, PowerPoint and CSV files from a typed spec, and read .docx, .xlsx, .pptx and .csv files as text. stdio and Streamable HTTP.",
+  "mcpName": "io.github.clausis-ai/office",
   "license": "Apache-2.0",
   "type": "module",
   "keywords": [

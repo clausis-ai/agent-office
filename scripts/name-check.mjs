@@ -20,6 +20,8 @@ const allowed = [
   // The repository URL, from the one constant that names it (first, before the parts below clear its pieces).
   new RegExp(REPO_URL.replace(/^https:\/\//, "").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&"), "gi"),
   new RegExp("@" + names[1] + "ai[/=:]", "gi"),
+  // The same scope URL-encoded once or twice, as in an editor install link.
+  new RegExp("%(25)?40" + names[1] + "ai%(25)?2F", "gi"),
   new RegExp("\\b(registry\\.)?" + names[1] + "\\.ai(/r/[^\\s`)'\"]*)?", "gi"),
   new RegExp("\\b" + names[1] + "-office\\b", "g"),
   new RegExp('"name": "' + names[1] + 'ai"', "g"),
@@ -27,6 +29,8 @@ const allowed = [
   new RegExp("\\bV" + names[1].slice(1) + " Office\\b", "g"),
   new RegExp('display name "' + names[1] + '\\.ai"', "g"),
   new RegExp("\\b" + names[1] + "-office-mcp\\b", "g"),
+  // The MCP Registry name of the server, owned through the GitHub organisation.
+  new RegExp('"mcpName": "io\\.github\\.' + names[0] + '-ai/office"', "g"),
 ];
 
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8" })
