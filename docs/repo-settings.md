@@ -12,7 +12,9 @@ packages. Nothing here is applied by code; a maintainer sets it by hand once.
   `mcp`.
 - **Features:** Issues on, Discussions optional, Wiki off, Projects off.
 - **Security:** private vulnerability reporting on (Settings, Code security);
-  Dependabot alerts on; secret scanning and push protection on.
+  Dependabot alerts and Dependabot security updates on; secret scanning and
+  push protection on. Code scanning: leave CodeQL "default setup" off, since
+  `codeql.yml` is the advanced setup and the two cannot run side by side.
 - **Actions:** Settings, Actions, General, Workflow permissions: "Read
   repository contents and packages permissions"; "Allow GitHub Actions to
   create and approve pull requests" off.
@@ -22,8 +24,18 @@ packages. Nothing here is applied by code; a maintainer sets it by hand once.
 ## Branch protection for `main`
 
 - Require a pull request with one approving review; dismiss stale approvals.
-- Require these status checks: `check (22)`, `check (24)`,
-  `render` (all from `ci.yml`).
+- Require status checks to pass. The required checks:
+
+  | Repository | Required checks |
+  |---|---|
+  | the private development repository | `ci-ok` |
+  | the public repository `github.com/clausis-ai/agent-office` | `ci-ok`, `dependency-review`, `analyze (javascript-typescript)`, `analyze (actions)` |
+
+  `ci-ok` (from `ci.yml`) passes only when every CI job passed (`check (22)`,
+  `check (24)`, `render`, `scorecard`, `docs`), so a new or renamed CI job
+  needs no change here. The code scanning and dependency review jobs run only
+  in the public repository; in the private one they are skipped, so do not
+  require them there.
 - Require branches to be up to date before merging.
 - Require signed commits (optional, see CONTRIBUTING).
 - Require linear history. No force pushes, no deletions.
@@ -45,8 +57,10 @@ packages. Nothing here is applied by code; a maintainer sets it by hand once.
    as the repository secret `NPM_TOKEN`; remove the secret once trusted
    publishing works. The workflow publishes with provenance either way. See
    "Release flow" below for how versions get to main.
-4. **Renovate:** install the Renovate GitHub app for the repository; it reads
-   `renovate.json`.
+4. **Dependency updates:** Dependabot reads `.github/dependabot.yml`
+   (weekly: one grouped pull request for minor and patch updates, eve on its
+   own pull request, GitHub Actions grouped). Nothing to install; Dependabot
+   version updates are on as soon as the file is on the default branch.
 5. **Labels:** `bug`, `enhancement`, `dependencies` and `eve-latest` (the daily
    eve check creates the last one if it is missing).
 6. **Code of conduct reports** arrive through private vulnerability

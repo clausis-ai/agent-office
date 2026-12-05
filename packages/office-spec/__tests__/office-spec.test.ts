@@ -259,6 +259,16 @@ describe("DeckSpec", () => {
     expect(r.spec.slideNumbers).toBe(true);
   });
 
+  it("fills every theme default when the deck has no theme", () => {
+    const r = parseDeckSpec({ title: "Plain", slides: [{ kind: "title", title: "Plain" }] });
+    if (!r.ok) throw new Error(formatIssues(r.issues));
+    expect(r.spec.theme).toEqual({
+      headFont: "Calibri",
+      bodyFont: "Calibri",
+      colors: { ink: "1F2937", paper: "FFFFFF", accent: "1F3A5F", accent2: "C2410C", muted: "6B7280" },
+    });
+  });
+
   it("rejects unknown slide kinds and ragged data", () => {
     const bad = clone(EXAMPLE_DECK_SPEC);
     (bad.slides as unknown[]).push({ kind: "wordcloud", title: "x" });

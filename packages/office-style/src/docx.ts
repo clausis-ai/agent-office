@@ -128,7 +128,7 @@ export function resolveStyle(id: string, styles: Map<string, WordStyle>, default
     at = s.basedOn;
   }
   const base: Resolved = { font: null, sizePt: null, bold: null, italic: null, allCaps: null, color: null, spaceBeforePt: null, spaceAfterPt: null, lineSpacing: null, numId: null, outline: false };
-  return chain.reduce<Resolved>((acc, s) => ({ ...acc, ...readProps(s.xml, theme) }), { ...base, ...defaults });
+  return chain.reduce<Resolved>((acc, s) => Object.assign(acc, readProps(s.xml, theme)), { ...base, ...defaults });
 }
 
 function docDefaults(stylesXml: string | null, theme: Theme | null): Partial<Resolved> {

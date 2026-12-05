@@ -4,7 +4,7 @@
 
 ## How it was checked
 
-- [ ] `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`
+- [ ] `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm check:code`, `pnpm test`
 - [ ] `pnpm pack:check`, `pnpm name:check`, `pnpm readme:check`, `pnpm secret:check`, `pnpm licences:check`
 - [ ] A test that fails without the change (for a bug fix)
 - [ ] Rendered the file and looked at it (for a change to how files look)

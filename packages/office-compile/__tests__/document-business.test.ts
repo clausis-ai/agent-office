@@ -13,7 +13,7 @@ const tools = findOfficeTools();
 const withLibreOffice = it.skipIf(!tools);
 
 /** A solid-colour PNG, w x h pixels. */
-export function solidPng(w: number, h: number, rgb: [number, number, number] = [37, 99, 235]): string {
+function solidPng(w: number, h: number, rgb: [number, number, number] = [37, 99, 235]): string {
   const row = Buffer.alloc(1 + w * 3);
   for (let x = 0; x < w; x++) row.set(rgb, 1 + x * 3);
   const raw = Buffer.concat(Array.from({ length: h }, () => row));

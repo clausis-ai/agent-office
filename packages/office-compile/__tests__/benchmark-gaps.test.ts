@@ -24,7 +24,7 @@ import { boardUpdate, budgetVsActual, cashFlowPlan, expensePolicy, printShopCash
 // each reproduced from the spec our agent sent for that brief.
 
 const tools = findOfficeTools();
-export const withLibreOffice = it.skipIf(!tools);
+const withLibreOffice = it.skipIf(!tools);
 
 async function part(bytes: Uint8Array, name: string): Promise<string> {
   return (await (await JSZip.loadAsync(bytes)).file(name)?.async("string")) ?? "";
@@ -68,7 +68,7 @@ function xfColours(stylesXml: string, index: number): { font?: string; fill?: st
   };
 }
 
-export const placeholderWorkbook: WorkbookSpecInput = {
+const placeholderWorkbook: WorkbookSpecInput = {
   locale: "en-US",
   title: "Operating costs vs budget",
   sheets: [
@@ -88,7 +88,7 @@ export const placeholderWorkbook: WorkbookSpecInput = {
   ],
 };
 
-export const placeholderDeck: DeckSpecInput = {
+const placeholderDeck: DeckSpecInput = {
   title: "Board update",
   slides: [
     { kind: "title", title: "Board update [[Month]]" },
@@ -97,7 +97,7 @@ export const placeholderDeck: DeckSpecInput = {
   ],
 };
 
-export const placeholderDocument: DocumentSpecInput = {
+const placeholderDocument: DocumentSpecInput = {
   title: "Expense policy",
   lang: "en-GB",
   blocks: [

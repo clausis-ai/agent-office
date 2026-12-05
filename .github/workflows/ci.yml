@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# One run per branch or pull request: a new push to a pull request cancels the
+# run still going for the old commit. Runs on main always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -28,6 +34,7 @@ jobs:
       - run: pnpm name:check
       - run: pnpm repo:check
       - run: pnpm workflow:check
+      - run: pnpm check:code
       - run: pnpm readme:check
       - run: pnpm secret:check
       - run: pnpm licences:check
@@ -131,3 +138,38 @@ jobs:
           name: scorecard
           path: scorecard.md
           if-no-files-found: ignore
+
+  docs:
+    # The docs site (apps/docs): the generated reference pages match the
+    # schemas, the site typechecks and `next build` succeeds.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter docs generate:check
+      - run: pnpm --filter docs typecheck
+      - run: pnpm --filter docs build
+
+  ci-ok:
+    # The one check branch protection requires. It passes only when every job
+    # above passed, so adding or renaming a job needs no settings change.
+    if: always()
+    needs: [check, render, scorecard, docs]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != "success" ]; then echo "::error::A required job did not pass ($r)." >&2; exit 1; fi
+          done

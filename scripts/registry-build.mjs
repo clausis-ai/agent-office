@@ -12,7 +12,8 @@
 // mount that does not compile.
 //
 // Usage: node scripts/registry-build.mjs [--out public] [--check]
-//   --check  validate only, write nothing.
+//   --check     validate only, write nothing.
+//   --no-index  do not write <out>/index.html.
 
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -108,7 +109,9 @@ for (const item of items) {
   write(`${item.name}.json`, { $schema: "https://ui.shadcn.com/schema/registry-item.json", ...item });
 }
 // A static host serves index.html for the directory; a plain pointer helps a
-// person who opens the bare URL.
+// person who opens the bare URL. --no-index skips it, for a host with its own
+// home page (the docs site).
+if (!args.includes("--no-index")) {
 writeFileSync(
   join(out, "index.html"),
   `<!doctype html><meta charset="utf-8"><title>Vatson Office registry</title>\n` +
@@ -116,4 +119,5 @@ writeFileSync(
     `Source: <a href="${registry.homepage}">${registry.homepage}</a>.</p>\n`,
 );
 written.push(relative(root, join(out, "index.html")));
+}
 console.log(`registry built:\n${written.join("\n")}`);

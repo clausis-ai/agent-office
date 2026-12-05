@@ -129,7 +129,7 @@
   window.addEventListener("message", (event) => {
     if (event.source !== window.parent) return;
     const m = event.data;
-    if (!m || m.jsonrpc !== "2.0") return;
+    if (m?.jsonrpc !== "2.0") return;
     if (m.id !== undefined && m.method === undefined) {
       const waiter = pending.get(m.id);
       if (!waiter) return;
@@ -149,7 +149,7 @@
   });
 
   // --- Host context: theme, style variables, fonts, display mode ---
-  let host = { capabilities: {}, context: {} };
+  const host = { capabilities: {}, context: {} };
   function applyContext(context) {
     host.context = { ...host.context, ...context };
     const root = document.documentElement;
@@ -157,9 +157,9 @@
       root.setAttribute("data-theme", context.theme);
       root.style.colorScheme = context.theme;
     }
-    const vars = context.styles && context.styles.variables;
+    const vars = context.styles?.variables;
     if (vars) for (const [k, v] of Object.entries(vars)) if (typeof v === "string" && k.startsWith("--")) root.style.setProperty(k, v);
-    const fonts = context.styles && context.styles.css && context.styles.css.fonts;
+    const fonts = context.styles?.css?.fonts;
     if (typeof fonts === "string" && !document.getElementById("host-fonts")) {
       const style = document.createElement("style");
       style.id = "host-fonts";
@@ -203,7 +203,7 @@
 
   const isPng = (x) => x && typeof x.data === "string" && /^[A-Za-z0-9+/=]+$/.test(x.data) && (x.mimeType === "image/png" || x.mimeType === undefined);
   const sizeText = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " bytes");
-  const unitWords = () => UNITS[(preview && preview.unit) || "page"] || UNITS.page;
+  const unitWords = () => UNITS[preview?.unit || "page"] || UNITS.page;
 
   function status(text, error) {
     ui.status.textContent = text || "";
@@ -238,7 +238,7 @@
     } else {
       const list = document.createElement("ol");
       list.className = "outline";
-      const lines = (preview && preview.outline) || [];
+      const lines = preview?.outline || [];
       for (const line of lines.length ? lines : ["No preview of this file."]) {
         const li = document.createElement("li");
         li.textContent = line;
@@ -283,7 +283,7 @@
   }
 
   const lastPage = () => Math.max(0, ...images.keys());
-  const canShowMore = () => Boolean(host.capabilities.serverTools && file && file.path && preview && lastPage() < preview.count && images.size > 0);
+  const canShowMore = () => Boolean(host.capabilities.serverTools && file?.path && preview && lastPage() < preview.count && images.size > 0);
   const nextPages = () => {
     const from = lastPage() + 1;
     return from + "-" + Math.min(preview.count, from + MORE_AT_ONCE - 1);
@@ -291,14 +291,14 @@
 
   function showResult(result) {
     const data = result.structuredContent;
-    if (!data || !data.file) {
+    if (!data?.file) {
       status(result.isError ? "The tool did not make a file." : "", Boolean(result.isError));
       return;
     }
     file = data.file;
     preview = data.preview || null;
     images.clear();
-    const sent = (result._meta && result._meta[IMAGES_KEY]) || [];
+    const sent = result._meta?.[IMAGES_KEY] || [];
     for (const image of sent) if (isPng(image) && Number.isInteger(image.page)) images.set(image.page, { src: "data:image/png;base64," + image.data, width: image.width, height: image.height });
     selected = 0;
     status("");
@@ -309,7 +309,7 @@
 
   async function callTool(name, args) {
     const result = await request("tools/call", { name, arguments: args });
-    const text = ((result && result.content) || []).filter((c) => c.type === "text").map((c) => c.text).join("\n");
+    const text = (result?.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n");
     if (!result || result.isError) throw new Error(text || name + " failed.");
     return { result, text };
   }
@@ -335,7 +335,7 @@
   async function readBlob(uri) {
     if (!host.capabilities.serverResources) return null;
     const read = await request("resources/read", { uri });
-    const c = read && read.contents && read.contents[0];
+    const c = read?.contents?.[0];
     return c && typeof c.blob === "string" ? c.blob : null;
   }
 
@@ -392,7 +392,7 @@
     const mode = host.context.displayMode === "fullscreen" ? "inline" : "fullscreen";
     try {
       const r = await request("ui/request-display-mode", { mode });
-      applyContext({ displayMode: (r && r.mode) || mode });
+      applyContext({ displayMode: r?.mode || mode });
       draw();
     } catch (e) {
       status(e.message, true);
@@ -407,8 +407,8 @@
     protocolVersion: PROTOCOL,
   })
     .then((r) => {
-      host.capabilities = (r && r.hostCapabilities) || {};
-      applyContext((r && r.hostContext) || {});
+      host.capabilities = r?.hostCapabilities || {};
+      applyContext(r?.hostContext || {});
       notify("ui/notifications/initialized", {});
       draw();
       reportSize();

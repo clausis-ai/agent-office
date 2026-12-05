@@ -1,6 +1,6 @@
 import { findOfficeTools } from "@vatsonai/office-render";
 import { HU_WORKBOOK_SPEC } from "../../../test-fixtures/hu-workbook";
-import { EXAMPLE_WORKBOOK_SPEC, parseWorkbookSpec, type WorkbookSpecInput } from "@vatsonai/office-spec";
+import { parseWorkbookSpec, type WorkbookSpecInput } from "@vatsonai/office-spec";
 import JSZip from "jszip";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { buildWorkbook, compileWorkbook, evaluateWorkbookSpec, fillChartCaches, writeCachedValues } from "../src";

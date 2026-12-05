@@ -41,7 +41,7 @@ overwrite a file in place, and `runner` when LibreOffice runs next to the files.
   `runEditDeck`; and `runReadText(bytes, options)` for bytes without a path.
 - Model text: `createResultText`, `readResultText`, `previewResultText`,
   `extractStyleResultText`, `exportPdfResultText`, `editResultText`.
-- Input schemas (zod 3): `createWorkbookInput`, `createDeckInput`,
+- Input schemas (zod 4): `createWorkbookInput`, `createDeckInput`,
   `createDocumentInput`, `writeCsvInput`, `readTextInput`, `previewFileInput`,
   `extractStyleInput`, `exportPdfInput`, `editWorkbookInput`,
   `editDocumentInput`, `editDeckInput`; `TOOL_NAMES`; tool descriptions:

@@ -27,7 +27,7 @@ fast-xml-parser@5.12.1              MIT
 fflate@0.8.3                        MIT
 hono@4.13.23                        MIT
 https@1.0.0                         ISC
-image-size@1.2.1                    MIT
+image-size@2.3.0                    MIT
 immediate@3.0.6                     MIT
 inherits@2.0.4                      ISC
 is-unsafe@2.0.3                     MIT
@@ -40,7 +40,6 @@ path-expression-matcher@1.6.2       MIT
 pdf-lib@1.17.1                      MIT
 pptxgenjs@4.0.1                     MIT
 process-nextick-args@2.0.1          MIT
-queue@6.0.2                         MIT
 readable-stream@2.3.8               MIT
 roboto-fontface@0.10.0              Apache-2.0
 safe-buffer@5.1.2                   MIT
@@ -53,9 +52,7 @@ undici-types@8.9.0                  MIT
 util-deprecate@1.0.2                MIT
 wasm-xlsxwriter@0.13.1              MIT
 xml-naming@0.3.0                    MIT
-zod@3.25.76                         MIT
 zod@4.6.7                           MIT
-zod-to-json-schema@3.25.2           ISC
 
 Included in source (not a dependency):
 

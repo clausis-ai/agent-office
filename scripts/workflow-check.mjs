@@ -2,6 +2,8 @@
 // may ask for write access to contents or pull requests, push with git, open
 // pull requests through the changesets action, or keep the checkout token in
 // the git config. Publishing to npm (id-token) and Pages deploys are allowed.
+// Every action is pinned to a full commit SHA, so a moved tag cannot change
+// what runs.
 // Usage: node scripts/workflow-check.mjs
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -23,8 +25,14 @@ for (const file of readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
   const text = readFileSync(dir + file, "utf8").replace(/^\s*#.*$/gm, "");
   if (!/^permissions:/m.test(text)) problems.push(`${file}: no top-level permissions block (the default token may write)`);
   for (const [re, why] of rules) if (re.test(text)) problems.push(`${file}: ${why}`);
-  // Every checkout drops its token so no later step can push with it.
   const lines = text.split("\n");
+  // Every action is pinned to a commit SHA (local actions and docker images aside).
+  lines.forEach((line, i) => {
+    const m = /^\s*(?:-\s*)?uses:\s*["']?([^\s"'#]+)/.exec(line);
+    if (!m || m[1].startsWith("./") || m[1].startsWith("docker://")) return;
+    if (!/@[0-9a-f]{40}$/.test(m[1])) problems.push(`${file}:${i + 1}: ${m[1]} is not pinned to a commit SHA`);
+  });
+  // Every checkout drops its token so no later step can push with it.
   lines.forEach((line, i) => {
     if (!/uses:\s*actions\/checkout@/.test(line)) return;
     const indent = line.indexOf("uses:");
@@ -43,7 +51,7 @@ for (const file of readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
 }
 
 if (problems.length) {
-  console.error(`GitHub Actions must not write to the repository:\n${problems.join("\n")}`);
+  console.error(`Workflow check failed (GitHub Actions must not write to the repository; every action is pinned to a commit SHA):\n${problems.join("\n")}`);
   process.exit(1);
 }
-console.log("workflow check passed: no workflow can push or open pull requests");
+console.log("workflow check passed: no workflow can push or open pull requests, every action is pinned to a commit SHA");
