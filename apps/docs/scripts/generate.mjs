@@ -71,7 +71,7 @@ function cell(text = "") {
     .map((part, i) =>
       i % 2 === 1
         ? part.replace(/\|/g, "\\|")
-        : part.replace(/[{}]/g, (c) => "\\" + c).replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|"),
+        : part.replace(/\\/g, "\\\\").replace(/[{}]/g, (c) => "\\" + c).replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|"),
     )
     .join("")
     .trim();

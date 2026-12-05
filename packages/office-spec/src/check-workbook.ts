@@ -387,12 +387,51 @@ export function rowShapeMessage(row: readonly unknown[], columns: readonly strin
 export function unknownColumns(formula: string, headers: readonly string[]): { ref: string; fix: string } | null {
   const norm = (h: string) => h.trim().toLowerCase();
   const known = new Set(headers.map(norm));
-  for (const m of formula.matchAll(/\[@(?:\[([^\]]+)\]|([^[\]]+))\]/g)) {
-    const name = (m[1] ?? m[2] ?? "").replace(/'(.)/g, "$1");
+  for (const m of thisRowRefs(formula)) {
+    const name = m.name.replace(/'(.)/g, "$1");
     if (known.has(norm(name))) continue;
     const want = norm(name);
     const near = headers.find((h) => norm(h).startsWith(want)) ?? headers.find((h) => norm(h).includes(want)) ?? headers[0] ?? name;
-    return { ref: m[0], fix: `[@[${near}]]` };
+    return { ref: m.ref, fix: `[@[${near}]]` };
   }
   return null;
+}
+
+/**
+ * The `[@x]` and `[@[x]]` references in a formula, left to right: the same
+ * matches as /\[@(?:\[([^\]]+)\]|([^[\]]+))\]/g, found in linear time. The
+ * formula comes from the model, so a quadratic scan (that regex on a long
+ * run of `[@[`) must not be possible.
+ */
+export function* thisRowRefs(formula: string): Generator<{ ref: string; name: string }> {
+  let i = 0;
+  // Index of the first "]" at or after closeFrom; reused while starts stay before it.
+  let close = -1;
+  let closeFrom = -1;
+  while ((i = formula.indexOf("[@", i)) !== -1) {
+    const start = i;
+    const body = start + 2;
+    if (formula[body] === "[") {
+      if (close < body + 1 || closeFrom > body + 1) {
+        closeFrom = body + 1;
+        close = formula.indexOf("]", closeFrom);
+      }
+      if (close === -1) return;
+      if (close > body + 1 && formula[close + 1] === "]") {
+        yield { ref: formula.slice(start, close + 2), name: formula.slice(body + 1, close) };
+        i = close + 2;
+        continue;
+      }
+      i = start + 1;
+      continue;
+    }
+    let j = body;
+    while (j < formula.length && formula[j] !== "[" && formula[j] !== "]") j++;
+    if (j > body && formula[j] === "]") {
+      yield { ref: formula.slice(start, j + 1), name: formula.slice(body, j) };
+      i = j + 1;
+      continue;
+    }
+    i = start + 1;
+  }
 }
