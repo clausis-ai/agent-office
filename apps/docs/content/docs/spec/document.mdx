@@ -266,6 +266,32 @@ Author and date of the ins/del/change marks
 | `comment`? | `string` (max 40 chars) | Id of a comment in `comments` anchored to the whole block |
 | `bookmark`? | `string` (max 40 chars) | Bookmark name on the block |
 
+#### `blocks[].text[]`
+
+| Field | Type | Description |
+|---|---|---|
+| `text` | `string` (max 4,000 chars) |  |
+| `bold`? | `boolean` |  |
+| `italic`? | `boolean` |  |
+| `placeholder`? | `boolean` | A stand-in the brief did not give, shown highlighted in brackets. In any text, [[Name]] marks one too. |
+| `ins`? | `boolean` | Tracked insertion |
+| `del`? | `boolean` | Tracked deletion |
+| `was`? | `object` | Tracked formatting change: the formatting before it |
+| `author`? | `string` (max 80 chars) | Author of this run's change; default trackChanges.author |
+| `date`? | `string` |  |
+| `comment`? | `string` (max 40 chars) | Id of a comment in `comments` anchored to this run; runs in a row with one id form one range |
+| `footnote`? | `string` (max 2,000 chars) | Footnote text, its mark placed after this run |
+| `endnote`? | `string` (max 2,000 chars) | Endnote text, its mark placed after this run |
+
+#### `blocks[].text[].was`
+
+Tracked formatting change: the formatting before it
+
+| Field | Type | Description |
+|---|---|---|
+| `bold`? | `boolean` |  |
+| `italic`? | `boolean` |  |
+
 #### `blocks[]` `kind: "list"`
 
 | Field | Type | Description |
@@ -283,6 +309,32 @@ Author and date of the ins/del/change marks
 | `level`? | `integer` (min 0, max 2) | 0 = top level, 1 = nested once, 2 = twice (clauses only) |
 | `change`? | `"insert" \| "delete"` |  |
 | `comment`? | `string` (max 40 chars) |  |
+
+#### `blocks[].items[].text[]`
+
+| Field | Type | Description |
+|---|---|---|
+| `text` | `string` (max 4,000 chars) |  |
+| `bold`? | `boolean` |  |
+| `italic`? | `boolean` |  |
+| `placeholder`? | `boolean` | A stand-in the brief did not give, shown highlighted in brackets. In any text, [[Name]] marks one too. |
+| `ins`? | `boolean` | Tracked insertion |
+| `del`? | `boolean` | Tracked deletion |
+| `was`? | `object` | Tracked formatting change: the formatting before it |
+| `author`? | `string` (max 80 chars) | Author of this run's change; default trackChanges.author |
+| `date`? | `string` |  |
+| `comment`? | `string` (max 40 chars) | Id of a comment in `comments` anchored to this run; runs in a row with one id form one range |
+| `footnote`? | `string` (max 2,000 chars) | Footnote text, its mark placed after this run |
+| `endnote`? | `string` (max 2,000 chars) | Endnote text, its mark placed after this run |
+
+#### `blocks[].items[].text[].was`
+
+Tracked formatting change: the formatting before it
+
+| Field | Type | Description |
+|---|---|---|
+| `bold`? | `boolean` |  |
+| `italic`? | `boolean` |  |
 
 #### `blocks[]` `kind: "table"`
 
@@ -355,5 +407,31 @@ A different first page of the section (blank when the text is omitted)
 |---|---|---|
 | `term` | `string` (max 120 chars) |  |
 | `text` | `string \| (string \| object)[]` |  |
+
+#### `blocks[].items[].text[]`
+
+| Field | Type | Description |
+|---|---|---|
+| `text` | `string` (max 4,000 chars) |  |
+| `bold`? | `boolean` |  |
+| `italic`? | `boolean` |  |
+| `placeholder`? | `boolean` | A stand-in the brief did not give, shown highlighted in brackets. In any text, [[Name]] marks one too. |
+| `ins`? | `boolean` | Tracked insertion |
+| `del`? | `boolean` | Tracked deletion |
+| `was`? | `object` | Tracked formatting change: the formatting before it |
+| `author`? | `string` (max 80 chars) | Author of this run's change; default trackChanges.author |
+| `date`? | `string` |  |
+| `comment`? | `string` (max 40 chars) | Id of a comment in `comments` anchored to this run; runs in a row with one id form one range |
+| `footnote`? | `string` (max 2,000 chars) | Footnote text, its mark placed after this run |
+| `endnote`? | `string` (max 2,000 chars) | Endnote text, its mark placed after this run |
+
+#### `blocks[].items[].text[].was`
+
+Tracked formatting change: the formatting before it
+
+| Field | Type | Description |
+|---|---|---|
+| `bold`? | `boolean` |  |
+| `italic`? | `boolean` |  |
 
 {/* /generated:fields */}

@@ -3,20 +3,24 @@
 // not committed. Runs before dev, build and typecheck.
 
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const app = fileURLToPath(new URL("..", import.meta.url));
 const repo = join(app, "../..");
 const out = join(app, "public/media");
 
+/** Copies a folder, leaving out what `skip` matches; paths are relative to `from`, so the checkout's own path never matches. */
+const copyDir = (from, to, skip) =>
+  cpSync(from, to, { recursive: true, filter: (src) => !skip(relative(from, src).split(sep).join("/")) });
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 for (const dir of ["samples", "style", "logo"]) {
-  cpSync(join(repo, "docs/assets", dir), join(out, dir), { recursive: true, filter: (src) => !src.includes("/files") });
+  copyDir(join(repo, "docs/assets", dir), join(out, dir), (rel) => rel.split("/").includes("files"));
 }
-cpSync(join(repo, "docs/diagrams"), join(out, "diagrams"), { recursive: true, filter: (src) => !src.includes("/src") && !src.endsWith(".excalidraw") });
+copyDir(join(repo, "docs/diagrams"), join(out, "diagrams"), (rel) => rel.split("/").includes("src") || rel.endsWith(".excalidraw"));
 
 // Example files made from hand-written specs (not the model-made ones).
 const EXAMPLES = ["budget-vs-actual", "cash-flow-plan", "board-update", "quarterly-update", "expense-policy", "meeting-minutes", "invoice-list"];

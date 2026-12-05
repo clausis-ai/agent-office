@@ -156,21 +156,32 @@ function renderObject(schema, { path, level, depth, maxDepth, links = {}, seen =
   for (const [key, raw] of Object.entries(s.properties ?? {})) {
     const p = schema.resolve(raw);
     const childPath = path.name ? path.name + "." + key : key;
-    const link = links[childPath];
+    // The objects to expand: the field itself, the items of an array, and the items of array alternatives in a union.
+    const union = p.anyOf ?? p.oneOf;
+    const targets =
+      p.type === "array" && p.items
+        ? [{ schema: p.items, suffix: "[]" }]
+        : [
+            { schema: raw, suffix: "" },
+            ...(union ?? [])
+              .map((u) => schema.resolve(u))
+              .filter((u) => u.type === "array" && u.items)
+              .map((u) => ({ schema: u.items, suffix: "[]" })),
+          ];
+    const variants = targets.flatMap(({ schema: target, suffix }) => schema.variants(target).map((variant) => ({ ...variant, suffix })));
+    // A link stands in for the objects a field holds; a field of the same name that holds none keeps its row as it is.
+    const link = variants.length ? links[childPath] : undefined;
     const limits = schema.limits(raw);
     let type = code(schema.typeOf(raw));
     if (limits) type += " (" + limits + ")";
     let description = cell(p.description ?? "");
-    if (link) description = (description ? description + " " : "") + "See [" + link.text + "](" + link.href + ").";
+    if (link) description = (description ? description.replace(/[^.!?]$/, (c) => c + ".") + " " : "") + "See [" + link.text + "](" + link.href + ").";
     lines.push("| " + code(key) + (required.has(key) ? "" : "?") + " | " + type + " | " + description + " |");
     if (link || depth >= maxDepth) continue;
-    const items = p.type === "array" && p.items ? p.items : null;
-    const target = items ?? raw;
-    const suffix = items ? "[]" : "";
-    for (const variant of schema.variants(target)) {
+    for (const variant of variants) {
       if (seen.has(variant.schema)) continue;
       seen.add(variant.schema);
-      const name = childPath + suffix;
+      const name = childPath + variant.suffix;
       children.push({ name, title: code(name) + (variant.label ? " " + code(variant.label) : ""), schema: variant.schema });
     }
   }
@@ -216,6 +227,10 @@ const SPEC_LINKS = {
   create_workbook: { "spec": { text: "Workbook spec", href: "/docs/spec/workbook" } },
   create_deck: { "spec": { text: "Deck spec", href: "/docs/spec/deck" } },
   create_document: { "spec": { text: "Document spec", href: "/docs/spec/document" } },
+  // New sheets, blocks and slides in an edit plan take the same shape as in a spec.
+  edit_workbook: { "plan.ops[].sheet": { text: "Workbook spec", href: "/docs/spec/workbook" } },
+  edit_document: { "plan.ops[].blocks": { text: "Document spec", href: "/docs/spec/document" } },
+  edit_deck: { "plan.ops[].slide": { text: "Deck spec", href: "/docs/spec/deck" } },
 };
 
 function toolsPage(tools) {
@@ -254,7 +269,7 @@ function toolsPage(tools) {
           path: { name: "", title: "", schema: tool.inputSchema },
           level: 4,
           depth: 0,
-          maxDepth: edit ? 2 : 0,
+          maxDepth: edit ? 3 : 0,
           links: SPEC_LINKS[name] ?? {},
           skipHeading: true,
         }),

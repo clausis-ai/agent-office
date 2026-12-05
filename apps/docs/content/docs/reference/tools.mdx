@@ -128,6 +128,18 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `formula`? | `string` (max 8,192 chars) | Formula with or without =, English names, commas |
 | `style`? | `object` |  |
 
+#### `plan.ops[].style`
+
+| Field | Type | Description |
+|---|---|---|
+| `bold`? | `boolean` |  |
+| `italic`? | `boolean` |  |
+| `numberFormat`? | `string` (max 255 chars) | Excel format code, e.g. #,##0.00, 0.0%, yyyy-mm-dd |
+| `color`? | `string` | Font colour RRGGBB |
+| `fill`? | `string` | Solid fill RRGGBB |
+| `align`? | `"left" \| "center" \| "right"` |  |
+| `wrap`? | `boolean` |  |
+
 #### `plan.ops[]` `op: "insert_rows"`
 
 | Field | Type | Description |
@@ -155,7 +167,7 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | Field | Type | Description |
 |---|---|---|
 | `op` | `"add_sheet"` |  |
-| `sheet` | `object` | A sheet from WorkbookSpec |
+| `sheet` | `object` | A sheet from WorkbookSpec. See [Workbook spec](/docs/spec/workbook). |
 | `position`? | `integer` (min 1, max 9,007,199,254,740,991) | 1-based tab position; default last |
 
 #### `plan.ops[]` `op: "rename_sheet"`
@@ -176,6 +188,13 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `title`? | `string` (max 200 chars) | New chart title |
 | `categories`? | `string` (max 300 chars) | Category labels: an A1 range ("A4:A9", "Data!A4:A9") or a column header |
 | `series`? | `object[]` (at least 1, at most 20) | New series in order, replacing the chart's; series left over are removed. Colours and axes stay |
+
+#### `plan.ops[].series[]`
+
+| Field | Type | Description |
+|---|---|---|
+| `values` | `string` (max 300 chars) | An A1 range ("C4:C9") or a column header ("Sign-ups"): that column over the rows the old series covered |
+| `name`? | `string` (max 200 chars) | Series name in the legend; default the column header |
 
 ### Result
 
@@ -231,7 +250,18 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `op` | `"insert_blocks"` |  |
 | `anchor`? | `object` | Default: the end of the document |
 | `position`? | `"before" \| "after" \| "section_end"` | section_end: after the last block of the anchor heading's section |
-| `blocks` | `object[]` (at least 1, at most 200) | DocumentSpec blocks |
+| `blocks` | `object[]` (at least 1, at most 200) | DocumentSpec blocks. See [Document spec](/docs/spec/document). |
+
+#### `plan.ops[].anchor`
+
+Default: the end of the document
+
+| Field | Type | Description |
+|---|---|---|
+| `heading`? | `string` (max 500 chars) | Heading text (exact, case-insensitive; a unique start also matches) |
+| `text`? | `string` (max 500 chars) | Text the paragraph contains |
+| `index`? | `integer` (min 1, max 9,007,199,254,740,991) | 1-based paragraph number in the body |
+| `occurrence`? | `integer` (min 1, max 9,007,199,254,740,991) | Which match, when several |
 
 #### `plan.ops[]` `op: "delete_section"`
 
@@ -248,6 +278,15 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `op` | `"delete_paragraph"` |  |
 | `anchor` | `object` |  |
 
+#### `plan.ops[].anchor`
+
+| Field | Type | Description |
+|---|---|---|
+| `heading`? | `string` (max 500 chars) | Heading text (exact, case-insensitive; a unique start also matches) |
+| `text`? | `string` (max 500 chars) | Text the paragraph contains |
+| `index`? | `integer` (min 1, max 9,007,199,254,740,991) | 1-based paragraph number in the body |
+| `occurrence`? | `integer` (min 1, max 9,007,199,254,740,991) | Which match, when several |
+
 #### `plan.ops[]` `op: "replace_paragraph"`
 
 | Field | Type | Description |
@@ -255,6 +294,32 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `op` | `"replace_paragraph"` |  |
 | `anchor` | `object` |  |
 | `text` | `string \| (string \| object)[]` | New text; keeps the paragraph's style and its first run's formatting |
+
+#### `plan.ops[].anchor`
+
+| Field | Type | Description |
+|---|---|---|
+| `heading`? | `string` (max 500 chars) | Heading text (exact, case-insensitive; a unique start also matches) |
+| `text`? | `string` (max 500 chars) | Text the paragraph contains |
+| `index`? | `integer` (min 1, max 9,007,199,254,740,991) | 1-based paragraph number in the body |
+| `occurrence`? | `integer` (min 1, max 9,007,199,254,740,991) | Which match, when several |
+
+#### `plan.ops[].text[]`
+
+| Field | Type | Description |
+|---|---|---|
+| `text` | `string` (max 4,000 chars) |  |
+| `bold`? | `boolean` |  |
+| `italic`? | `boolean` |  |
+| `placeholder`? | `boolean` | A stand-in the brief did not give, shown highlighted in brackets. In any text, [[Name]] marks one too. |
+| `ins`? | `boolean` | Tracked insertion |
+| `del`? | `boolean` | Tracked deletion |
+| `was`? | `object` | Tracked formatting change: the formatting before it |
+| `author`? | `string` (max 80 chars) | Author of this run's change; default trackChanges.author |
+| `date`? | `string` |  |
+| `comment`? | `string` (max 40 chars) | Id of a comment in `comments` anchored to this run; runs in a row with one id form one range |
+| `footnote`? | `string` (max 2,000 chars) | Footnote text, its mark placed after this run |
+| `endnote`? | `string` (max 2,000 chars) | Endnote text, its mark placed after this run |
 
 #### `plan.track`
 
@@ -313,12 +378,28 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `shape` | `object` |  |
 | `text` | `string \| (string \| object)[]` | New text; an array gives one paragraph each |
 
+#### `plan.ops[].shape`
+
+| Field | Type | Description |
+|---|---|---|
+| `placeholder`? | `"title" \| "subtitle" \| "body" \| "footer" \| "date" \| "slideNumber"` |  |
+| `name`? | `string` (max 200 chars) | Shape name as the outline shows it |
+| `text`? | `string` (max 500 chars) | Text the shape contains |
+| `index`? | `integer` (min 1, max 9,007,199,254,740,991) | 1-based text shape number on the slide (body placeholders: 1 = first) |
+
+#### `plan.ops[].text[]`
+
+| Field | Type | Description |
+|---|---|---|
+| `text` | `string` (max 2,000 chars) |  |
+| `level`? | `integer` (min 0, max 4) |  |
+
 #### `plan.ops[]` `op: "add_slide"`
 
 | Field | Type | Description |
 |---|---|---|
 | `op` | `"add_slide"` |  |
-| `slide` | `object` | A DeckSpec slide |
+| `slide` | `object` | A DeckSpec slide. See [Deck spec](/docs/spec/deck). |
 | `position`? | `integer` (min 1, max 9,007,199,254,740,991) | 1-based position of the new slide; default last |
 | `layout`? | `string` (max 200 chars) | Layout name from the outline; default: matched to the slide kind |
 
@@ -346,6 +427,15 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `chart`? | `integer \| string` | 1-based chart on the slide, or its title |
 | `categories` | `string[]` (at least 1, at most 24) |  |
 | `series` | `object[]` (at least 1, at most 6) |  |
+
+#### `plan.ops[].series[]`
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | `string` (max 60 chars) |  |
+| `values` | `(number \| null)[]` (at least 1, at most 24) |  |
+| `type`? | `"column" \| "line"` | Combo chart: this series as columns or a line |
+| `secondaryAxis`? | `boolean` | Plot on a second value axis on the right |
 
 ### Result
 

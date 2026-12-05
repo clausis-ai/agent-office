@@ -45,7 +45,7 @@ Marking hidden content lowers the risk of prompt injection through a file; it do
 
 ## Limits
 
-- At most 50 MiB per file, refused before it is read.
+- At most 50 MiB per file, refused before it is read. An AI SDK `readFile` callback reads the whole file before that check, so cap the size in the callback.
 - `maxReadChars` (default 100 000, from 1 000 to 1 000 000) cuts the text and ends it with a `[truncated: ...]` line.
 - The zip is checked before anything is unpacked: at most 5 000 entries, 100 MiB per entry and 300 MiB in total, each entry inflated with an output cap. Encrypted entries and ZIP64 are refused.
 

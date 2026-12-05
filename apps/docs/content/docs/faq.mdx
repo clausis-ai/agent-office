@@ -22,7 +22,7 @@ Yes. They are ordinary `.xlsx`, `.docx` and `.pptx` files with native charts, li
 </Accordion>
 <Accordion title="Do I need LibreOffice?">
 
-No. Without it, IronCalc fills the formula results and `preview_file` measures the file itself. With LibreOffice and Poppler installed where the tools run, you also get formula-error reports, real page renders and PDF export. See [Getting started](/docs/getting-started#libreoffice-optional).
+No. Without it, IronCalc fills the formula results and `preview_file` measures the file itself. With LibreOffice and Poppler installed where the tools run, you also get formula-error reports and PDF export, and in an eve sandbox real page renders. See [Getting started](/docs/getting-started#libreoffice-optional).
 
 </Accordion>
 <Accordion title="Can it fill in a template my company already uses?">
@@ -37,7 +37,7 @@ The guidance tells it to ask once, or to mark the gap: a label such as `[[Cost l
 </Accordion>
 <Accordion title="Which languages and locales work?">
 
-Any BCP 47 tag sets the language of the file, its spelling language and its number and date formats. Some locales also have conventions built in (date format, default money format, the word for "Total"), for example `hu-HU`, `cs-CZ`, `pl-PL`, `de-DE`, `ro-RO`, `en-GB` and `en-US`. Paper size follows the region: Letter for the US and Canada, A4 elsewhere. A locale never implies a country's law or tax rules.
+A language tag such as `en-US` or `de` sets the language of the file, its spelling language and its number and date formats. Some locales also have conventions built in (date format, default money format, the word for "Total"), for example `hu-HU`, `cs-CZ`, `pl-PL`, `de-DE`, `ro-RO`, `en-GB` and `en-US`. Paper size follows the region: Letter for the US and Canada, A4 elsewhere. A locale never implies a country's law or tax rules. The tag is two or three lowercase letters for the language, optionally followed by a hyphen and a two-letter uppercase region (`hu`, `hu-HU`); longer BCP 47 tags such as `zh-Hant` or `sr-Latn-RS` are refused.
 
 </Accordion>
 <Accordion title="Can it read PDFs or old .doc and .xls files?">

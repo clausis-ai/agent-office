@@ -50,7 +50,7 @@ No errors or warnings: the layout is ready to deliver.
 |---|---|---|
 | 1 | always | The file's own shapes, cells and paragraphs, measured in JavaScript with the same text widths the deck compiler fits text with |
 | 1.5 | a deck without LibreOffice | Level 1, plus slide images drawn as SVG and rasterised with resvg (WebAssembly) |
-| 2 | LibreOffice is installed where the tools run | Renders the real pages and measures them: text outside its box, broken words, cut cells, page spill |
+| 2 | the host gives the tools a runner with LibreOffice and Poppler: today the eve sandbox (the MCP server and the AI SDK give none, so they stop at level 1 or 1.5) | Renders the real pages and measures them: text outside its box, broken words, cut cells, page spill |
 
 The result says which level ran and why. With `images: true` it also returns PNG images (at most six pages, 1000 px wide, 1.5 MB in total) for a model that reads images. Images are off by default, because a model without vision fails on image parts.
 

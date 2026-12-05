@@ -35,7 +35,7 @@ A `WorkbookSpec` lists sheets of cells. Every derived number is a `formula` in E
 - **Inputs in labelled cells.** Formulas point at input cells or names, not typed constants ([W2](/docs/design-rules)).
 - **Formats on every number.** Money with a currency, percentages, dates as `YYYY-MM-DD` strings that the compiler stores as real dates ([W4](/docs/design-rules)).
 - **English formula syntax.** English function names and commas; Excel shows them localised ([W5](/docs/design-rules)).
-- **No missing sheets or names.** A formula that refers to a sheet or name that does not exist is an error, and no file is made.
+- **No missing sheets.** A formula that refers to a sheet that does not exist is an error, and no file is made. A name that is not defined passes the checks: the file is made, and when LibreOffice recalculates it the `#NAME?` error comes back as a finding.
 
 ## A full example
 

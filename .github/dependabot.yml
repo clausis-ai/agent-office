@@ -3,8 +3,10 @@
 # GitHub Actions (pinned to commit SHAs) grouped weekly.
 #
 # eve-office builds against the oldest supported eve (1.0.0) so 1.x agents
-# accept the package. Keep that pin and its peer range out of the eve pull
-# request: change packages/eve-office/package.json by hand.
+# accept the package. The eve pull request also moves that pin, and
+# packages/eve-office/test/eve-pin.test.ts then fails: revert the change to
+# packages/eve-office/package.json in that pull request. Change the pin and
+# its peer range by hand.
 
 version: 2
 updates:

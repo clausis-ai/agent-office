@@ -119,7 +119,7 @@ import { officeSystemPrompt, officeTools } from "@vatsonai/ai-sdk-office";
 import { convertToModelMessages, stepCountIs, streamText, type UIMessage } from "ai";
 
 import { model } from "@/lib/model"; // the language model your app uses
-import { saveFile } from "@/lib/storage"; // your upload code; returns a URL
+import { readSaved, saveFile } from "@/lib/storage"; // your upload code: saveFile returns a URL, readSaved reads one back
 
 export async function POST(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json();
@@ -130,6 +130,8 @@ export async function POST(req: Request) {
     tools: officeTools({
       locale: "en-US",
       onFile: async (file) => ({ location: await saveFile(file.filename, file.bytes, file.mediaType) }),
+      // preview_file, export_pdf and the edit tools open made files by that location
+      readFile: (location) => readSaved(location),
     }),
     stopWhen: stepCountIs(8),
   });
@@ -143,7 +145,7 @@ The tools run on the server: they need Node for file building, zip and an IronCa
 |---|---|---|
 | `onFile(file, { toolCallId, abortSignal })` | | Gets every made file: `{ kind, filename, mediaType, size, bytes, path? }`. Return `{ location }` to tell the model where it is |
 | `outDir` | | Folder to write made files to. Also the only folder the tools may read by path when `readFile` is not given |
-| `readFile(path)` | | Reads a file by path for every tool that takes one; you decide what a path means |
+| `readFile(path)` | | Reads a file by path for every tool that takes one; you decide what a path means. The 50 MiB cap is checked after it returns, so cap the size in it |
 | `locale` | `"en-US"` | BCP 47 tag used when a spec names none |
 | `maxReadChars` | `100000` | Longest text `read_text` returns |
 | `markHidden` | `true` | Include hidden content in `read_text`, marked |
@@ -226,7 +228,7 @@ else console.error(result.feedback); // what to fix, one line per issue
 
 ## LibreOffice (optional)
 
-Without LibreOffice everything still works: IronCalc fills formula results, previews measure the file itself (decks also get slide images), and a deck exports to PDF as images. With LibreOffice and Poppler installed where the tools run, you also get formula-error reports, real page renders and PDF export.
+Without LibreOffice everything still works: IronCalc fills formula results, previews measure the file itself (decks also get slide images), and a deck exports to PDF as images. With LibreOffice and Poppler installed where the tools run, you also get formula-error reports and PDF export. Real page renders (level 2 previews) also need a runner from the host, which today only the eve sandbox gives ([Previews](/docs/previews)).
 
 ```bash
 # Debian or Ubuntu

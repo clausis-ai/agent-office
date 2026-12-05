@@ -39,8 +39,13 @@ For another domain, change `siteUrl` first.
 Settings, Git, Ignored Build Step, with this command:
 
 ```bash
-git diff --quiet HEAD^ HEAD -- ':/apps/docs' ':/docs/assets' ':/docs/diagrams' ':/examples/files' ':/registry' ':/scripts/registry-build.mjs' ':/packages/*/CHANGELOG.md' ':/pnpm-lock.yaml'
+[ -n "$VERCEL_GIT_PREVIOUS_SHA" ] && git cat-file -e "$VERCEL_GIT_PREVIOUS_SHA^{commit}" 2>/dev/null && git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- ':/apps/docs' ':/docs/assets' ':/docs/diagrams' ':/examples/files' ':/registry' ':/scripts/registry-build.mjs' ':/packages/*/CHANGELOG.md' ':/pnpm-lock.yaml'
 ```
+
+It compares with the last successful deployment (`VERCEL_GIT_PREVIOUS_SHA`), not
+the previous commit, so a change whose build failed is still built by the next
+push. When that variable is empty (the first deployment of a branch) or its
+commit is not in the clone, the command fails and Vercel builds.
 
 The command runs in the project's Root Directory (`apps/docs`), so every path
 starts with `:/` (relative to the top of the repository). Without it the

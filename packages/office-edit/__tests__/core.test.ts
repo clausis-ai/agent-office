@@ -1,6 +1,8 @@
 import { renameInFormula, shiftFormula, editWorkbook, editDocument, editDeck } from "../src/index";
 import { OfficePackage } from "../src/package";
+import { parsePlan } from "../src/result";
 import { entryData, readEntries } from "../src/zip";
+import { z } from "zod";
 import { handDocument, handWorkbook, zipOf } from "./fixtures";
 
 describe("formula refs", () => {
@@ -52,5 +54,14 @@ describe("package layer", () => {
     const r = await editWorkbook(handWorkbook(), { ops: [{ op: "set_cel", sheet: "Data" }] });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toMatch(/ops\.0/);
+  });
+
+  it("names a symbol in an issue path instead of throwing", () => {
+    const schema = z.object({}).superRefine((_, ctx) => {
+      ctx.addIssue({ code: "custom", message: "bad field", path: ["ops", 0, Symbol("field")] });
+    });
+    const r = parsePlan(schema, {});
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toBe("The edit plan is not valid: ops.0.Symbol(field): bad field");
   });
 });

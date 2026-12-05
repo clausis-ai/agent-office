@@ -16,7 +16,7 @@ icon: ShieldCheck
 | What | Limit |
 |---|---|
 | A made file | 25 MiB |
-| A read file | 50 MiB, refused before it is read |
+| A read file | 50 MiB, refused before it is read (an AI SDK `readFile` callback must cap its own reads) |
 | Workbooks | 50 sheets, 50 000 cells a sheet |
 | Decks | 60 slides |
 | Documents | 2 000 blocks |
@@ -52,7 +52,7 @@ Reading opens the zip with limits on the number of entries (5 000), on each entr
 
 ## Child processes
 
-IronCalc runs in a Node child process, so a crash in the native module cannot take the agent down. Headless LibreOffice runs only when it is installed and `recalc` is `auto`, each time in a fresh profile in a temp folder that is removed afterwards. `recalc: "never"` starts neither.
+IronCalc runs in a Node child process, so a crash in the native module cannot take the agent down. Headless LibreOffice runs only when it is installed, each time in a fresh profile in a temp folder that is removed afterwards. Formula recalculation runs only when `recalc` is `auto`; `recalc: "never"` skips it, so neither IronCalc nor LibreOffice runs for it. `preview_file` and `export_pdf` do not read `recalc`, so they can still start LibreOffice.
 
 ## What the checks cannot catch
 

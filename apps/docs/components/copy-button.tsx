@@ -6,21 +6,26 @@ import { useState } from "react";
 import { cn } from "@/lib/cn";
 
 export function CopyButton({ text, className, label = "Copy" }: { text: string; className?: string; label?: string }) {
-  const [done, setDone] = useState(false);
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const message = state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "";
   return (
     <button
       type="button"
       className={cn("vo-copy", className)}
-      aria-label={done ? "Copied" : label}
+      aria-label={message || label}
       onClick={async () => {
-        await navigator.clipboard.writeText(text);
-        setDone(true);
-        setTimeout(() => setDone(false), 1600);
+        try {
+          await navigator.clipboard.writeText(text);
+          setState("copied");
+        } catch {
+          setState("failed");
+        }
+        setTimeout(() => setState("idle"), 1600);
       }}
     >
-      {done ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+      {state === "copied" ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
       <span className="sr-only" aria-live="polite">
-        {done ? "Copied" : ""}
+        {message}
       </span>
     </button>
   );
