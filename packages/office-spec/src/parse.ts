@@ -253,6 +253,6 @@ export function exactColumns(formula: string, headers: readonly string[]): strin
   const fix = (name: string) => byLower.get(name.toLowerCase()) ?? name;
   return formula
     .replace(/\[@\[([^\]]+)\]\]/g, (_m, n: string) => `[@[${fix(n)}]]`)
-    .replace(/\[@([^\[\]]+)\]/g, (m, n: string) => (byLower.has(n.toLowerCase()) ? `[@${fix(n)}]` : m))
-    .replace(/([A-Za-z_][\w.]*)\[([^\[\]@#]+)\]/g, (m, t: string, n: string) => (byLower.has(n.toLowerCase()) ? `${t}[${fix(n)}]` : m));
+    .replace(/\[@([^[\]]+)\]/g, (m, n: string) => (byLower.has(n.toLowerCase()) ? `[@${fix(n)}]` : m))
+    .replace(/([A-Za-z_][\w.]*)\[([^[\]@#]+)\]/g, (m, t: string, n: string) => (byLower.has(n.toLowerCase()) ? `${t}[${fix(n)}]` : m));
 }

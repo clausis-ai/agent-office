@@ -53,7 +53,7 @@
   },
   "dependencies": {
     "@vatsonai/office-tools": "workspace:^",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "ai": "^6.0.0 || ^7.0.0"
@@ -64,8 +64,8 @@
     "@vatsonai/office-spec": "workspace:^",
     "ai": "^7.0.179",
     "ai-v6": "npm:ai@6.0.333",
-    "tsup": "^8.5.1",
+    "tsup": "^9.0.0",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
   }
 }

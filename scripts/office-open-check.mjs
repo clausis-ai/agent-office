@@ -161,7 +161,7 @@ end timeout`,
   return { ok: pages > 0, detail: `${pages} page(s), ${paragraphs} paragraphs` };
 }
 
-async function checkInExcel(path, name, bytes) {
+async function checkInExcel(path, bytes) {
   const formulas = await cachedFormulas(bytes);
   // General format first (in memory only, the copy is closed without saving), so a date-formatted
   // result reads as its serial number and a number in full, not as locale display text.
@@ -223,7 +223,7 @@ for (const kind of ["docx", "xlsx"]) {
       const path = join(dir, name);
       await writeFile(path, f.bytes);
       const t0 = Date.now();
-      const res = kind === "docx" ? await checkInWord(path, name) : await checkInExcel(path, name, f.bytes);
+      const res = kind === "docx" ? await checkInWord(path, name) : await checkInExcel(path, f.bytes);
       results.push({ label: f.label, kind, app: app.name, ...res, ms: Date.now() - t0 });
       console.log(`${res.ok ? "ok  " : "FAIL"} ${kind} ${f.label}: ${res.detail} (${Date.now() - t0} ms)`);
       if (!res.ok && /timed out/.test(res.detail)) {

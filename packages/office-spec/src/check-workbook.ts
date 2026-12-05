@@ -387,7 +387,7 @@ export function rowShapeMessage(row: readonly unknown[], columns: readonly strin
 export function unknownColumns(formula: string, headers: readonly string[]): { ref: string; fix: string } | null {
   const norm = (h: string) => h.trim().toLowerCase();
   const known = new Set(headers.map(norm));
-  for (const m of formula.matchAll(/\[@(?:\[([^\]]+)\]|([^\[\]]+))\]/g)) {
+  for (const m of formula.matchAll(/\[@(?:\[([^\]]+)\]|([^[\]]+))\]/g)) {
     const name = (m[1] ?? m[2] ?? "").replace(/'(.)/g, "$1");
     if (known.has(norm(name))) continue;
     const want = norm(name);

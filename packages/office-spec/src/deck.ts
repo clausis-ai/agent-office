@@ -31,7 +31,7 @@ export const DeckThemeSchema = z
         muted: HexColorSchema.default(PALETTE.muted).describe("Captions, footers, axis labels"),
       })
       .strict()
-      .default({}),
+      .prefault({}),
   })
   .strict();
 export type DeckTheme = z.output<typeof DeckThemeSchema>;
@@ -333,7 +333,7 @@ export const DeckSpecSchema = z
     author: z.string().max(200).optional(),
     company: z.string().max(200).optional(),
     aspect: z.enum(["16:9", "4:3"]).default("16:9"),
-    theme: DeckThemeSchema.default({}),
+    theme: DeckThemeSchema.prefault({}),
     footer: z.string().max(120).optional(),
     slideNumbers: z.boolean().default(true),
     slides: z.array(SlideSchema).min(1).max(60),

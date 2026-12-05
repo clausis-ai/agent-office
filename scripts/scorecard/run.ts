@@ -30,7 +30,6 @@ import {
   OFF_CENTRE_MAX_IN,
   pdfWords,
   renderToPngs,
-  validatePackage,
   workbookLayoutScan,
   type OfficeTools,
 } from "@vatsonai/office-render";

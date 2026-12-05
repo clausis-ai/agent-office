@@ -46,10 +46,11 @@ export function zodIssues(error: z.ZodError): SpecIssue[] {
   }));
 }
 
-export function formatPath(path: readonly (string | number)[]): string {
+export function formatPath(path: readonly PropertyKey[]): string {
   let out = "";
   for (const p of path) {
-    out += typeof p === "number" ? `[${p}]` : out ? `.${p}` : p;
+    const key = typeof p === "symbol" ? String(p) : p;
+    out += typeof key === "number" ? `[${key}]` : out ? `.${key}` : key;
   }
   return out || "(root)";
 }

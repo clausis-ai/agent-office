@@ -17,3 +17,4 @@ packages/*/THIRD_PARTY_NOTICES
 public/
 .impeccable/
 .claude/worktrees/
+.vercel

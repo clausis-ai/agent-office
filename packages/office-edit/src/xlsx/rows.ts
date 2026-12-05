@@ -2,7 +2,7 @@ import { EditError } from "../errors";
 import { OfficePackage } from "../package";
 import { formatRef, mapRow, parseRef, shiftFormula, shiftRange, shiftSqref, splitSheetRef, type RowOp } from "../refs";
 import { applySplices, attr, decodeXml, descendants, escapeText, inner, kid, kids, parseXml, path, startTag, withAttr, type Splice, type XmlNode } from "../xml";
-import { Book, rowNumber, type SheetInfo } from "./book";
+import { type Book, rowNumber, type SheetInfo } from "./book";
 import { unshare } from "./cells";
 
 // Row inserts and deletes, with everything that points at rows kept in step:
@@ -224,7 +224,7 @@ export function applyRowOp(book: Book, sheet: SheetInfo, op: RowOp): RowOpReport
   // Drawing anchors (0-based rows).
   for (const d of pkg.related(sheet.part, "drawing")) {
     const xml = pkg.need(d.name);
-    const next = xml.replace(/(<(\w+:)?(from|to)>[\s\S]*?<(\w+:)?row>)(\d+)(<\/(\w+:)?row>)/g, (all, pre: string, _p, _k, _q, row: string, post: string) => {
+    const next = xml.replace(/(<(\w+:)?(from|to)>[\s\S]*?<(\w+:)?row>)(\d+)(<\/(\w+:)?row>)/g, (_all, pre: string, _p, _k, _q, row: string, post: string) => {
       const r = mapRow(Number(row) + 1, op);
       const idx = r === null ? op.at - 1 : r - 1;
       return `${pre}${Math.max(0, idx)}${post}`;

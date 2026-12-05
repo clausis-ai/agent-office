@@ -1,0 +1,38 @@
+# Dependency updates. One grouped pull request a week for every minor and
+# patch update, eve on its own pull request, major updates one by one, and the
+# GitHub Actions (pinned to commit SHAs) grouped weekly.
+#
+# eve-office builds against the oldest supported eve (1.0.0) so 1.x agents
+# accept the package. Keep that pin and its peer range out of the eve pull
+# request: change packages/eve-office/package.json by hand.
+
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies]
+    commit-message:
+      prefix: chore(deps)
+    open-pull-requests-limit: 10
+    groups:
+      # First, so eve never lands in the weekly group.
+      eve:
+        patterns: [eve]
+      weekly:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies]
+    commit-message:
+      prefix: chore(ci)
+    groups:
+      actions:
+        patterns: ["*"]

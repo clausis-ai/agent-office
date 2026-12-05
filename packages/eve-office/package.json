@@ -75,7 +75,7 @@
     "@vatsonai/office-tools": "workspace:^",
     "roboto-fontface": "0.10.0",
     "wasm-xlsxwriter": "0.13.1",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -84,7 +84,7 @@
     "eve": "1.0.0",
     "jszip": "3.10.1",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
   },
   "peerDependencies": {
     "eve": ">=1.0.0 <2"

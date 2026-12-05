@@ -1,6 +1,6 @@
 import { compileWorkbook } from "@vatsonai/office-compile";
 import { parseWorkbookSpec, type SheetSpec } from "@vatsonai/office-spec";
-import { EditError, nearest } from "../errors";
+import { EditError } from "../errors";
 import { copyTree, OfficePackage } from "../package";
 import { renameInFormula } from "../refs";
 import { applySplices, attr, decodeXml, descendants, escapeAttr, escapeText, inner, kid, kids, outer, parseXml, path, startTag, withAttr, type Splice, type XmlNode } from "../xml";

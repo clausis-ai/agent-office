@@ -60,7 +60,7 @@ const PLAIN_NUMBER = /^[+-]?(\d+(\.\d*)?|\.\d+)$/;
  * error, instead of the text; an import into another system gets the number
  * as written.
  */
-const PHONE_NUMBER = /^\+\d[\d ().\/-]*\d$/;
+const PHONE_NUMBER = /^\+\d[\d ()./-]*\d$/;
 /** Most decimals `decimals: "column"` gives a column. */
 const MAX_DECIMALS = 10;
 

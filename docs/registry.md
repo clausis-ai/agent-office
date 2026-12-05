@@ -7,7 +7,7 @@ normal flow on day one, before (and independent of) a listing in the official
 eve registry:
 
 ```bash
-eve registry add @vatsonai=https://<host>/r/{name}.json
+eve registry add '@vatsonai=https://office.vatson.ai/r/{name}.json'
 eve add @vatsonai/office
 ```
 
@@ -23,8 +23,8 @@ eve add @vatsonai/office
 | `registry/registry.json` | Source catalog: one `registry:item` named `office`, its npm dependency, eve version range and file target |
 | `registry/extensions/office.ts` | The mount file `eve add` writes. Must equal `examples/fixture-agent/agent/extensions/office.ts`, which CI builds and type-checks |
 | `scripts/registry-build.mjs` | Checks the source and writes the static output |
-| `public/r/registry.json` | Built catalog, for `eve registry list` and `eve registry search` (not committed) |
-| `public/r/office.json` | Built item with the file content inlined, for `eve registry view` and `eve add` (not committed) |
+| `apps/docs/public/r/registry.json` | Built catalog, for `eve registry list` and `eve registry search` (not committed) |
+| `apps/docs/public/r/office.json` | Built item with the file content inlined, for `eve registry view` and `eve add` (not committed) |
 
 ```bash
 pnpm registry:check   # validate only (runs in CI)
@@ -80,16 +80,18 @@ csv) passed, 12 of 12 gates.
 
 ## Hosting
 
-The registry is three static files. Two options:
+Live at `https://office.vatson.ai/r/{name}.json`, served as static files by the docs site (`apps/docs`, office.vatson.ai). The docs build runs `scripts/registry-build.mjs --out apps/docs/public` first, so every docs deploy ships the registry from `registry/` in the same commit. No copy step and no product deploy.
+
+The official eve registry declined the item (vercel/eve#6958: Zod 3 next to eve's Zod 4, plus native and WASM binaries). With the move to Zod 4 the first reason is gone.
+
+The options considered before:
 
 | Option | For | Against |
 |---|---|---|
 | **A. A path on vatson.ai: `https://vatson.ai/r/{name}.json`** (proposed) | The URL carries the brand and does not move if this repository moves. Site logs count registry fetches (a launch metric). Independent of this repository being private or public | A copy step: `pnpm registry:build`, then put `public/r/*.json` into the static files of the vatson.ai web app and deploy it. Rare, see above |
 | B. GitHub Pages from this repository (`.github/workflows/registry-pages.yml`, manual) | Fully automatic from this repository | A Pages site from a private repository needs a paid plan, and the site is public anyway. The default URL (`<organisation>.github.io/eve-office/r/{name}.json`) shows the organisation name, not the brand, unless a custom domain such as `registry.vatson.ai` points at it |
 
-Proposal: **A**, with a URL that we promise to keep (`https://vatson.ai/r/{name}.json`).
-Keep **B** as the standby: if the vatson.ai deploy is ever a problem, point
-`registry.vatson.ai` at Pages and run the workflow. The Pages workflow is
+Chosen: neither. A third option, C, serves the files from the docs site at office.vatson.ai, a URL we promise to keep (`https://office.vatson.ai/r/{name}.json`). It keeps the brand and needs no product deploy. **B** stays the standby. The Pages workflow is
 `workflow_dispatch` only and does nothing until Pages is enabled in the
 repository settings.
 

@@ -1,0 +1,69 @@
+---
+title: Security and limits
+description: What the tools can reach, the caps on what they make and read, and what they do not do.
+icon: ShieldCheck
+---
+
+## What the tools do not do
+
+- **No network.** No tool makes a network request. Deck images come only from `data:` URIs in the spec; any other image source becomes a labelled empty frame, never a fetch.
+- **No telemetry.** The packages send nothing anywhere.
+- **No secrets.** They need no key. Through the engine they read only `OFFICE_SOFFICE_PATH` and `OFFICE_PDFTOPPM_PATH`, to find LibreOffice.
+- **No maker line.** A made file names no program and no author: no application name or version in its properties, no mark in the body. Title, language, author and company come only from the spec. eve can add machine-readable provenance with the `provenance` mount option.
+
+## Caps
+
+| What | Limit |
+|---|---|
+| A made file | 25 MiB |
+| A read file | 50 MiB, refused before it is read |
+| Workbooks | 50 sheets, 50 000 cells a sheet |
+| Decks | 60 slides |
+| Documents | 2 000 blocks |
+| CSV | 100 000 rows of up to 500 cells |
+| Text from `read_text` | 100 000 characters by default (1 000 to 1 000 000) |
+
+## Zip bombs
+
+Reading opens the zip with limits on the number of entries (5 000), on each entry's unpacked size (100 MiB) and on the total (300 MiB), inflates every entry with an output cap, and refuses encrypted entries and ZIP64 archives. A header that lies about its size cannot get past them.
+
+## Formula injection in CSV
+
+`write_csv` writes text that starts with `=`, `+`, `-`, `@`, tab or carriage return with a leading `'`, so a spreadsheet shows it as text instead of running it. Numbers are never changed, and nor is text that is a plain decimal number such as `"-1200.50"`. `"-2+3"` or `"+cmd"` still gets the `'`.
+
+## Prompt injection through files
+
+`read_text` marks hidden sheets, rows, columns, slides, text and comments, and labels the whole result as file content, not instructions. The `extract_style` and `preview_file` results say the same. This lowers the risk; it does not remove it. Gate tools with side effects on approval as usual.
+
+## Files and folders
+
+| Host | Writes | Reads |
+|---|---|---|
+| MCP | only the out folder, under a safe file name (letters, digits, `-`, `_`, `.`; no folders, no leading dot). A file goes to a temporary name first, so a symlink at the target is replaced, not followed | the `--allow-dir` folders and the out folder; the real path is resolved, symlinks included, and refused when it is outside them |
+| AI SDK | your `onFile` and `outDir` | your `readFile`, or else `outDir` |
+| eve | the session sandbox under `office/` | the session sandbox |
+
+## MCP over HTTP
+
+- **Bind.** `127.0.0.1` by default. Another address needs `--token-env`; the server refuses to start without it.
+- **Token.** Read from the environment variable you name, never from the command line, never logged, compared in constant time.
+- **DNS rebinding.** On a loopback address the `Host` header, and the `Origin` header when a browser sends one, must name the address the server listens on; anything else gets 403.
+- **Limits.** Request bodies up to 64 MiB. At most 64 open sessions for 2025-era clients; 2026-07-28 requests are stateless.
+
+## Child processes
+
+IronCalc runs in a Node child process, so a crash in the native module cannot take the agent down. Headless LibreOffice runs only when it is installed and `recalc` is `auto`, each time in a fresh profile in a temp folder that is removed afterwards. `recalc: "never"` starts neither.
+
+## What the checks cannot catch
+
+The model writes the content. The checks catch structural problems (a typed number where a formula belongs, text that does not fit, broken references), not invented facts. The guidance and the tool descriptions tell the model to add no facts and to mark a missing figure as `[[Placeholder]]`, but nothing stops it at run time. Review figures before you send a file on.
+
+## Known defects
+
+- A waterfall chart is stacked columns over hidden helper columns, not Excel's own waterfall type.
+- A PDF of a deck made without LibreOffice draws each slide as an image: no selectable text, no PDF/A.
+- The page numbers in a Word table of contents are estimated until the reader updates the field.
+- Workbook edits insert and delete rows, not columns.
+- Formula errors are reported only when LibreOffice is installed where the tools run. Where IronCalc cannot load (for example Alpine Linux), Excel computes the results on open.
+
+Report a vulnerability privately, as [SECURITY.md](https://github.com/clausis-ai/agent-office/blob/main/SECURITY.md) explains.

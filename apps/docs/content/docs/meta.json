@@ -1,0 +1,20 @@
+{
+  "title": "Vatson Office",
+  "pages": [
+    "index",
+    "getting-started",
+    "---Guides---",
+    "templates",
+    "reading",
+    "editing",
+    "previews",
+    "design-rules",
+    "security",
+    "---Reference---",
+    "...reference",
+    "...spec",
+    "---More---",
+    "faq",
+    "changelog"
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "packages/*/src/**",
+      "packages/*/__tests__/**",
+      "scripts/**",
+      "apps/docs/**",
+      "!apps/docs/.source",
+      "!apps/docs/public",
+      "!**/dist"
+    ]
+  },
+  // The formatter is off: the repository keeps its own layout. Biome only lints.
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "overrides": [
+    {
+      // The Open Graph images are drawn by next/og, which takes plain img elements.
+      "includes": ["apps/docs/lib/og.tsx"],
+      "linter": { "rules": { "performance": { "noImgElement": "off" } } }
+    },
+    {
+      // These files hold shell scripts in plain strings; ${VAR:-} is shell expansion, not a template.
+      "includes": ["packages/office-render/src/pdf.ts", "packages/office-render/src/preview/rendered.ts"],
+      "linter": { "rules": { "suspicious": { "noTemplateCurlyInString": "off" } } }
+    }
+  ],
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        // Non-null assertions follow checks TypeScript cannot track (indexed access, regex groups).
+        "noNonNullAssertion": "off",
+        // String concatenation is the house style for building XML and messages.
+        "useTemplate": "off",
+        // The stylesheets order selectors by section, not by specificity; later rules override the UI kit on purpose.
+        "noDescendingSpecificity": "off"
+      },
+      "complexity": {
+        // String.raw marks the regular expression sources, even the ones with no backslash.
+        "noUselessStringRaw": "off",
+        // Paired pushes and assignments on one line keep the drawing code compact.
+        "noCommaOperator": "off",
+        // The docs theme and the preview page override the UI kit styles with !important.
+        "noImportantStyles": "off"
+      },
+      "suspicious": {
+        // Concise arrows in forEach (x => set.add(x)) return a value that is ignored on purpose.
+        "useIterableCallbackReturn": "off",
+        // The XML and CSV sanitizers match control characters on purpose.
+        "noControlCharactersInRegex": "off",
+        // Memoising (if (!m) cache.set(k, (m = make()))) and while ((i = s.indexOf(x)) >= 0) are idioms here.
+        "noAssignInExpressions": "off"
+      }
+    }
+  }
+}

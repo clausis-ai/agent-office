@@ -15,7 +15,7 @@ npm i @vatsonai/ai-sdk-office ai
 ```
 
 `ai` is a peer dependency: version 6 or 7 (tests run against both). The
-tool schemas are zod 3 and go through the AI SDK's `zodSchema()`, so your app
+tool schemas are zod 4 and go through the AI SDK's `zodSchema()`, so your app
 can use zod 3 or 4 for its own code. Node 22 or newer, which ai 7 also needs.
 
 ## Use

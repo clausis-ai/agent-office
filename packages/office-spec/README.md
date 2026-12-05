@@ -3,7 +3,7 @@
 The typed contract between a model and the Office compilers: zod schemas for
 `WorkbookSpec` (.xlsx), `DeckSpec` (.pptx) and `DocumentSpec` (.docx), with
 parse, normalise, spec checks, design rules and locale conventions. One
-runtime dependency (zod); Node 22 or newer.
+runtime dependency (zod 4); Node 22 or newer.
 
 Part of [Vatson Office](https://github.com/clausis-ai/agent-office#readme).
 

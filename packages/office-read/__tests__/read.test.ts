@@ -2,7 +2,7 @@ import { buildDeck, buildDocument, buildWorkbook, writeCsv } from "@vatsonai/off
 import { EXAMPLE_DECK_SPEC, EXAMPLE_DOCUMENT_SPEC, EXAMPLE_WORKBOOK_SPEC } from "@vatsonai/office-spec";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
-import { detectKind, OfficeReadError, readText } from "../src";
+import { detectKind, type OfficeReadError, readText } from "../src";
 
 async function workbook() {
   const r = await buildWorkbook(EXAMPLE_WORKBOOK_SPEC, { recalc: "never" });

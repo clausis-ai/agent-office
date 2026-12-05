@@ -35,6 +35,7 @@ are the most useful thing you can send. Please follow the
 | `packages/office-mcp` | the MCP server (stdio and HTTP, MCP Apps preview) |
 | `packages/ai-sdk-office` | AI SDK tools |
 | `packages/eve-office` | the eve extension |
+| `apps/docs` | the docs site at office.vatson.ai (not published; [deploy notes](docs/site-deploy.md)) |
 
 A bug in a made file is almost always in `office-compile`; a wrong finding is
 in `office-spec` or `office-render`; a tool that behaves differently in MCP,
@@ -80,6 +81,7 @@ CI runs all of these. Run them before you open a pull request.
 | `pnpm build` | ESM and `.d.ts` for every package (tsup; `eve extension build` for eve-office) |
 | `pnpm typecheck` | `tsc --noEmit` in every package |
 | `pnpm lint` | `publint` on every package |
+| `pnpm check:code` | Biome lint on `packages/*/src`, `packages/*/__tests__`, `scripts` and `apps/docs` (rules and the reasons for the ones that are off in `biome.jsonc`; Biome does not format) |
 | `pnpm test` | vitest; LibreOffice tests skip when it is not installed |
 | `pnpm pack:check` | packs each package, installs the tarballs in an empty project, compiles a sample, runs the office-mcp command over stdio, mounts eve-office in a fresh agent, runs one ai-sdk-office tool |
 | `pnpm readme:check` | the README code blocks equal the files in `examples/readme` |
@@ -87,6 +89,25 @@ CI runs all of these. Run them before you open a pull request.
 | `pnpm name:check` | no company or product names outside the agreed places |
 | `pnpm secret:check` | no key-shaped values and no env files in tracked files (`--history` checks the whole git log) |
 | `pnpm licences:check` | `THIRD_PARTY_NOTICES` matches the production dependency tree |
+| `pnpm workflow:check` | every workflow is read-only, drops the checkout token and pins actions to commit SHAs |
+
+### Pipeline
+
+| Check | What | Where it runs |
+|---|---|---|
+| `ci-ok` (`ci.yml`) | passes when every job below passed; the one check branch protection requires | every push to main and every pull request |
+| `check (22)`, `check (24)` (`ci.yml`) | the repository checks above, `check:code`, build, typecheck, lint, tests and `pack:check` on Node 22 and 24 | every push to main and every pull request |
+| `render` (`ci.yml`) | the tests with LibreOffice and Poppler, OOXML schema checks, fuzzing and perf budgets | every push to main and every pull request |
+| `scorecard` (`ci.yml`) | the office file scorecard: passes on the briefs, fails on seeded defects | every push to main and every pull request |
+| `docs` (`ci.yml`) | the docs site: generated pages up to date, typecheck, `next build` | every push to main and every pull request |
+| `analyze` (`codeql.yml`) | CodeQL code scanning for TypeScript, JavaScript and the workflows | public repository: push to main, pull requests, weekly |
+| `dependency-review` | fails a pull request that adds a dependency with a high or critical advisory | public repository: pull requests |
+| OpenSSF Scorecard (`scorecard.yml`) | supply-chain score, published for the badge and to code scanning | public repository: push to main, weekly |
+| Dependabot (`.github/dependabot.yml`) | one grouped pull request a week for minor and patch updates, eve on its own, actions grouped | weekly |
+| Vercel | preview deployment of the docs site | pull requests in the development repository |
+
+A new push to a pull request cancels the CI run still going for the older
+commit.
 
 Never commit keys, tokens or `.env` files. Use environment variables in your
 shell, not in files in the repository. `pnpm secret:check` fails the build if

@@ -3,7 +3,7 @@ import { byNumber } from "./pptx";
 import type { Theme, WorkbookLook } from "./profile";
 import { drawingColor, themeColor } from "./theme";
 import type { WritingSample } from "./writing";
-import { attr, attrOf, decodeXml, element, elements, hex, onOff, openTag, round } from "./xml";
+import { attr, attrOf, decodeXml, element, elements, hex, openTag, round } from "./xml";
 
 // Excel: the default font, the header row look of the first visible sheet,
 // the number formats the cells use, column width habits, named cell styles,
@@ -167,8 +167,8 @@ export function extractXlsx(zip: ZipArchive, theme: Theme | null): XlsxExtract {
         if (t.split(/\s+/).length >= 6) paragraphs.push(t);
       }
       // The header row: the first row of a visible sheet with two or more text cells and a row under it.
-      if (!headerRow && !sheet.hidden && texts.filter((t) => t && t.trim()).length >= 2 && rows.indexOf(row) < rows.length - 1) {
-        const first = cells[texts.findIndex((t) => t && t.trim())]!;
+      if (!headerRow && !sheet.hidden && texts.filter((t) => t?.trim()).length >= 2 && rows.indexOf(row) < rows.length - 1) {
+        const first = cells[texts.findIndex((t) => t?.trim())]!;
         const xf = st.cellXfs[Number(attr(openTag(first, "c") ?? "", "s") ?? 0)] ?? "";
         const xfTag = openTag(xf, "xf") ?? "";
         const font = fontOf(st.fonts[Number(attr(xfTag, "fontId") ?? 0)], theme);

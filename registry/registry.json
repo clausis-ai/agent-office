@@ -1,7 +1,7 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "vatsonai",
-  "homepage": "https://github.com/clausis-ai/agent-office#readme",
+  "homepage": "https://office.vatson.ai",
   "items": [
     {
       "name": "office",

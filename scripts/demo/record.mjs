@@ -21,7 +21,7 @@
 // is missing; it installs nothing.
 //
 // Usage: pnpm build && node scripts/demo/record.mjs
-//        [--registry-url https://vatson.ai/r/{name}.json] [--public-npm]
+//        [--registry-url https://office.vatson.ai/r/{name}.json] [--public-npm]
 //        [--out docs/assets/demo.gif] [--keep]
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";

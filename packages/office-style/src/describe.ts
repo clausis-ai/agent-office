@@ -88,7 +88,7 @@ export function describeStyle(profile: StyleProfile, opts: DescribeOptions = {})
     const end = w.bullets.endPunctuation === "period" ? "ending with a full stop" : w.bullets.endPunctuation === "none" ? "without end punctuation" : w.bullets.endPunctuation === "semicolon" ? "ending with a semicolon or comma" : "";
     write.push(`Bullets are ${w.bullets.form === "fragment" ? "short fragments" : "full sentences"}${w.bullets.meanWords ? ` of about ${Math.round(w.bullets.meanWords)} words` : ""}${end ? `, ${end}` : ""}.`);
   }
-  if (w.terms && w.terms.length) write.push(`Terms this file uses: ${w.terms.slice(0, 8).map((t) => t.term).join(", ")}.`);
+  if (w.terms?.length) write.push(`Terms this file uses: ${w.terms.slice(0, 8).map((t) => t.term).join(", ")}.`);
   if (w.dateFormats.length) write.push(`Dates like: ${w.dateFormats.slice(0, 2).join(", ")}.`);
   if (w.numberFormats.length) write.push(`Numbers like: ${w.numberFormats.slice(0, 3).join(", ")}.`);
   if (w.avoid.length) write.push(`Do not use: ${w.avoid.join(", ")}.`);
