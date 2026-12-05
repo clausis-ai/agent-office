@@ -56,8 +56,11 @@ the AI SDK and eve is in `office-tools`.
 - Node 24 (see `.nvmrc`). The engine packages, `@vatsonai/office-tools` and
   `@vatsonai/office-mcp` also run on Node 22; `@vatsonai/eve-office`,
   `@vatsonai/ai-sdk-office` (its tests run ai 7) and the example agents are
-  checked on 24. Building needs Node 22.18 or newer on 22, or 24.11 or newer
-  on 24 (tsup 9); the built packages still run on any Node 22.
+  checked on 24. `@vatsonai/eve-office` needs Node 24 to build and to run, so
+  the root `pnpm build` needs Node 24; on Node 22 build the engine packages
+  with `pnpm -r --filter "./packages/office-*" run build`. Building needs
+  Node 22.18 or newer on 22, or 24.11 or newer on 24 (tsup 9). The built
+  packages other than `@vatsonai/eve-office` run on any Node 22.
 - pnpm 9: `corepack enable` picks the version in `package.json`.
 - Optional: LibreOffice and Poppler (`soffice`, `pdftoppm`). Without them the
   render, recalc and layout tests skip, and `pnpm samples` does not run.

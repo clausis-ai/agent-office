@@ -37,7 +37,7 @@ The guidance tells it to ask once, or to mark the gap: a label such as `[[Cost l
 </Accordion>
 <Accordion title="Which languages and locales work?">
 
-A language tag such as `en-US` or `de` sets the language of the file, its spelling language and its number and date formats. Some locales also have conventions built in (date format, default money format, the word for "Total"), for example `hu-HU`, `cs-CZ`, `pl-PL`, `de-DE`, `ro-RO`, `en-GB` and `en-US`. Paper size follows the region: Letter for the US and Canada, A4 elsewhere. A locale never implies a country's law or tax rules. The tag is two or three lowercase letters for the language, optionally followed by a hyphen and a two-letter uppercase region (`hu`, `hu-HU`); longer BCP 47 tags such as `zh-Hant` or `sr-Latn-RS` are refused.
+A language tag such as `en-US` or `de` sets the language of the file, its spelling language and its number and date formats. Some locales also have conventions built in (date format, default money format, the word for "Total"), for example `hu-HU`, `cs-CZ`, `pl-PL`, `de-DE`, `ro-RO`, `en-GB` and `en-US`. Paper size follows the locale. A workbook prints on Letter for a US or Canadian region (`en-US`, `en-CA`, `fr-CA`) and on A4 elsewhere. A document uses Letter only for `en-US` and A4 for every other locale, `en-CA` included, so set `page.size: "Letter"` for a Canadian document. A locale never implies a country's law or tax rules. The tag is two or three lowercase letters for the language, optionally followed by a hyphen and a two-letter uppercase region (`hu`, `hu-HU`); longer BCP 47 tags such as `zh-Hant` or `sr-Latn-RS` are refused.
 
 </Accordion>
 <Accordion title="Can it read PDFs or old .doc and .xls files?">

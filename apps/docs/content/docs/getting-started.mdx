@@ -228,7 +228,7 @@ else console.error(result.feedback); // what to fix, one line per issue
 
 ## LibreOffice (optional)
 
-Without LibreOffice everything still works: IronCalc fills formula results, previews measure the file itself (decks also get slide images), and a deck exports to PDF as images. With LibreOffice and Poppler installed where the tools run, you also get formula-error reports and PDF export. Real page renders (level 2 previews) also need a runner from the host, which today only the eve sandbox gives ([Previews](/docs/previews)).
+Without LibreOffice you can still create, edit, read and preview every file: IronCalc fills formula results, previews measure the file itself (a deck preview also returns slide images when you pass `images: true` to `preview_file`), and a deck exports to PDF as images. `export_pdf` for a `.docx` or `.xlsx` needs LibreOffice and fails without it. With LibreOffice and Poppler installed where the tools run, you also get formula-error reports and PDF export of every file. Real page renders (level 2 previews) also need a runner from the host, which today only the eve sandbox gives ([Previews](/docs/previews)).
 
 ```bash
 # Debian or Ubuntu

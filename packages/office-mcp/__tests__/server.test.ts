@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -75,6 +75,14 @@ describe("create tools", () => {
     expect(Buffer.from((read.contents[0] as { blob: string }).blob, "base64").equals(readFileSync(path))).toBe(true);
     const { resources } = await client.listResources();
     expect(resources.map((x) => x.name)).toEqual(["Cash-plan.xlsx"]);
+  });
+
+  it("refuses to read an output file over 50 MiB as a resource", async () => {
+    mkdirSync(out, { recursive: true });
+    const big = join(out, "big.xlsx");
+    writeFileSync(big, "");
+    truncateSync(big, 50 * 1024 * 1024 + 1);
+    await expect(client.readResource({ uri: "office://output/big.xlsx" })).rejects.toThrow(/larger than 50 MiB/);
   });
 
   it("create_deck and create_document save valid files", async () => {
