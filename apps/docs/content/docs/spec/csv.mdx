@@ -129,10 +129,10 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 |---|---|---|
 | `filename`? | `string` (max 120 chars) | File name without folders, e.g. 'Open invoices'. The .csv extension is added. |
 | `header`? | `string[]` (at most 500) | Column names, written as the first row exactly as given. When the person named the columns, copy their names character for character: same case (lower case stays lower case), accents, spelling and order |
-| `rows` | `((string \| number \| boolean \| null)[])[]` (at most 100,000) | Data rows; each row is a list of cells. A number loses trailing zeros (1200.50 becomes 1200.5): send an amount whose decimals must stay as a string, or set decimals |
-| `delimiter`? | `"," \| ";" \| "\t"` | Default ','. Use ';' when the reader's locale writes decimals with a comma |
+| `rows` | <code>{"((string \x7c number \x7c boolean \x7c null)[])[]"}</code> (at most 100,000) | Data rows; each row is a list of cells. A number loses trailing zeros (1200.50 becomes 1200.5): send an amount whose decimals must stay as a string, or set decimals |
+| `delimiter`? | <code>{"\",\" \x7c \";\" \x7c \"\x5ct\""}</code> | Default ','. Use ';' when the reader's locale writes decimals with a comma |
 | `bom`? | `boolean` | Start with a UTF-8 byte order mark so Excel reads accents correctly. Default: only when the text has non-ASCII characters |
 | `locale`? | `string` (min 2 chars, max 35 chars) | BCP 47 tag; when set, numbers use that locale's decimal separator |
-| `decimals`? | `"column" \| (integer \| null)[]` | Decimals of number cells: one count per column (null leaves a column as is), e.g. [null, 2] writes 1200.5 as 1200.50; or 'column' for each column's most decimals |
+| `decimals`? | <code>{"\"column\" \x7c (integer \x7c null)[]"}</code> | Decimals of number cells: one count per column (null leaves a column as is), e.g. [null, 2] writes 1200.5 as 1200.50; or 'column' for each column's most decimals |
 
 {/* /generated:fields */}

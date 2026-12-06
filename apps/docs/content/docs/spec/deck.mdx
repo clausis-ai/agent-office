@@ -182,7 +182,7 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 | `title` | `string` (max 200 chars) | Deck title in sentence case, e.g. 'Q3 results' |
 | `author`? | `string` (max 200 chars) |  |
 | `company`? | `string` (max 200 chars) |  |
-| `aspect`? | `"16:9" \| "4:3"` |  |
+| `aspect`? | <code>{"\"16:9\" \x7c \"4:3\""}</code> |  |
 | `theme`? | `object` |  |
 | `footer`? | `string` (max 120 chars) |  |
 | `slideNumbers`? | `boolean` |  |
@@ -234,7 +234,7 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 | `notes`? | `string` (max 4,000 chars) | Speaker notes |
 | `kind` | `"bullets"` |  |
 | `title` | `string` (max 120 chars) | Sentence case: capital on the first word and on names only |
-| `bullets` | `(string \| object)[]` (at least 1, at most 10) |  |
+| `bullets` | <code>{"(string \x7c object)[]"}</code> (at least 1, at most 10) |  |
 
 #### `slides[].bullets[]`
 
@@ -259,8 +259,8 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 | Field | Type | Description |
 |---|---|---|
 | `heading`? | `string` (max 80 chars) |  |
-| `bullets` | `(string \| object)[]` (at least 1, at most 8) |  |
-| `tone`? | `"positive" \| "negative" \| "neutral"` | A + or - marker before the heading, e.g. what worked / what did not |
+| `bullets` | <code>{"(string \x7c object)[]"}</code> (at least 1, at most 8) |  |
+| `tone`? | <code>{"\"positive\" \x7c \"negative\" \x7c \"neutral\""}</code> | A + or - marker before the heading, e.g. what worked / what did not |
 
 #### `slides[].left.bullets[]`
 
@@ -274,8 +274,8 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 | Field | Type | Description |
 |---|---|---|
 | `heading`? | `string` (max 80 chars) |  |
-| `bullets` | `(string \| object)[]` (at least 1, at most 8) |  |
-| `tone`? | `"positive" \| "negative" \| "neutral"` | A + or - marker before the heading, e.g. what worked / what did not |
+| `bullets` | <code>{"(string \x7c object)[]"}</code> (at least 1, at most 8) |  |
+| `tone`? | <code>{"\"positive\" \x7c \"negative\" \x7c \"neutral\""}</code> | A + or - marker before the heading, e.g. what worked / what did not |
 
 #### `slides[].right.bullets[]`
 
@@ -293,10 +293,10 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 | `kind` | `"table"` |  |
 | `title` | `string` (max 120 chars) | Sentence case: capital on the first word and on names only |
 | `columns` | `string[]` (at least 1, at most 8) |  |
-| `rows` | `((string \| number \| null)[])[]` (at least 1, at most 15) |  |
-| `align`? | `("left" \| "center" \| "right")[]` | Per-column alignment; numbers default right |
+| `rows` | <code>{"((string \x7c number \x7c null)[])[]"}</code> (at least 1, at most 15) |  |
+| `align`? | <code>{"(\"left\" \x7c \"center\" \x7c \"right\")[]"}</code> | Per-column alignment; numbers default right |
 | `highlightLastRow`? | `boolean` | Emphasise a totals row |
-| `total`? | `boolean \| string` | Adds a totals row the compiler computes: figure columns summed, a placeholder column gets [[Total &lt;column&gt;]]. A string is the row label |
+| `total`? | <code>{"boolean \x7c string"}</code> | Adds a totals row the compiler computes: figure columns summed, a placeholder column gets [[Total &lt;column&gt;]]. A string is the row label |
 | `currency`? | `string` (max 8 chars) | Money columns: ISO code (EUR, USD) or symbol; number cells show it in the deck language's format, e.g. €1,200 |
 | `note`? | `string` (max 200 chars) | One short line under the table: the main message, source or assumption |
 
@@ -316,8 +316,8 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 
 | Field | Type | Description |
 |---|---|---|
-| `type` | `"column" \| "bar" \| "line" \| "area" \| "pie" \| "doughnut" \| "waterfall"` | waterfall: one series, the start value then the changes, drawn as stacked columns |
-| `stacked`? | `boolean \| "percent"` | true stacks; "percent" stacks to 100% |
+| `type` | <code>{"\"column\" \x7c \"bar\" \x7c \"line\" \x7c \"area\" \x7c \"pie\" \x7c \"doughnut\" \x7c \"waterfall\""}</code> | waterfall: one series, the start value then the changes, drawn as stacked columns |
+| `stacked`? | <code>{"boolean \x7c \"percent\""}</code> | true stacks; "percent" stacks to 100% |
 | `categories` | `string[]` (at least 1, at most 24) |  |
 | `series` | `object[]` (at least 1, at most 6) |  |
 | `totalLast`? | `boolean` | waterfall: the last value is a total bar, not a change |
@@ -330,8 +330,8 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 | Field | Type | Description |
 |---|---|---|
 | `name` | `string` (max 60 chars) |  |
-| `values` | `(number \| null)[]` (at least 1, at most 24) |  |
-| `type`? | `"column" \| "line"` | Combo chart: this series as columns or a line |
+| `values` | <code>{"(number \x7c null)[]"}</code> (at least 1, at most 24) |  |
+| `type`? | <code>{"\"column\" \x7c \"line\""}</code> | Combo chart: this series as columns or a line |
 | `secondaryAxis`? | `boolean` | Plot on a second value axis on the right |
 
 #### `slides[].stats[]`
@@ -368,9 +368,9 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 | `kind` | `"imageText"` |  |
 | `title` | `string` (max 120 chars) | Sentence case: capital on the first word and on names only |
 | `image` | `object` |  |
-| `imageSide`? | `"left" \| "right"` |  |
+| `imageSide`? | <code>{"\"left\" \x7c \"right\""}</code> |  |
 | `body`? | `string` (max 400 chars) |  |
-| `bullets`? | `(string \| object)[]` (at most 6) |  |
+| `bullets`? | <code>{"(string \x7c object)[]"}</code> (at most 6) |  |
 
 #### `slides[].image`
 
@@ -378,7 +378,7 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 |---|---|---|
 | `src` | `string` | data: URI (PNG, JPEG, GIF or SVG), https URL, a file path or an asset id the caller resolves (asset:&lt;id&gt;) |
 | `alt` | `string` (max 255 chars) | Alt text, required for accessibility |
-| `fit`? | `"contain" \| "cover"` | contain (default) shows the whole image; cover fills the frame and crops the edges |
+| `fit`? | <code>{"\"contain\" \x7c \"cover\""}</code> | contain (default) shows the whole image; cover fills the frame and crops the edges |
 
 #### `slides[].bullets[]`
 
@@ -428,7 +428,7 @@ Risks (Impact, Likelihood, Mitigation), next steps (Owner, Due), a summary of 3-
 | `kind` | `"cards"` |  |
 | `title` | `string` (max 120 chars) | Sentence case: capital on the first word and on names only |
 | `cards` | `object[]` (at least 2, at most 6) |  |
-| `layout`? | `"row" \| "list"` | row: cards side by side (2-4 short cards); list: one band per card. Default from the content |
+| `layout`? | <code>{"\"row\" \x7c \"list\""}</code> | row: cards side by side (2-4 short cards); list: one band per card. Default from the content |
 
 #### `slides[].cards[]`
 
@@ -437,7 +437,7 @@ Risks (Impact, Likelihood, Mitigation), next steps (Owner, Due), a summary of 3-
 | `title` | `string` (max 80 chars) |  |
 | `body`? | `string` (max 200 chars) |  |
 | `fields`? | `object[]` (at most 4) | Labelled facts, e.g. Owner, Due, Status, Impact, Likelihood, Mitigation |
-| `tone`? | `"positive" \| "negative" \| "caution" \| "neutral"` | Marker colour and sign: positive +, negative -, caution !; default a number |
+| `tone`? | <code>{"\"positive\" \x7c \"negative\" \x7c \"caution\" \x7c \"neutral\""}</code> | Marker colour and sign: positive +, negative -, caution !; default a number |
 
 #### `slides[].cards[].fields[]`
 
@@ -484,7 +484,7 @@ Risks (Impact, Likelihood, Mitigation), next steps (Owner, Due), a summary of 3-
 | `notes`? | `string` (max 4,000 chars) | Speaker notes |
 | `kind` | `"agenda"` |  |
 | `title` | `string` (max 120 chars) | Sentence case: capital on the first word and on names only |
-| `items` | `(string \| object)[]` (at least 2, at most 8) |  |
+| `items` | <code>{"(string \x7c object)[]"}</code> (at least 2, at most 8) |  |
 | `current`? | `integer` (min 0, max 7) | 0-based item to highlight, for an agenda shown between sections |
 
 #### `slides[].items[]`
@@ -512,7 +512,7 @@ Risks (Impact, Likelihood, Mitigation), next steps (Owner, Due), a summary of 3-
 | Field | Type | Description |
 |---|---|---|
 | `criterion` | `string` (max 60 chars) |  |
-| `values` | `(string \| boolean \| null)[]` |  |
+| `values` | <code>{"(string \x7c boolean \x7c null)[]"}</code> |  |
 
 #### `slides[]` `kind: "kpis"`
 
@@ -531,8 +531,8 @@ Risks (Impact, Likelihood, Mitigation), next steps (Owner, Due), a summary of 3-
 | `value` | `string` (max 16 chars) |  |
 | `label` | `string` (max 60 chars) |  |
 | `delta`? | `string` (max 16 chars) | Change, e.g. +12% or -3 |
-| `trend`? | `"up" \| "down" \| "flat"` | Arrow and colour of the delta |
-| `good`? | `"up" \| "down"` | Which direction is good news; default up |
+| `trend`? | <code>{"\"up\" \x7c \"down\" \x7c \"flat\""}</code> | Arrow and colour of the delta |
+| `good`? | <code>{"\"up\" \x7c \"down\""}</code> | Which direction is good news; default up |
 | `icon`? | `string` (max 100,000 chars) | Icon name, e.g. chart, users, clock, check; or a data:image/svg+xml URI |
 
 {/* /generated:fields */}

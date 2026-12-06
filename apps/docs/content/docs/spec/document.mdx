@@ -191,7 +191,7 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 | `page`? | `object` |  |
 | `header`? | `string` (max 200 chars) | Text at the top of every page |
 | `footer`? | `string` (max 200 chars) | Text at the bottom of every page |
-| `pageNumbers`? | `"pageOfTotal" \| "page" \| "none"` | Page numbers at the bottom right, in the document language: "Page 2 of 5" (default), "2", or none |
+| `pageNumbers`? | <code>{"\"pageOfTotal\" \x7c \"page\" \x7c \"none\""}</code> | Page numbers at the bottom right, in the document language: "Page 2 of 5" (default), "2", or none |
 | `firstPage`? | `object` | A different first page (a cover): its own header and footer, blank when omitted |
 | `comments`? | `object[]` (at most 500) |  |
 | `trackChanges`? | `object` | Author and date of the ins/del/change marks |
@@ -201,8 +201,8 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 
 | Field | Type | Description |
 |---|---|---|
-| `size`? | `"A4" \| "Letter"` | Default: Letter for en-US, A4 for every other locale |
-| `orientation`? | `"portrait" \| "landscape"` |  |
+| `size`? | <code>{"\"A4\" \x7c \"Letter\""}</code> | Default: Letter for en-US, A4 for every other locale |
+| `orientation`? | <code>{"\"portrait\" \x7c \"landscape\""}</code> |  |
 
 #### `firstPage`
 
@@ -249,9 +249,9 @@ Author and date of the ins/del/change marks
 | Field | Type | Description |
 |---|---|---|
 | `kind` | `"heading"` |  |
-| `level` | `1 \| 2 \| 3` |  |
+| `level` | <code>{"1 \x7c 2 \x7c 3"}</code> |  |
 | `text` | `string` (max 200 chars) |  |
-| `change`? | `"insert" \| "delete"` | Tracked insertion or deletion of the whole block |
+| `change`? | <code>{"\"insert\" \x7c \"delete\""}</code> | Tracked insertion or deletion of the whole block |
 | `comment`? | `string` (max 40 chars) | Id of a comment in `comments` anchored to the whole block |
 | `bookmark`? | `string` (max 40 chars) | Bookmark name on the block |
 
@@ -260,9 +260,9 @@ Author and date of the ins/del/change marks
 | Field | Type | Description |
 |---|---|---|
 | `kind` | `"paragraph"` |  |
-| `text` | `string \| (string \| object)[]` |  |
-| `align`? | `"left" \| "center" \| "right" \| "justify"` |  |
-| `change`? | `"insert" \| "delete"` | Tracked insertion or deletion of the whole block |
+| `text` | <code>{"string \x7c (string \x7c object)[]"}</code> |  |
+| `align`? | <code>{"\"left\" \x7c \"center\" \x7c \"right\" \x7c \"justify\""}</code> |  |
+| `change`? | <code>{"\"insert\" \x7c \"delete\""}</code> | Tracked insertion or deletion of the whole block |
 | `comment`? | `string` (max 40 chars) | Id of a comment in `comments` anchored to the whole block |
 | `bookmark`? | `string` (max 40 chars) | Bookmark name on the block |
 
@@ -297,17 +297,17 @@ Tracked formatting change: the formatting before it
 | Field | Type | Description |
 |---|---|---|
 | `kind` | `"list"` |  |
-| `style`? | `"bullet" \| "number" \| "clauses"` | "clauses" numbers 1, 1.1, 1.1.1 and continues through the document |
-| `items` | `(string \| (string \| object)[] \| object)[]` (at least 1, at most 200) |  |
+| `style`? | <code>{"\"bullet\" \x7c \"number\" \x7c \"clauses\""}</code> | "clauses" numbers 1, 1.1, 1.1.1 and continues through the document |
+| `items` | <code>{"(string \x7c (string \x7c object)[] \x7c object)[]"}</code> (at least 1, at most 200) |  |
 | `restart`? | `boolean` | Clauses only: start again at 1 |
 
 #### `blocks[].items[]`
 
 | Field | Type | Description |
 |---|---|---|
-| `text` | `string \| (string \| object)[]` |  |
+| `text` | <code>{"string \x7c (string \x7c object)[]"}</code> |  |
 | `level`? | `integer` (min 0, max 2) | 0 = top level, 1 = nested once, 2 = twice (clauses only) |
-| `change`? | `"insert" \| "delete"` |  |
+| `change`? | <code>{"\"insert\" \x7c \"delete\""}</code> |  |
 | `comment`? | `string` (max 40 chars) |  |
 
 #### `blocks[].items[].text[]`
@@ -342,12 +342,12 @@ Tracked formatting change: the formatting before it
 |---|---|---|
 | `kind` | `"table"` |  |
 | `columns` | `string[]` (at least 1, at most 12) | Header row |
-| `rows` | `((string \| number \| null)[])[]` (at least 1, at most 500) |  |
-| `align`? | `("left" \| "center" \| "right")[]` | Per-column alignment; numbers default right |
+| `rows` | <code>{"((string \x7c number \x7c null)[])[]"}</code> (at least 1, at most 500) |  |
+| `align`? | <code>{"(\"left\" \x7c \"center\" \x7c \"right\")[]"}</code> | Per-column alignment; numbers default right |
 | `caption`? | `string` (max 200 chars) | One short line under the table: source, assumption or how to read it |
-| `total`? | `boolean \| string` | Adds a totals row the compiler computes: figure columns summed, a placeholder column gets [[Total &lt;column&gt;]]. A string is the row label |
+| `total`? | <code>{"boolean \x7c string"}</code> | Adds a totals row the compiler computes: figure columns summed, a placeholder column gets [[Total &lt;column&gt;]]. A string is the row label |
 | `currency`? | `string` (max 8 chars) | Money columns: ISO code (EUR, USD) or symbol; number cells show it in the document language's format, e.g. 1.200 € |
-| `rowChanges`? | `("insert" \| "delete" \| null)[]` | Tracked insertion or deletion per body row, null for unchanged |
+| `rowChanges`? | <code>{"(\"insert\" \x7c \"delete\" \x7c null)[]"}</code> | Tracked insertion or deletion per body row, null for unchanged |
 
 #### `blocks[]` `kind: "pageBreak"`
 
@@ -361,7 +361,7 @@ Tracked formatting change: the formatting before it
 |---|---|---|
 | `kind` | `"toc"` |  |
 | `title`? | `string` (max 80 chars) | Heading above the table; default "Contents" in the document language |
-| `levels`? | `1 \| 2 \| 3` | Heading levels it lists |
+| `levels`? | <code>{"1 \x7c 2 \x7c 3"}</code> | Heading levels it lists |
 
 #### `blocks[]` `kind: "image"`
 
@@ -380,7 +380,7 @@ Tracked formatting change: the formatting before it
 | Field | Type | Description |
 |---|---|---|
 | `kind` | `"section"` |  |
-| `orientation`? | `"portrait" \| "landscape"` | Default: the orientation of the section before |
+| `orientation`? | <code>{"\"portrait\" \x7c \"landscape\""}</code> | Default: the orientation of the section before |
 | `header`? | `string` (max 200 chars) | Default: the header of the section before |
 | `footer`? | `string` (max 200 chars) | Default: the footer of the section before |
 | `firstPage`? | `object` | A different first page of the section (blank when the text is omitted) |
@@ -406,7 +406,7 @@ A different first page of the section (blank when the text is omitted)
 | Field | Type | Description |
 |---|---|---|
 | `term` | `string` (max 120 chars) |  |
-| `text` | `string \| (string \| object)[]` |  |
+| `text` | <code>{"string \x7c (string \x7c object)[]"}</code> |  |
 
 #### `blocks[].items[].text[]`
 

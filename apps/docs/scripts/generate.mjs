@@ -63,6 +63,19 @@ async function listTools() {
 // ---------------------------------------------------------------------------
 // 2. JSON Schema to MDX tables.
 
+/**
+ * A code span for an MDX table cell. GFM splits table cells on every pipe
+ * not escaped as \|, and a code span cannot hold a literal backslash
+ * followed by a pipe, so text with either character becomes an inline
+ * <code> element whose JS string spells both as escapes.
+ */
+function codeSpan(text) {
+  const value = String(text);
+  if (!/[|\\]/.test(value)) return "\x60" + value + "\x60";
+  const literal = JSON.stringify(value).replace(/\\\\/g, "\\x5c").replace(/\|/g, "\\x7c");
+  return "<code>{" + literal + "}</code>";
+}
+
 /** Escapes text for an MDX table cell; code spans keep their text. */
 function cell(text = "") {
   return String(text)
@@ -70,7 +83,7 @@ function cell(text = "") {
     .split(/(\x60[^\x60]*\x60)/)
     .map((part, i) =>
       i % 2 === 1
-        ? part.replace(/\|/g, "\\|")
+        ? codeSpan(part.slice(1, -1))
         : part.replace(/\\/g, "\\\\").replace(/[{}]/g, (c) => "\\" + c).replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\|/g, "\\|"),
     )
     .join("")
@@ -78,7 +91,7 @@ function cell(text = "") {
 }
 
 function code(text) {
-  return "\x60" + String(text).replace(/\|/g, "\\|") + "\x60";
+  return codeSpan(text);
 }
 
 class Schema {

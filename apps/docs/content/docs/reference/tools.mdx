@@ -80,11 +80,11 @@ The path of the saved `.docx`, a summary (pages, headings, tables), today's date
 |---|---|---|
 | `filename`? | `string` (max 120 chars) | File name without folders, e.g. 'Open invoices'. The .csv extension is added. |
 | `header`? | `string[]` (at most 500) | Column names, written as the first row exactly as given. When the person named the columns, copy their names character for character: same case (lower case stays lower case), accents, spelling and order |
-| `rows` | `((string \| number \| boolean \| null)[])[]` (at most 100,000) | Data rows; each row is a list of cells. A number loses trailing zeros (1200.50 becomes 1200.5): send an amount whose decimals must stay as a string, or set decimals |
-| `delimiter`? | `"," \| ";" \| "\t"` | Default ','. Use ';' when the reader's locale writes decimals with a comma |
+| `rows` | <code>{"((string \x7c number \x7c boolean \x7c null)[])[]"}</code> (at most 100,000) | Data rows; each row is a list of cells. A number loses trailing zeros (1200.50 becomes 1200.5): send an amount whose decimals must stay as a string, or set decimals |
+| `delimiter`? | <code>{"\",\" \x7c \";\" \x7c \"\x5ct\""}</code> | Default ','. Use ';' when the reader's locale writes decimals with a comma |
 | `bom`? | `boolean` | Start with a UTF-8 byte order mark so Excel reads accents correctly. Default: only when the text has non-ASCII characters |
 | `locale`? | `string` (min 2 chars, max 35 chars) | BCP 47 tag; when set, numbers use that locale's decimal separator |
-| `decimals`? | `"column" \| (integer \| null)[]` | Decimals of number cells: one count per column (null leaves a column as is), e.g. [null, 2] writes 1200.5 as 1200.50; or 'column' for each column's most decimals |
+| `decimals`? | <code>{"\"column\" \x7c (integer \x7c null)[]"}</code> | Decimals of number cells: one count per column (null leaves a column as is), e.g. [null, 2] writes 1200.5 as 1200.50; or 'column' for each column's most decimals |
 
 ### Result
 
@@ -113,7 +113,7 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | Field | Type | Description |
 |---|---|---|
 | `ops` | `object[]` (at least 1, at most 500) |  |
-| `recalc`? | `"auto" \| "never"` | auto: refresh formula results with LibreOffice when installed |
+| `recalc`? | <code>{"\"auto\" \x7c \"never\""}</code> | auto: refresh formula results with LibreOffice when installed |
 
 #### `plan.ops[]` `op: "set_cell"`
 
@@ -123,8 +123,8 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `sheet` | `string` (max 31 chars) |  |
 | `ref`? | `string` | A1 ref, e.g. B4 |
 | `column`? | `string` (max 255 chars) | Header text of the column, instead of ref |
-| `row`? | `string \| integer` | Row label text (or row number), with column |
-| `value`? | `string \| number \| boolean \| null` | Number, text, true/false, or null to clear. YYYY-MM-DD text becomes a date |
+| `row`? | <code>{"string \x7c integer"}</code> | Row label text (or row number), with column |
+| `value`? | <code>{"string \x7c number \x7c boolean \x7c null"}</code> | Number, text, true/false, or null to clear. YYYY-MM-DD text becomes a date |
 | `formula`? | `string` (max 8,192 chars) | Formula with or without =, English names, commas |
 | `style`? | `object` |  |
 
@@ -137,7 +137,7 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `numberFormat`? | `string` (max 255 chars) | Excel format code, e.g. #,##0.00, 0.0%, yyyy-mm-dd |
 | `color`? | `string` | Font colour RRGGBB |
 | `fill`? | `string` | Solid fill RRGGBB |
-| `align`? | `"left" \| "center" \| "right"` |  |
+| `align`? | <code>{"\"left\" \x7c \"center\" \x7c \"right\""}</code> |  |
 | `wrap`? | `boolean` |  |
 
 #### `plan.ops[]` `op: "insert_rows"`
@@ -146,10 +146,10 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 |---|---|---|
 | `op` | `"insert_rows"` |  |
 | `sheet` | `string` (max 31 chars) |  |
-| `before`? | `integer \| string` | Row number or row label the new rows go above |
-| `after`? | `integer \| string` | Row number or row label the new rows go below |
+| `before`? | <code>{"integer \x7c string"}</code> | Row number or row label the new rows go above |
+| `after`? | <code>{"integer \x7c string"}</code> | Row number or row label the new rows go below |
 | `count`? | `integer` (min 1, max 1,000) | Default: the number of rows in values, or 1 |
-| `values`? | `((string \| number \| boolean \| null \| object)[])[]` (at most 1,000) | Cells of each new row, from column A (or startColumn) |
+| `values`? | <code>{"((string \x7c number \x7c boolean \x7c null \x7c object)[])[]"}</code> (at most 1,000) | Cells of each new row, from column A (or startColumn) |
 | `startColumn`? | `string` |  |
 | `copyStyle`? | `boolean` | New rows take the formats and formulas of the row above |
 
@@ -159,7 +159,7 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 |---|---|---|
 | `op` | `"delete_rows"` |  |
 | `sheet` | `string` (max 31 chars) |  |
-| `row` | `integer \| string` | First row to delete: number or row label |
+| `row` | <code>{"integer \x7c string"}</code> | First row to delete: number or row label |
 | `count`? | `integer` (min 1, max 10,000) |  |
 
 #### `plan.ops[]` `op: "add_sheet"`
@@ -184,7 +184,7 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 |---|---|---|
 | `op` | `"update_chart"` |  |
 | `sheet` | `string` (max 31 chars) | Sheet that holds the chart |
-| `chart`? | `integer \| string` | 1-based chart on the sheet, or its title |
+| `chart`? | <code>{"integer \x7c string"}</code> | 1-based chart on the sheet, or its title |
 | `title`? | `string` (max 200 chars) | New chart title |
 | `categories`? | `string` (max 300 chars) | Category labels: an A1 range ("A4:A9", "Data!A4:A9") or a column header |
 | `series`? | `object[]` (at least 1, at most 20) | New series in order, replacing the chart's; series left over are removed. Colours and axes stay |
@@ -249,7 +249,7 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 |---|---|---|
 | `op` | `"insert_blocks"` |  |
 | `anchor`? | `object` | Default: the end of the document |
-| `position`? | `"before" \| "after" \| "section_end"` | section_end: after the last block of the anchor heading's section |
+| `position`? | <code>{"\"before\" \x7c \"after\" \x7c \"section_end\""}</code> | section_end: after the last block of the anchor heading's section |
 | `blocks` | `object[]` (at least 1, at most 200) | DocumentSpec blocks. See [Document spec](/docs/spec/document). |
 
 #### `plan.ops[].anchor`
@@ -293,7 +293,7 @@ Default: the end of the document
 |---|---|---|
 | `op` | `"replace_paragraph"` |  |
 | `anchor` | `object` |  |
-| `text` | `string \| (string \| object)[]` | New text; keeps the paragraph's style and its first run's formatting |
+| `text` | <code>{"string \x7c (string \x7c object)[]"}</code> | New text; keeps the paragraph's style and its first run's formatting |
 
 #### `plan.ops[].anchor`
 
@@ -365,7 +365,7 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `op` | `"replace_text"` |  |
 | `find` | `string` (max 2,000 chars) |  |
 | `replace` | `string` (max 4,000 chars) |  |
-| `slide`? | `integer \| string` | Default: every slide |
+| `slide`? | <code>{"integer \x7c string"}</code> | Default: every slide |
 | `matchCase`? | `boolean` |  |
 | `notes`? | `boolean` | Also replace in speaker notes |
 
@@ -374,15 +374,15 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | Field | Type | Description |
 |---|---|---|
 | `op` | `"set_text"` |  |
-| `slide` | `integer \| string` | 1-based slide number, or text of the slide title |
+| `slide` | <code>{"integer \x7c string"}</code> | 1-based slide number, or text of the slide title |
 | `shape` | `object` |  |
-| `text` | `string \| (string \| object)[]` | New text; an array gives one paragraph each |
+| `text` | <code>{"string \x7c (string \x7c object)[]"}</code> | New text; an array gives one paragraph each |
 
 #### `plan.ops[].shape`
 
 | Field | Type | Description |
 |---|---|---|
-| `placeholder`? | `"title" \| "subtitle" \| "body" \| "footer" \| "date" \| "slideNumber"` |  |
+| `placeholder`? | <code>{"\"title\" \x7c \"subtitle\" \x7c \"body\" \x7c \"footer\" \x7c \"date\" \x7c \"slideNumber\""}</code> |  |
 | `name`? | `string` (max 200 chars) | Shape name as the outline shows it |
 | `text`? | `string` (max 500 chars) | Text the shape contains |
 | `index`? | `integer` (min 1, max 9,007,199,254,740,991) | 1-based text shape number on the slide (body placeholders: 1 = first) |
@@ -408,14 +408,14 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | Field | Type | Description |
 |---|---|---|
 | `op` | `"delete_slide"` |  |
-| `slide` | `integer \| string` | 1-based slide number, or text of the slide title |
+| `slide` | <code>{"integer \x7c string"}</code> | 1-based slide number, or text of the slide title |
 
 #### `plan.ops[]` `op: "move_slide"`
 
 | Field | Type | Description |
 |---|---|---|
 | `op` | `"move_slide"` |  |
-| `slide` | `integer \| string` | 1-based slide number, or text of the slide title |
+| `slide` | <code>{"integer \x7c string"}</code> | 1-based slide number, or text of the slide title |
 | `to` | `integer` (min 1, max 9,007,199,254,740,991) |  |
 
 #### `plan.ops[]` `op: "update_chart"`
@@ -423,8 +423,8 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | Field | Type | Description |
 |---|---|---|
 | `op` | `"update_chart"` |  |
-| `slide` | `integer \| string` | 1-based slide number, or text of the slide title |
-| `chart`? | `integer \| string` | 1-based chart on the slide, or its title |
+| `slide` | <code>{"integer \x7c string"}</code> | 1-based slide number, or text of the slide title |
+| `chart`? | <code>{"integer \x7c string"}</code> | 1-based chart on the slide, or its title |
 | `categories` | `string[]` (at least 1, at most 24) |  |
 | `series` | `object[]` (at least 1, at most 6) |  |
 
@@ -433,8 +433,8 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | Field | Type | Description |
 |---|---|---|
 | `name` | `string` (max 60 chars) |  |
-| `values` | `(number \| null)[]` (at least 1, at most 24) |  |
-| `type`? | `"column" \| "line"` | Combo chart: this series as columns or a line |
+| `values` | <code>{"(number \x7c null)[]"}</code> (at least 1, at most 24) |  |
+| `type`? | <code>{"\"column\" \x7c \"line\""}</code> | Combo chart: this series as columns or a line |
 | `secondaryAxis`? | `boolean` | Plot on a second value axis on the right |
 
 ### Result
@@ -453,7 +453,7 @@ The edited `.pptx` and the list of changes. New slides use the deck's own layout
 |---|---|---|
 | `path`? | `string` (max 4,096 chars) | Path of the file; relative paths start at the server's working directory |
 | `base64`? | `string` | The file content as base64, when there is no path |
-| `kind`? | `"docx" \| "xlsx" \| "pptx" \| "csv"` | A hint; the file's bytes decide when they clearly say otherwise |
+| `kind`? | <code>{"\"docx\" \x7c \"xlsx\" \x7c \"pptx\" \x7c \"csv\""}</code> | A hint; the file's bytes decide when they clearly say otherwise |
 
 ### Result
 

@@ -522,11 +522,11 @@ Workbook font; default Calibri 11
 | `fontColor`? | `string` |  |
 | `fill`? | `string` |  |
 | `numFmt`? | `string` (max 255 chars) |  |
-| `align`? | `"left" \| "center" \| "right"` |  |
-| `valign`? | `"top" \| "middle" \| "bottom"` |  |
+| `align`? | <code>{"\"left\" \x7c \"center\" \x7c \"right\""}</code> |  |
+| `valign`? | <code>{"\"top\" \x7c \"middle\" \x7c \"bottom\""}</code> |  |
 | `wrap`? | `boolean` |  |
 | `indent`? | `integer` (min 0, max 10) |  |
-| `border`? | `"none" \| "thin" \| "medium" \| "bottom" \| "top" \| "topBottom" \| "doubleBottom"` |  |
+| `border`? | <code>{"\"none\" \x7c \"thin\" \x7c \"medium\" \x7c \"bottom\" \x7c \"top\" \x7c \"topBottom\" \x7c \"doubleBottom\""}</code> |  |
 | `id` | `string` (max 64 chars) |  |
 
 #### `names[]`
@@ -543,7 +543,7 @@ Workbook font; default Calibri 11
 |---|---|---|
 | `id`? | `string` (max 64 chars) |  |
 | `name` | `string` (max 31 chars) |  |
-| `title`? | `string \| false` | Title row written in A1 (the sheet moves down to make room). Default: the workbook title on the first sheet; false for none |
+| `title`? | <code>{"string \x7c false"}</code> | Title row written in A1 (the sheet moves down to make room). Default: the workbook title on the first sheet; false for none |
 | `tabColor`? | `string` |  |
 | `columns`? | `object[]` |  |
 | `freeze`? | `object` |  |
@@ -580,10 +580,10 @@ Workbook font; default Calibri 11
 | Field | Type | Description |
 |---|---|---|
 | `ref` | `string` | A1 cell reference on the same sheet, e.g. B3 |
-| `value`? | `string \| number \| boolean \| null` | Literal value. Numbers as numbers, never as formatted text. |
+| `value`? | <code>{"string \x7c number \x7c boolean \x7c null"}</code> | Literal value. Numbers as numbers, never as formatted text. |
 | `formula`? | `string` | Excel formula in English function names, with or without leading '='. Use for every derived number. |
-| `role`? | `"input" \| "calc" \| "link" \| "header" \| "label" \| "total" \| "note"` |  |
-| `style`? | `string \| object` | Named style id or inline style |
+| `role`? | <code>{"\"input\" \x7c \"calc\" \x7c \"link\" \x7c \"header\" \x7c \"label\" \x7c \"total\" \x7c \"note\""}</code> |  |
+| `style`? | <code>{"string \x7c object"}</code> | Named style id or inline style |
 | `note`? | `string` (max 2,000 chars) | Cell comment, e.g. the source of an assumption |
 | `placeholder`? | `boolean` | The value is a stand-in the brief did not give: shown marked for the user to replace. In text, [[Name]] marks one too. |
 
@@ -597,11 +597,11 @@ Workbook font; default Calibri 11
 | `fontColor`? | `string` |  |
 | `fill`? | `string` |  |
 | `numFmt`? | `string` (max 255 chars) |  |
-| `align`? | `"left" \| "center" \| "right"` |  |
-| `valign`? | `"top" \| "middle" \| "bottom"` |  |
+| `align`? | <code>{"\"left\" \x7c \"center\" \x7c \"right\""}</code> |  |
+| `valign`? | <code>{"\"top\" \x7c \"middle\" \x7c \"bottom\""}</code> |  |
 | `wrap`? | `boolean` |  |
 | `indent`? | `integer` (min 0, max 10) |  |
-| `border`? | `"none" \| "thin" \| "medium" \| "bottom" \| "top" \| "topBottom" \| "doubleBottom"` |  |
+| `border`? | <code>{"\"none\" \x7c \"thin\" \x7c \"medium\" \x7c \"bottom\" \x7c \"top\" \x7c \"topBottom\" \x7c \"doubleBottom\""}</code> |  |
 
 #### `sheets[].tables[]`
 
@@ -611,7 +611,7 @@ Workbook font; default Calibri 11
 | `name`? | `string` (max 255 chars) |  |
 | `at` | `string` | Top-left cell of the header row |
 | `columns` | `object[]` (at least 1, at most 100) |  |
-| `rows` | `((string \| number \| boolean \| null \| object)[])[]` (at most 1,000,000) | Data rows; [] when rowsFrom names a CSV file |
+| `rows` | <code>{"((string \x7c number \x7c boolean \x7c null \x7c object)[])[]"}</code> (at most 1,000,000) | Data rows; [] when rowsFrom names a CSV file |
 | `rowsFrom`? | `string` (max 1,024 chars) | A CSV file the caller loads into rows (its header row is skipped), for large data; the engine never reads files |
 | `banded`? | `boolean` |  |
 | `totalsRow`? | `boolean` |  |
@@ -622,9 +622,9 @@ Workbook font; default Calibri 11
 |---|---|---|
 | `header` | `string` (max 255 chars) |  |
 | `numFmt`? | `string` (max 255 chars) |  |
-| `role`? | `"input" \| "calc" \| "link" \| "header" \| "label" \| "total" \| "note"` |  |
+| `role`? | <code>{"\"input\" \x7c \"calc\" \x7c \"link\" \x7c \"header\" \x7c \"label\" \x7c \"total\" \x7c \"note\""}</code> |  |
 | `width`? | `number` (min 1, max 255) |  |
-| `total`? | `"sum" \| "average" \| "count" \| "min" \| "max" \| "none"` |  |
+| `total`? | <code>{"\"sum\" \x7c \"average\" \x7c \"count\" \x7c \"min\" \x7c \"max\" \x7c \"none\""}</code> |  |
 
 #### `sheets[].conditionalFormats[]`
 
@@ -639,9 +639,9 @@ Workbook font; default Calibri 11
 | Field | Type | Description |
 |---|---|---|
 | `type` | `"cellIs"` |  |
-| `operator` | `"gt" \| "gte" \| "lt" \| "lte" \| "eq" \| "neq" \| "between"` |  |
-| `value` | `number \| string` |  |
-| `value2`? | `number \| string` |  |
+| `operator` | <code>{"\"gt\" \x7c \"gte\" \x7c \"lt\" \x7c \"lte\" \x7c \"eq\" \x7c \"neq\" \x7c \"between\""}</code> |  |
+| `value` | <code>{"number \x7c string"}</code> |  |
+| `value2`? | <code>{"number \x7c string"}</code> |  |
 
 #### `sheets[].conditionalFormats[].rule` `variant 2`
 
@@ -671,7 +671,7 @@ Workbook font; default Calibri 11
 | Field | Type | Description |
 |---|---|---|
 | `type` | `"iconSet"` |  |
-| `icons`? | `"3arrows" \| "3trafficLights" \| "3symbols" \| "3flags" \| "4arrows" \| "4rating" \| "5arrows" \| "5rating"` |  |
+| `icons`? | <code>{"\"3arrows\" \x7c \"3trafficLights\" \x7c \"3symbols\" \x7c \"3flags\" \x7c \"4arrows\" \x7c \"4rating\" \x7c \"5arrows\" \x7c \"5rating\""}</code> |  |
 | `reverse`? | `boolean` |  |
 | `showValue`? | `boolean` | Default true; false shows the icon only |
 
@@ -679,7 +679,7 @@ Workbook font; default Calibri 11
 
 | Field | Type | Description |
 |---|---|---|
-| `type` | `"top" \| "bottom"` |  |
+| `type` | <code>{"\"top\" \x7c \"bottom\""}</code> |  |
 | `rank` | `integer` (min 1, max 1,000) |  |
 | `percent`? | `boolean` | rank is a percentage of the cells |
 
@@ -717,7 +717,7 @@ Workbook font; default Calibri 11
 | Field | Type | Description |
 |---|---|---|
 | `range` | `string` | A1 range on the same sheet, e.g. B2:B13 |
-| `type` | `"list" \| "whole" \| "decimal" \| "date" \| "textLength"` |  |
+| `type` | <code>{"\"list\" \x7c \"whole\" \x7c \"decimal\" \x7c \"date\" \x7c \"textLength\""}</code> |  |
 | `values`? | `string[]` (at most 255) | Allowed values for type=list |
 | `source`? | `string` (min 2 chars) | Range or defined name holding the allowed values for type=list |
 | `min`? | `number` |  |
@@ -726,15 +726,15 @@ Workbook font; default Calibri 11
 | `prompt`? | `string` (max 255 chars) | Input message shown when the cell is selected |
 | `errorTitle`? | `string` (max 32 chars) |  |
 | `error`? | `string` (max 255 chars) |  |
-| `errorStyle`? | `"stop" \| "warning" \| "information"` | Default stop: a wrong value is refused |
+| `errorStyle`? | <code>{"\"stop\" \x7c \"warning\" \x7c \"information\""}</code> | Default stop: a wrong value is refused |
 
 #### `sheets[].charts[]`
 
 | Field | Type | Description |
 |---|---|---|
 | `id`? | `string` (max 64 chars) |  |
-| `type` | `"column" \| "bar" \| "line" \| "area" \| "pie" \| "doughnut" \| "scatter" \| "waterfall"` | waterfall: one series of changes, drawn as stacked columns (Excel's own waterfall type is not written) |
-| `stacked`? | `boolean \| "percent"` | true stacks; "percent" stacks to 100% |
+| `type` | <code>{"\"column\" \x7c \"bar\" \x7c \"line\" \x7c \"area\" \x7c \"pie\" \x7c \"doughnut\" \x7c \"scatter\" \x7c \"waterfall\""}</code> | waterfall: one series of changes, drawn as stacked columns (Excel's own waterfall type is not written) |
+| `stacked`? | <code>{"boolean \x7c \"percent\""}</code> | true stacks; "percent" stacks to 100% |
 | `title`? | `string` (max 255 chars) |  |
 | `anchor` | `string` | Top-left cell the chart is placed at |
 | `widthCols`? | `integer` (min 2, max 40) |  |
@@ -745,7 +745,7 @@ Workbook font; default Calibri 11
 | `y2Axis`? | `object` | The secondary value axis |
 | `totalLast`? | `boolean` | waterfall: the last point is a total bar, not a change |
 | `xAxis`? | `object` |  |
-| `legend`? | `"bottom" \| "right" \| "top" \| "none"` |  |
+| `legend`? | <code>{"\"bottom\" \x7c \"right\" \x7c \"top\" \x7c \"none\""}</code> |  |
 | `showValues`? | `boolean` | A value label on every point. Default: on for column, bar and line charts with at most 8 points |
 
 #### `sheets[].charts[].series[]`
@@ -755,7 +755,7 @@ Workbook font; default Calibri 11
 | `name`? | `string` (max 255 chars) |  |
 | `values` | `string` (min 2 chars) | Range, optionally sheet-qualified: 'Sheet name'!A2:A13 |
 | `color`? | `string` |  |
-| `type`? | `"column" \| "line" \| "area"` | Combo chart: this series as columns, a line or an area |
+| `type`? | <code>{"\"column\" \x7c \"line\" \x7c \"area\""}</code> | Combo chart: this series as columns, a line or an area |
 | `secondaryAxis`? | `boolean` | Plot on a second value axis on the right (combo charts) |
 
 #### `sheets[].charts[].yAxis`
@@ -786,7 +786,7 @@ The secondary value axis
 |---|---|---|
 | `at` | `string` | Cell the sparkline is drawn in |
 | `range` | `string` (min 2 chars) | One row or column of values, e.g. B2:M2 |
-| `type`? | `"line" \| "column" \| "winLoss"` |  |
+| `type`? | <code>{"\"line\" \x7c \"column\" \x7c \"winLoss\""}</code> |  |
 | `color`? | `string` |  |
 | `markers`? | `boolean` | Line: a marker on every point |
 | `highLow`? | `boolean` | Mark the highest and lowest point |
@@ -799,7 +799,7 @@ The secondary value axis
 | `repeatCols`? | `integer` (min 1, max 20) | Left columns repeated on every printed page |
 | `fitWidth`? | `boolean` | Fit all columns on one page width. Default: when they nearly fit |
 | `landscape`? | `boolean` |  |
-| `paper`? | `"A4" \| "letter"` | Default from the locale |
+| `paper`? | <code>{"\"A4\" \x7c \"letter\""}</code> | Default from the locale |
 | `gridlines`? | `boolean` | Print the gridlines |
 | `centre`? | `boolean` | Centre the sheet horizontally on the page. Default true |
 
