@@ -39,17 +39,19 @@ For another domain, change `siteUrl` first.
 Settings, Git, Ignored Build Step, with this command:
 
 ```bash
-git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- ':/apps/docs' ':/docs' ':/examples/files' ':/registry' ':/scripts/registry-build.mjs' ':/packages/*/CHANGELOG.md' ':/pnpm-lock.yaml'
+[ -n "$VERCEL_GIT_PREVIOUS_SHA" ] && git diff --quiet "$VERCEL_GIT_PREVIOUS_SHA" HEAD -- ':/apps/docs' ':/docs' ':/examples/files' ':/registry' ':/scripts/registry-build.mjs' ':/packages/*/CHANGELOG.md' ':/pnpm-lock.yaml' || exit 1
 ```
 
-Vercel limits this field to 256 characters, so the command has no guards of
-its own. Vercel skips the build only when the command exits 0 (nothing in
-those paths changed) and builds on any other exit code.
+Vercel skips the build when the command exits 0 (nothing in those paths
+changed) and builds when it exits 1. Any other exit code fails the
+deployment, so every other outcome is turned into `exit 1`. The field is
+limited to 256 characters; this command is 231.
 
 It compares with the last successful deployment (`VERCEL_GIT_PREVIOUS_SHA`), not
 the previous commit, so a change whose build failed is still built by the next
-push. When that variable is empty (the first deployment of a branch) or names
-a commit that is not in the clone, `git diff` exits 128, and Vercel builds.
+push. When that variable is empty (the first deployment of a branch) the guard
+exits 1, and when it names a commit that is not in the clone `git diff`
+exits 128 and `|| exit 1` turns that into a build.
 
 The command runs in the project's Root Directory (`apps/docs`), so every path
 starts with `:/` (relative to the top of the repository). Without it the

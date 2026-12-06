@@ -99,8 +99,8 @@ CI runs all of these. Run them before you open a pull request.
 
 | Check | What | Where it runs |
 |---|---|---|
-| `ci-ok` (`ci.yml`) | passes when every job below passed; the one check branch protection requires | every push to main and every pull request |
-| `check (22)`, `check (24)` (`ci.yml`) | the repository checks above, `check:code`, build, typecheck, lint, tests and `pack:check` on Node 22 and 24 | every push to main and every pull request |
+| `ci-ok` (`ci.yml`) | passes when `check`, `render`, `scorecard` and `docs` passed; the one check branch protection requires. The rows after `docs` are separate checks it does not wait for | every push to main and every pull request |
+| `check (22)`, `check (24)` (`ci.yml`) | the repository checks above and `check:code`; on Node 24 build, typecheck, lint, tests and `pack:check` for every package and the example agents; on Node 22 the same for the engine packages (`packages/office-*`) only | every push to main and every pull request |
 | `render` (`ci.yml`) | the tests with LibreOffice and Poppler, OOXML schema checks, fuzzing and perf budgets | every push to main and every pull request |
 | `scorecard` (`ci.yml`) | the office file scorecard: passes on the briefs, fails on seeded defects | every push to main and every pull request |
 | `docs` (`ci.yml`) | the docs site: generated pages up to date, typecheck, `next build` | every push to main and every pull request |
