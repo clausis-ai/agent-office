@@ -27,7 +27,7 @@ In `claude_desktop_config.json` (Settings, Developer, Edit Config):
   "mcpServers": {
     "office": {
       "command": "npx",
-      "args": ["-y", "@vatsonai/office-mcp", "--out", "/Users/you/Documents/office-output", "--allow-dir", "/Users/you/Documents"]
+      "args": ["-y", "@vatsonai/office-mcp", "--out", "/home/you/Documents/office-output", "--allow-dir", "/home/you/Documents"]
     }
   }
 }
@@ -52,7 +52,7 @@ for Claude Desktop:
   "mcpServers": {
     "office": {
       "command": "npx",
-      "args": ["-y", "@vatsonai/office-mcp", "--out", "/Users/you/Documents/office-output"]
+      "args": ["-y", "@vatsonai/office-mcp", "--out", "/home/you/Documents/office-output"]
     }
   }
 }
@@ -93,7 +93,7 @@ The server writes each file to the out folder (`--out`, default
 `./office-output` from the working directory) and the tool result says where:
 
 ```text
-Created Office-budget-2027.xlsx (8.7 KB) at /Users/you/Documents/office-output/Office-budget-2027.xlsx.
+Created Office-budget-2027.xlsx (8.7 KB) at /home/you/Documents/office-output/Office-budget-2027.xlsx.
 2 sheets (Inputs, Plan), 1 chart. 5 formulas, recalculated with LibreOffice; no formula errors.
 Findings (fix and call again if they matter):
 - WARN [W8] sheets[1].charts[0].yAxis: Chart value axis has no numFmt; set the format of the charted figures
