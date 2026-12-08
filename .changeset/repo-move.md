@@ -11,4 +11,4 @@
 "@vatsonai/eve-office": patch
 ---
 
-The repository moved to github.com/vatson-ai/agent-office. The `repository`, `homepage` and `bugs` fields point there, and the MCP Registry name of the server is `io.github.vatson-ai/office`.
+The repository moved to https://github.com/vatson-ai/agent-office. The `repository`, `homepage` and `bugs` fields point there, and the MCP Registry name of the server (`mcpName` in the MCP package) moved with it.

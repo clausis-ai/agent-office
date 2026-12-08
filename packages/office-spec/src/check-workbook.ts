@@ -124,7 +124,7 @@ export function checkWorkbookSpec(spec: WorkbookSpec): SpecIssue[] {
     if (!code.trim()) err(path, "The formula is empty");
     else if (/[-+*/^&=<>,(]\s*$/.test(code)) err(path, "The formula is incomplete: it ends with an operator");
     else if (/^\s*[*/^&=<>,)%]/.test(code)) err(path, "The formula is incomplete: it starts with an operator (write =1, not ==1)");
-    if (code.includes("|")) err(path, 'The formula links to another program (a "|" outside quotes); Excel would ask to start it. Write the value instead');
+    if (code.replace(/'(?:[^']|'')*'/g, "''").includes("|")) err(path, 'The formula links to another program (a "|" outside quotes); Excel would ask to start it. Write the value instead');
     if (code.includes(";")) {
       err(path, "Use ',' between function arguments (file formulas are always en-US), not ';'");
     }

@@ -52,6 +52,7 @@ describe("editWorkbook on a hand-written workbook", () => {
     const dde = await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Summary", ref: "A6", formula: "=cmd|' /C calc'!A0" }], recalc: "never" }, { tools: null });
     expect(dde).toMatchObject({ ok: false, error: expect.stringContaining("another program") });
     expect(ok(await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Summary", ref: "A6", formula: '="a|b"' }], recalc: "never" }, { tools: null })).bytes.length).toBeGreaterThan(0);
+    expect(ok(await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Summary", ref: "A7", formula: "='Q1|Q2'!A1" }], recalc: "never" }, { tools: null })).bytes.length).toBeGreaterThan(0);
   });
 
   it("writes formulas, text, dates and styles", async () => {
