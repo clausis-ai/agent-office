@@ -6,12 +6,12 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/clausis-ai/agent-office.git",
+    "url": "git+https://github.com/vatson-ai/agent-office.git",
     "directory": "packages/office-tools"
   },
-  "homepage": "https://github.com/clausis-ai/agent-office/tree/main/packages/office-tools#readme",
+  "homepage": "https://github.com/vatson-ai/agent-office/tree/main/packages/office-tools#readme",
   "bugs": {
-    "url": "https://github.com/clausis-ai/agent-office/issues"
+    "url": "https://github.com/vatson-ai/agent-office/issues"
   },
   "engines": {
     "node": ">=22"

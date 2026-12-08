@@ -7,7 +7,7 @@ style of an example file, **export** to PDF and **edit** an existing file.
 stdio and Streamable HTTP. MCP protocol 2026-07-28 and the 2025-era versions.
 Node 22 or newer.
 
-Part of [Vatson Office](https://github.com/clausis-ai/agent-office#readme).
+Part of [Vatson Office](https://github.com/vatson-ai/agent-office#readme).
 
 ## Run
 
@@ -74,7 +74,7 @@ for Claude Desktop:
 
 Tool names have no prefix; MCP clients add their own (Claude Code shows
 `mcp__office__create_workbook`). The tools are the ones of
-[`@vatsonai/eve-office`](https://github.com/clausis-ai/agent-office/tree/main/packages/eve-office#readme),
+[`@vatsonai/eve-office`](https://github.com/vatson-ai/agent-office/tree/main/packages/eve-office#readme),
 run by the same code (`@vatsonai/office-tools`), with the same schemas,
 summaries and findings. A spec that fails its checks makes no file; the
 result is an error that lists what to fix.

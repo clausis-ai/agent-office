@@ -12,7 +12,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-blue.svg" alt="Licence: Apache-2.0"></a>
   <a href="https://www.npmjs.com/package/@vatsonai/office-mcp"><img src="https://img.shields.io/npm/v/@vatsonai/office-mcp?label=npm" alt="npm: @vatsonai/office-mcp"></a>
-  <a href="https://github.com/clausis-ai/agent-office/actions/workflows/ci.yml"><img src="https://github.com/clausis-ai/agent-office/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/vatson-ai/agent-office/actions/workflows/ci.yml"><img src="https://github.com/vatson-ai/agent-office/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://office.vatson.ai"><img src="https://img.shields.io/badge/docs-office.vatson.ai-1f6bff" alt="Docs: office.vatson.ai"></a>
 </p>
 
