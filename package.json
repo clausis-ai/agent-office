@@ -30,7 +30,8 @@
     "examples": "node scripts/examples.mjs",
     "repo:check": "node scripts/repo-url.mjs",
     "workflow:check": "node scripts/workflow-check.mjs",
-    "repo:set": "node scripts/repo-url.mjs --write"
+    "repo:set": "node scripts/repo-url.mjs --write",
+    "skills:write": "pnpm --filter @vatsonai/office-tools build && node scripts/skills-write.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

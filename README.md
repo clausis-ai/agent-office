@@ -51,6 +51,13 @@ No API key, no account. The server runs on your machine and saves files to
 Then ask for a file: *"Make me a 12-month cash-flow plan as an Excel workbook
 with a chart."*
 
+**Skills.** [`skills/`](skills) has Agent Skills (a folder with a `SKILL.md`)
+that teach an agent to use the tools well: `office-files` for every format,
+and `office-excel`, `office-word`, `office-powerpoint`, `office-csv` and
+`office-pdf` for one format each. Copy a folder into your agent's skills
+folder, for example `cp -r skills/office-excel ~/.claude/skills/`. Each skill
+says how to add the MCP server when the tools are missing.
+
 ![How it works: the model writes a spec, office-spec checks it, office-compile builds the file and sends findings back; office-read turns attachments into text](docs/diagrams/01-how-it-works.svg)
 
 ## 30-second example
