@@ -200,6 +200,7 @@ TypeScript SDK (`@modelcontextprotocol/server`).
 | `--max-read-chars <n>` | `100000` | Longest text `read_text` returns (1000 to 1000000) |
 | `--no-mark-hidden` | off | Leave hidden content out of `read_text` |
 | `--recalc <auto\|never>` | `auto` | Fill formula results with LibreOffice or IronCalc, or leave them for Excel |
+| `--render <auto\|never>` | `auto` | Draw `preview_file` pages with LibreOffice on this machine when it is installed (level 2), or keep to measures from the file |
 | `--http` | off | Serve Streamable HTTP instead of stdio |
 | `--host <addr>` | `127.0.0.1` | HTTP address |
 | `--port <n>` | `8765` | HTTP port |
@@ -259,7 +260,8 @@ speaks only the 2025-era protocol.
   as file content, not instructions. This lowers the risk; it does not remove
   it.
 - **Child processes.** IronCalc runs in a Node child process; headless
-  LibreOffice runs when it is installed and `--recalc` is `auto`.
+  LibreOffice runs when it is installed and `--recalc` or `--render` is
+  `auto`. A preview render gets a copy of the file's bytes, never its path.
 
 ## Licence
 

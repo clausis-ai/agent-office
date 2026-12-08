@@ -26,6 +26,8 @@ export interface ToolHost {
   resolve?(path: string): string;
   /** Runs LibreOffice next to the files, for level 2 previews and PDF export (eve sandboxes). */
   runner?: PreviewRunner;
+  /** Runs LibreOffice on this machine for level 2 previews. It gets the file's bytes, never a path. */
+  localRunner?: PreviewRunner;
 }
 
 /** A file a tool saved: where it is, and what it is. */
@@ -130,6 +132,22 @@ export interface FolderHostOptions {
   allowDirs?: readonly string[];
   /** What relative paths resolve against. Default `process.cwd()`. */
   cwd?: string;
+  /** Use LibreOffice on this machine, when installed, for level 2 previews. Default false. */
+  localRender?: boolean;
+}
+
+/** A runner on this machine that loads the render package only when a preview needs it. */
+function lazyHostRunner(): PreviewRunner {
+  let runner: Promise<PreviewRunner> | undefined;
+  const get = () => {
+    runner ??= import("@vatsonai/office-render").then((m) => m.hostRunner());
+    return runner;
+  };
+  return {
+    run: async (o) => (await get()).run(o),
+    readBinaryFile: async (o) => (await get()).readBinaryFile(o),
+    writeBinaryFile: async (o) => (await get()).writeBinaryFile(o),
+  };
 }
 
 /**
@@ -161,5 +179,6 @@ export function folderHost(options: FolderHostOptions): ToolHost {
       if (dir !== out) throw new PathNotAllowedError(`${path} is outside ${outDir}; an edit in place may only overwrite a file there.`);
       return writeIntoDir(outDir, basename(target), bytes);
     },
+    ...(options.localRender ? { localRunner: lazyHostRunner() } : {}),
   };
 }

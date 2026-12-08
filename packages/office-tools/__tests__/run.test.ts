@@ -124,6 +124,31 @@ describe("core tools", () => {
     expect(await runReadFile({ path: join(root, "secret.csv") }, host)).toMatchObject({ ok: false, error: expect.stringContaining("outside") });
   });
 
+  it("a folder host gives a local runner only on request, and the preview hands it bytes, not the path", async () => {
+    const root = mkdtempSync(join(tmpdir(), "office-tools-"));
+    expect(folderHost({ outDir: join(root, "a") }).localRunner).toBeUndefined();
+    const commands: string[] = [];
+    const base = folderHost({ outDir: join(root, "out"), localRender: true });
+    expect(base.localRunner).toBeDefined();
+    const host: ToolHost = {
+      ...base,
+      localRunner: {
+        run: async ({ command }) => {
+          commands.push(command);
+          return { exitCode: 1, stdout: "", stderr: "no soffice" };
+        },
+        readBinaryFile: async () => null,
+        writeBinaryFile: async () => undefined,
+      },
+    };
+    const made = await runCreateDocument({ filename: "memo", spec: EXAMPLE_DOCUMENT_SPEC as never }, host);
+    expect(made.ok).toBe(true);
+    const preview = await runPreviewFile({ path: join(root, "out", "memo.docx") }, host);
+    expect(preview).toMatchObject({ ok: true, level: 1 });
+    expect(commands.length).toBeGreaterThan(0);
+    expect(commands.join("\n")).not.toContain("memo.docx");
+  });
+
   it("has a description for each of the eleven tools, with no sandbox words for a local host", () => {
     expect(TOOL_NAMES).toHaveLength(11);
     for (const name of TOOL_NAMES) expect(toolDescription(name)).not.toMatch(/sandbox|office\//i);

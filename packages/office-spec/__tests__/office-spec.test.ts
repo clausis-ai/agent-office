@@ -109,6 +109,15 @@ describe("WorkbookSpec", () => {
     expect(at("G14")).toEqual([]);
   });
 
+  it("refuses a formula that links to another program, but not a | inside a string", () => {
+    const spec = clone(EXAMPLE_WORKBOOK_SPEC);
+    const at = spec.sheets[1].cells?.length ?? 0;
+    spec.sheets[1].cells?.push({ ref: "G20", formula: "cmd|' /C calc'!A0" }, { ref: "G21", formula: 'CONCAT("a|b","c")' });
+    const errs = errors(issuesOf(parseWorkbookSpec(spec)));
+    expect(errs.filter((e) => e.path === `sheets[1].cells[${at}].formula`)[0].message).toContain("another program");
+    expect(errs.filter((e) => e.path === `sheets[1].cells[${at + 1}].formula`)).toEqual([]);
+  });
+
   it("catches cross-reference and layout errors", () => {
     const spec = clone(EXAMPLE_WORKBOOK_SPEC);
     spec.names?.push({ name: "AB12", ref: "'Nincs ilyen'!$A$1" });

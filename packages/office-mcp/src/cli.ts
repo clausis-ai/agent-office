@@ -29,6 +29,8 @@ Behaviour
   --no-mark-hidden        leave hidden sheets, rows, slides and comments out of
                           read_text (default: include them, marked)
   --recalc <auto|never>   fill formula results (default auto)
+  --render <auto|never>   draw preview_file pages with LibreOffice on this
+                          machine when it is installed (default auto)
 
 Transport
   --http                  serve Streamable HTTP instead of stdio
@@ -64,6 +66,7 @@ function parseCli() {
       "max-read-chars": { type: "string" },
       "no-mark-hidden": { type: "boolean" },
       recalc: { type: "string" },
+      render: { type: "string" },
       http: { type: "boolean" },
       host: { type: "string" },
       port: { type: "string" },
@@ -87,6 +90,8 @@ async function main(): Promise<void> {
 
   const recalc = values.recalc;
   if (recalc !== undefined && recalc !== "auto" && recalc !== "never") fail("--recalc must be auto or never");
+  const render = values.render;
+  if (render !== undefined && render !== "auto" && render !== "never") fail("--render must be auto or never");
   const options: OfficeMcpOptions = {
     outDir: values.out,
     allowDirs: values["allow-dir"],
@@ -95,6 +100,7 @@ async function main(): Promise<void> {
     maxReadChars: int(values["max-read-chars"], "--max-read-chars"),
     markHidden: !values["no-mark-hidden"],
     recalc,
+    render,
   };
 
   let token: string | undefined;

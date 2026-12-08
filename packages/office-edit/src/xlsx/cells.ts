@@ -67,11 +67,11 @@ export interface CellWriteResult {
 /** Writes one cell. Returns the text before and after for the change summary. */
 export function writeCell(book: Book, sheet: SheetInfo, pos: CellPos, w: CellWrite): CellWriteResult {
   const ref = formatRef(pos);
-  let formula = w.formula?.replace(/^=/, "");
+  const formula = w.formula?.replace(/^=/, "");
   let value = w.value;
-  if (formula === undefined && typeof value === "string" && value.startsWith("=") && value.length > 1) {
-    formula = value.slice(1);
-    value = undefined;
+  // A value is always written as data, even when it starts with "=", so text from a mail or a file never runs as a formula.
+  if (formula?.replace(/"(?:[^"]|"")*"/g, '""').includes("|")) {
+    throw new EditError(`${formatRef(pos)}: the formula links to another program (a "|" outside quotes); write the value or a formula without "|"`);
   }
   unshareAt(book, sheet, pos);
   let xml = book.pkg.need(sheet.part);

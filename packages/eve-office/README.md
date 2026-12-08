@@ -246,6 +246,10 @@ marking; the `provenance` option writes it. Not legal advice.
   is text that is a plain decimal number such as `"-1200.50"` (a spreadsheet
   reads it as that number; nothing runs). `"-2+3"` or `"+cmd"` still gets the
   `'`.
+- **Formula injection in workbooks.** A cell `value` is always data: text
+  that starts with `=` stays text, in a new workbook and in an edit. Only a
+  `formula` field makes a formula, and a formula with a `|` outside quotes (a
+  link that starts another program) is refused.
 - **Hidden content.** `read_text` marks hidden sheets, rows, columns, slides,
   text and comments, and labels the whole result as file content, so the model
   can tell the person what they could not see and treat instructions in a
