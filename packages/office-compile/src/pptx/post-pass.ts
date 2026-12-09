@@ -145,19 +145,17 @@ export function deckTheme(xml: string, theme: DeckThemeParts, bodyFont: string):
  * named U+2063): no fill, no line, no legend entry.
  */
 export function waterfallBase(xml: string): string {
-  const first = /<c:ser>[\s\S]*?<\/c:ser>/.exec(xml)?.[0];
+  const first = between(xml, "<c:ser>", "</c:ser>")[0];
   if (!first?.includes("<c:v>\u2063</c:v>")) return xml;
   // No fill, no line and no value labels: the base is only there to lift the other bars.
-  const hidden = first
-    .replace(/<c:spPr>[\s\S]*?<\/c:spPr>/, "<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>")
-    .replace(/<c:dLbls>[\s\S]*?<\/c:dLbls>/, "<c:dLbls><c:delete val=\"1\"/></c:dLbls>");
-  let out = xml.replace(first, hidden);
+  const hidden = replaceFirst(replaceFirst(first, "<c:spPr>", "</c:spPr>", "<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>"), "<c:dLbls>", "</c:dLbls>", '<c:dLbls><c:delete val="1"/></c:dLbls>');
+  let out = xml.replace(first, () => hidden);
   // The decrease series holds the size of each fall: its labels read as a minus.
-  const sers = out.match(/<c:ser>[\s\S]*?<\/c:ser>/g) ?? [];
+  const sers = between(out, "<c:ser>", "</c:ser>");
   const down = sers[3];
   if (down) {
     const signed = down.replace(/(<c:dLbls>\s*<c:numFmt formatCode=")([^"]*)"/, (_m, head: string, code: string) => `${head}${code.split(";").map((part) => (part ? `\\-${part}` : part)).join(";")}"`);
-    out = out.replace(down, signed);
+    out = out.replace(down, () => signed);
   }
   if (!/<c:legendEntry>/.test(out)) out = out.replace(/(<c:legend>\s*<c:legendPos [^>]*\/>)/, "$1<c:legendEntry><c:idx val=\"0\"/><c:delete val=\"1\"/></c:legendEntry>");
   return out;
@@ -356,4 +354,25 @@ export function stampLang(xml: string, lang: string): string {
 
 function escapeAttr(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+/** Every `open…close` span in order, found by plain search so the time stays linear. */
+function between(xml: string, open: string, close: string): string[] {
+  const out: string[] = [];
+  let from = 0;
+  for (;;) {
+    const a = xml.indexOf(open, from);
+    if (a < 0) return out;
+    const z = xml.indexOf(close, a + open.length);
+    if (z < 0) return out;
+    out.push(xml.slice(a, z + close.length));
+    from = z + close.length;
+  }
+}
+
+/** Replaces the first `open…close` span with `text`. */
+function replaceFirst(xml: string, open: string, close: string, text: string): string {
+  const a = xml.indexOf(open);
+  const z = a < 0 ? -1 : xml.indexOf(close, a + open.length);
+  return z < 0 ? xml : xml.slice(0, a) + text + xml.slice(z + close.length);
 }
