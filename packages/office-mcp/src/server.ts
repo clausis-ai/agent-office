@@ -71,6 +71,8 @@ export interface OfficeMcpOptions {
   markHidden?: boolean;
   /** "auto" fills formula results (LibreOffice, else IronCalc); "never" leaves them for Excel. Default "auto". */
   recalc?: "auto" | "never";
+  /** "auto" renders `preview_file` pages with LibreOffice on this machine when it is installed (level 2); "never" keeps previews to the file's own measures. Default "auto". */
+  render?: "auto" | "never";
   /**
    * Also embed a made file in the tool result (an MCP embedded resource, base64)
    * when it is at most this many bytes. Default 0: never. At most 5 MiB.
@@ -136,6 +138,7 @@ export interface ResolvedOptions {
   maxReadChars: number;
   markHidden: boolean;
   recalc: "auto" | "never";
+  render: "auto" | "never";
   embedMaxBytes: number;
 }
 
@@ -149,7 +152,9 @@ export function resolveOptions(options: OfficeMcpOptions = {}): ResolvedOptions 
   if (!Number.isInteger(embedMaxBytes) || embedMaxBytes < 0 || embedMaxBytes > EMBED_LIMIT_BYTES) throw new Error(`embedMaxBytes must be a whole number from 0 to ${EMBED_LIMIT_BYTES}.`);
   const recalc = options.recalc ?? "auto";
   if (recalc !== "auto" && recalc !== "never") throw new Error('recalc must be "auto" or "never".');
-  return { outDir, allowDirs, locale: options.locale ?? "en-US", maxReadChars, markHidden: options.markHidden ?? true, recalc, embedMaxBytes };
+  const render = options.render ?? "auto";
+  if (render !== "auto" && render !== "never") throw new Error('render must be "auto" or "never".');
+  return { outDir, allowDirs, locale: options.locale ?? "en-US", maxReadChars, markHidden: options.markHidden ?? true, recalc, render, embedMaxBytes };
 }
 
 /**
@@ -165,7 +170,7 @@ export function createOfficeServer(options: OfficeMcpOptions = {}): McpServer {
   /** A folder host per call that remembers what it saved, for the resource link and the embedded copy. */
   const callHost = () => {
     const saved: { filename: string; kind: OutputKind; bytes: Uint8Array }[] = [];
-    const base = folderHost({ outDir: o.outDir, allowDirs: o.allowDirs, cwd: options.cwd });
+    const base = folderHost({ outDir: o.outDir, allowDirs: o.allowDirs, cwd: options.cwd, localRender: o.render === "auto" });
     const host: ToolHost = {
       ...base,
       save: async (filename, bytes, kind) => {

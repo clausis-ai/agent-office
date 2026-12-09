@@ -30,7 +30,7 @@ const allowed = [
   new RegExp('display name "' + names[1] + '\\.ai"', "g"),
   new RegExp("\\b" + names[1] + "-office-mcp\\b", "g"),
   // The MCP Registry name of the server, owned through the GitHub organisation.
-  new RegExp('"mcpName": "io\\.github\\.' + names[0] + '-ai/office"', "g"),
+  new RegExp('"mcpName": "io\\.github\\.' + names[1] + '-ai/office"', "g"),
 ];
 
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8" })

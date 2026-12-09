@@ -56,7 +56,7 @@ export type PreviewToolOutput =
 const UNIT = { pptx: "slide", xlsx: "sheet", docx: "page" } as const;
 const LEVEL = {
   1: "level 1, measured from the file without a render",
-  1.5: "level 1.5, measured from the file, slides drawn without LibreOffice",
+  1.5: "level 1.5, measured from the file, drawn without LibreOffice",
   2: "level 2, measured from the file and from a LibreOffice render",
 } as const;
 const MAX_OUTLINE = 60;
@@ -84,7 +84,7 @@ export async function runPreviewFile({ path, pages, images }: PreviewFileInput, 
     images: images ?? false,
     ...limits,
     // Level 2 runs next to the file when the host can run LibreOffice there.
-    ...(host.runner ? { runner: host.runner, path } : {}),
+    ...(host.runner ? { runner: host.runner, path } : host.localRunner ? { runner: host.localRunner } : {}),
   });
   return {
     ok: true,

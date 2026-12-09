@@ -44,6 +44,17 @@ describe("editWorkbook on a hand-written workbook", () => {
     expect(part(r.bytes, "xl/worksheets/sheet1.xml")).toContain('<c r="C4" s="2"><v>71</v></c>');
   });
 
+  it("writes a value that starts with = as text and refuses a formula that links to another program", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Summary", ref: "A5", value: "=cmd|' /C calc'!A0" }], recalc: "never" }, { tools: null }));
+    const s2 = part(r.bytes, "xl/worksheets/sheet2.xml");
+    expect(s2).toMatch(/<c r="A5" t="s"><v>\d+<\/v><\/c>/);
+    expect(s2).not.toContain("<f>cmd");
+    const dde = await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Summary", ref: "A6", formula: "=cmd|' /C calc'!A0" }], recalc: "never" }, { tools: null });
+    expect(dde).toMatchObject({ ok: false, error: expect.stringContaining("another program") });
+    expect(ok(await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Summary", ref: "A6", formula: '="a|b"' }], recalc: "never" }, { tools: null })).bytes.length).toBeGreaterThan(0);
+    expect(ok(await editWorkbook(src, { ops: [{ op: "set_cell", sheet: "Summary", ref: "A7", formula: "='Q1|Q2'!A1" }], recalc: "never" }, { tools: null })).bytes.length).toBeGreaterThan(0);
+  });
+
   it("writes formulas, text, dates and styles", async () => {
     const r = ok(
       await editWorkbook(

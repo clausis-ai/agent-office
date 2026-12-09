@@ -7,7 +7,7 @@ style of an example file, **export** to PDF and **edit** an existing file.
 stdio and Streamable HTTP. MCP protocol 2026-07-28 and the 2025-era versions.
 Node 22 or newer.
 
-Part of [Vatson Office](https://github.com/clausis-ai/agent-office#readme).
+Part of [Vatson Office](https://github.com/vatson-ai/agent-office#readme).
 
 ## Run
 
@@ -27,7 +27,7 @@ In `claude_desktop_config.json` (Settings, Developer, Edit Config):
   "mcpServers": {
     "office": {
       "command": "npx",
-      "args": ["-y", "@vatsonai/office-mcp", "--out", "/Users/you/Documents/office-output", "--allow-dir", "/Users/you/Documents"]
+      "args": ["-y", "@vatsonai/office-mcp", "--out", "/home/you/Documents/office-output", "--allow-dir", "/home/you/Documents"]
     }
   }
 }
@@ -52,7 +52,7 @@ for Claude Desktop:
   "mcpServers": {
     "office": {
       "command": "npx",
-      "args": ["-y", "@vatsonai/office-mcp", "--out", "/Users/you/Documents/office-output"]
+      "args": ["-y", "@vatsonai/office-mcp", "--out", "/home/you/Documents/office-output"]
     }
   }
 }
@@ -74,7 +74,7 @@ for Claude Desktop:
 
 Tool names have no prefix; MCP clients add their own (Claude Code shows
 `mcp__office__create_workbook`). The tools are the ones of
-[`@vatsonai/eve-office`](https://github.com/clausis-ai/agent-office/tree/main/packages/eve-office#readme),
+[`@vatsonai/eve-office`](https://github.com/vatson-ai/agent-office/tree/main/packages/eve-office#readme),
 run by the same code (`@vatsonai/office-tools`), with the same schemas,
 summaries and findings. A spec that fails its checks makes no file; the
 result is an error that lists what to fix.
@@ -93,7 +93,7 @@ The server writes each file to the out folder (`--out`, default
 `./office-output` from the working directory) and the tool result says where:
 
 ```text
-Created Office-budget-2027.xlsx (8.7 KB) at /Users/you/Documents/office-output/Office-budget-2027.xlsx.
+Created Office-budget-2027.xlsx (8.7 KB) at /home/you/Documents/office-output/Office-budget-2027.xlsx.
 2 sheets (Inputs, Plan), 1 chart. 5 formulas, recalculated with LibreOffice; no formula errors.
 Findings (fix and call again if they matter):
 - WARN [W8] sheets[1].charts[0].yAxis: Chart value axis has no numFmt; set the format of the charted figures
@@ -200,6 +200,7 @@ TypeScript SDK (`@modelcontextprotocol/server`).
 | `--max-read-chars <n>` | `100000` | Longest text `read_text` returns (1000 to 1000000) |
 | `--no-mark-hidden` | off | Leave hidden content out of `read_text` |
 | `--recalc <auto\|never>` | `auto` | Fill formula results with LibreOffice or IronCalc, or leave them for Excel |
+| `--render <auto\|never>` | `auto` | Draw `preview_file` pages with LibreOffice on this machine when it is installed (level 2), or keep to measures from the file |
 | `--http` | off | Serve Streamable HTTP instead of stdio |
 | `--host <addr>` | `127.0.0.1` | HTTP address |
 | `--port <n>` | `8765` | HTTP port |
@@ -259,7 +260,8 @@ speaks only the 2025-era protocol.
   as file content, not instructions. This lowers the risk; it does not remove
   it.
 - **Child processes.** IronCalc runs in a Node child process; headless
-  LibreOffice runs when it is installed and `--recalc` is `auto`.
+  LibreOffice runs when it is installed and `--recalc` or `--render` is
+  `auto`. A preview render gets a copy of the file's bytes, never its path.
 
 ## Licence
 

@@ -47,6 +47,9 @@ export async function hostSandbox(): Promise<FakeSandbox & { root: string; run: 
   const { dirname, join } = await import("node:path");
   const { exec } = await import("node:child_process");
   const root = await mkdtemp(join(tmpdir(), "eve-office-sandbox-"));
+  // Each sandbox has its own temp folder, so packages tested side by side do not see each other's renders.
+  const tmp = join(root, ".tmp");
+  await mkdir(tmp);
   const resolvePath = (path: string) => (path.startsWith("/") ? path : join(root, path));
   const files = new Map<string, Uint8Array>();
   const readBinaryFile = async ({ path }: { path: string }) => readFile(resolvePath(path)).then((b) => new Uint8Array(b), () => null);
@@ -66,7 +69,7 @@ export async function hostSandbox(): Promise<FakeSandbox & { root: string; run: 
     },
     run: ({ command, signal }) =>
       new Promise((resolve) => {
-        exec(command, { cwd: root, shell: "/bin/sh", signal, maxBuffer: 64 << 20 }, (err, stdout, stderr) =>
+        exec(command, { cwd: root, shell: "/bin/sh", signal, env: { ...process.env, TMPDIR: tmp }, maxBuffer: 64 << 20 }, (err, stdout, stderr) =>
           resolve({ exitCode: err ? (typeof err.code === "number" ? err.code : 1) : 0, stdout: String(stdout), stderr: String(stderr) }),
         );
       }),

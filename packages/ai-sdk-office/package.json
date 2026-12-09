@@ -15,12 +15,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/clausis-ai/agent-office.git",
+    "url": "git+https://github.com/vatson-ai/agent-office.git",
     "directory": "packages/ai-sdk-office"
   },
-  "homepage": "https://github.com/clausis-ai/agent-office/tree/main/packages/ai-sdk-office#readme",
+  "homepage": "https://github.com/vatson-ai/agent-office/tree/main/packages/ai-sdk-office#readme",
   "bugs": {
-    "url": "https://github.com/clausis-ai/agent-office/issues"
+    "url": "https://github.com/vatson-ai/agent-office/issues"
   },
   "engines": {
     "node": ">=22"
