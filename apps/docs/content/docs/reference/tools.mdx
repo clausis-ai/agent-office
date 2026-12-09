@@ -94,7 +94,7 @@ The path of the saved `.csv` and a summary (rows, columns, delimiter, byte order
 
 **Edit workbook.** Writes a file. Edit tool.
 
-> Change an existing .xlsx in place of rebuilding it: set cells by ref or by column header and row label, insert or delete rows (formulas, ranges, tables and charts follow), add a sheet from a WorkbookSpec sheet, rename a sheet, point a chart at other data (update_chart: series by column header or range, categories, title). Formulas are recalculated. Everything you do not touch stays as it was. On a missing anchor it lists the closest matches and the sheet outline. Only for a file the person gave you (a file a create tool made is changed by calling that tool again with the fixed spec). Read the file with read_text or dryRun first, and anchor on text you saw there.
+> Change an existing .xlsx in place of rebuilding it: set cells by ref or by column header and row label, fill a block of cells (set_range), insert or delete rows (formulas, ranges, tables and charts follow; a row added under the last line joins the total), add a sheet from a WorkbookSpec sheet, rename or delete a sheet, set column widths, point a chart at other data (update_chart: series by column header or range, categories, title). Formulas are recalculated. Everything you do not touch stays as it was. On a missing anchor it lists the closest matches and the sheet outline. Only for a file the person gave you (a file a create tool made is changed by calling that tool again with the fixed spec). Read the file with read_text or dryRun first, and anchor on text you saw there.
 
 ### Input
 
@@ -129,6 +129,30 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `style`? | `object` |  |
 
 #### `plan.ops[].style`
+
+| Field | Type | Description |
+|---|---|---|
+| `bold`? | `boolean` |  |
+| `italic`? | `boolean` |  |
+| `numberFormat`? | `string` (max 255 chars) | Excel format code, e.g. #,##0.00, 0.0%, yyyy-mm-dd |
+| `color`? | `string` | Font colour RRGGBB |
+| `fill`? | `string` | Solid fill RRGGBB |
+| `align`? | <code>{"\"left\" \x7c \"center\" \x7c \"right\""}</code> |  |
+| `wrap`? | `boolean` |  |
+
+#### `plan.ops[]` `op: "set_range"`
+
+| Field | Type | Description |
+|---|---|---|
+| `op` | `"set_range"` |  |
+| `sheet` | `string` (max 31 chars) |  |
+| `ref` | `string` | Top-left cell, e.g. B4 |
+| `values` | <code>{"((string \x7c number \x7c boolean \x7c null \x7c object)[])[]"}</code> (at least 1, at most 1,000) | Rows of cells from ref rightwards and down: values, null to skip a cell, or \{ formula \} |
+| `style`? | `object` | Applied to every cell written |
+
+#### `plan.ops[].style`
+
+Applied to every cell written
 
 | Field | Type | Description |
 |---|---|---|
@@ -178,6 +202,22 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `sheet` | `string` (max 31 chars) |  |
 | `to` | `string` (max 31 chars) |  |
 
+#### `plan.ops[]` `op: "delete_sheet"`
+
+| Field | Type | Description |
+|---|---|---|
+| `op` | `"delete_sheet"` |  |
+| `sheet` | `string` (max 31 chars) |  |
+
+#### `plan.ops[]` `op: "set_column_width"`
+
+| Field | Type | Description |
+|---|---|---|
+| `op` | `"set_column_width"` |  |
+| `sheet` | `string` (max 31 chars) |  |
+| `columns` | `string` | A column or a range of columns: "B" or "B:D" |
+| `width` | `number` (min 0.5, max 255) | Width in characters, as Excel shows it (default columns are about 8.4) |
+
 #### `plan.ops[]` `op: "update_chart"`
 
 | Field | Type | Description |
@@ -204,7 +244,7 @@ The edited `.xlsx` (a new file, or the same file with `inPlace` and a `.bak` cop
 
 **Edit document.** Writes a file. Edit tool.
 
-> Change an existing .docx without rebuilding it: replace text keeping its formatting, fill \{\{placeholders\}\}, insert DocumentSpec blocks before or after a heading or paragraph, delete a section or paragraph. Set track to record the edits as tracked changes. Everything you do not touch stays as it was. On a missing anchor it lists the closest headings. Only for a file the person gave you (a file a create tool made is changed by calling that tool again with the fixed spec). Read the file with read_text or dryRun first, and anchor on text you saw there.
+> Change an existing .docx without rebuilding it: replace text keeping its formatting, fill \{\{placeholders\}\}, insert DocumentSpec blocks before or after a heading or paragraph (a list next to a list continues its numbering), rewrite or delete a paragraph or section, add a table row, leave a comment. Set track to record the edits as tracked changes, marked word by word. Everything you do not touch stays as it was. On a missing anchor it lists the closest headings. Only for a file the person gave you (a file a create tool made is changed by calling that tool again with the fixed spec). Read the file with read_text or dryRun first, and anchor on text you saw there.
 
 ### Input
 
@@ -321,6 +361,26 @@ Default: the end of the document
 | `footnote`? | `string` (max 2,000 chars) | Footnote text, its mark placed after this run |
 | `endnote`? | `string` (max 2,000 chars) | Endnote text, its mark placed after this run |
 
+#### `plan.ops[]` `op: "add_table_row"`
+
+| Field | Type | Description |
+|---|---|---|
+| `op` | `"add_table_row"` |  |
+| `after` | `string` (max 500 chars) | Text of the first cell of the row the new row goes under |
+| `table`? | `string` (max 500 chars) | Text in the table, when several tables have such a row |
+| `values` | <code>{"(string \x7c number \x7c null)[]"}</code> (at least 1, at most 30) | Cell texts from the left; the row takes the look of the row above |
+
+#### `plan.ops[]` `op: "add_comment"`
+
+| Field | Type | Description |
+|---|---|---|
+| `op` | `"add_comment"` |  |
+| `on` | `string` (max 500 chars) | Text the comment is about, as it appears in a paragraph |
+| `text` | `string` (max 4,000 chars) | The comment |
+| `author`? | `string` (max 100 chars) | Default: the track author |
+| `initials`? | `string` (max 9 chars) |  |
+| `occurrence`? | `integer` (min 1, max 9,007,199,254,740,991) | Which occurrence of the text, when it appears more than once |
+
 #### `plan.track`
 
 Record the edits as tracked changes by this author
@@ -338,7 +398,7 @@ The edited `.docx` and the list of changes; with `track`, the changes are Word t
 
 **Edit deck.** Writes a file. Edit tool.
 
-> Change an existing .pptx without rebuilding it: replace text, set the text of a placeholder or shape keeping its formatting, add a slide from a DeckSpec slide on the deck's own layouts, delete or move slides, update a chart's categories and series. Everything you do not touch stays as it was. On a missing anchor it lists the slides and shapes. Only for a file the person gave you (a file a create tool made is changed by calling that tool again with the fixed spec). Read the file with read_text or dryRun first, and anchor on text you saw there.
+> Change an existing .pptx without rebuilding it: replace text, set the text of a placeholder or shape keeping its formatting, add a slide from a DeckSpec slide in the deck's own look, delete or move slides, update a chart's categories and series, set a table cell, set speaker notes. Everything you do not touch stays as it was. On a missing anchor it lists the slides and shapes. Only for a file the person gave you (a file a create tool made is changed by calling that tool again with the fixed spec). Read the file with read_text or dryRun first, and anchor on text you saw there.
 
 ### Input
 
@@ -436,6 +496,25 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `values` | <code>{"(number \x7c null)[]"}</code> (at least 1, at most 24) |  |
 | `type`? | <code>{"\"column\" \x7c \"line\""}</code> | Combo chart: this series as columns or a line |
 | `secondaryAxis`? | `boolean` | Plot on a second value axis on the right |
+
+#### `plan.ops[]` `op: "set_notes"`
+
+| Field | Type | Description |
+|---|---|---|
+| `op` | `"set_notes"` |  |
+| `slide` | <code>{"integer \x7c string"}</code> | 1-based slide number, or text of the slide title |
+| `text` | `string` (max 10,000 chars) | Speaker notes, replacing the slide's; one paragraph per line |
+
+#### `plan.ops[]` `op: "set_table_cell"`
+
+| Field | Type | Description |
+|---|---|---|
+| `op` | `"set_table_cell"` |  |
+| `slide` | <code>{"integer \x7c string"}</code> | 1-based slide number, or text of the slide title |
+| `table`? | `integer` (min 1, max 9,007,199,254,740,991) | 1-based table on the slide |
+| `row` | <code>{"integer \x7c string"}</code> | 1-based row (1 = header row) or the text of the row's first cell |
+| `column` | <code>{"integer \x7c string"}</code> | 1-based column or the header text of the column |
+| `text` | `string` (max 2,000 chars) | New cell text; keeps the cell's formatting |
 
 ### Result
 
