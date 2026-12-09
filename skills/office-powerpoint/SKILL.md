@@ -275,6 +275,17 @@ write anything in the file that says how it was made. Leave `author` and
 `company` out unless the person gave them; never put a model, a program or
 "AI" there.
 
+## Playbooks
+
+Before you start one of these jobs, read its playbook: what the finished file
+holds, the steps, the checks, and a complete example call.
+
+| The job | Read |
+|---|---|
+| An investor pitch, a sales pitch, a proposal to management or any deck that asks the audience for money, a yes or a next step. | [A pitch or proposal deck](references/pitch-deck.md) |
+| A monthly, quarterly or yearly review, a board update, a project status report or any deck that reports results to a meeting. | [A results or business review](references/business-review.md) |
+| The person attached a .pptx and asks to update figures or text, add, remove or reorder slides, or refresh a chart. | [Changing a deck the person gave you](references/editing-decks.md) |
+
 ## Setup
 
 These tools come from the Vatson Office MCP server. If your client does not

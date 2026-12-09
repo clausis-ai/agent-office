@@ -274,6 +274,18 @@ file. Write the person's content.
 - If the text was cut short, say so, and ask which part matters when that is
   not clear.
 
+## Playbooks
+
+Before you start one of these jobs, read its playbook: what the finished file
+holds, the steps, the checks, and a complete example call.
+
+| The job | Read |
+|---|---|
+| A forecast, budget, business plan, cash plan, pricing model or anything where numbers follow from assumptions over time. | [A financial model or forecast](references/financial-model.md) |
+| Sales, orders, expenses, survey answers, logs or any list of records the person wants summed, compared, ranked or charted. | [Analysing a list of records](references/data-analysis.md) |
+| A task list, project plan, issue log, risk register, inventory, contact list or any list people will keep updating. | [A tracker or register](references/tracker.md) |
+| The person attached an .xlsx and asks to update figures, add rows, sheets or months, fix formulas or change a chart. | [Changing a workbook the person gave you](references/editing-workbooks.md) |
+
 ## Setup
 
 These tools come from the Vatson Office MCP server. If your client does not

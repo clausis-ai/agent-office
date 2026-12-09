@@ -58,6 +58,13 @@ and `office-excel`, `office-word`, `office-powerpoint`, `office-csv` and
 folder, for example `cp -r skills/office-excel ~/.claude/skills/`. Each skill
 says how to add the MCP server when the tools are missing.
 
+Each skill also has playbooks in its `references/` folder for common jobs: a
+financial model, a data analysis, a tracker, a report, a letter, a contract
+and its redline, a pitch deck, a business review, and changing a file the
+person gave you. A playbook gives the steps, the checks and a complete example
+call that builds with no findings. The MCP server offers the same playbooks as
+prompts (`office-playbook-<name>`) and resources (`office://playbooks/<name>`).
+
 ![How it works: the model writes a spec, office-spec checks it, office-compile builds the file and sends findings back; office-read turns attachments into text](docs/diagrams/01-how-it-works.svg)
 
 ## 30-second example

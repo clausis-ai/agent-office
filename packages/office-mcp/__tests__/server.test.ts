@@ -6,7 +6,7 @@ import { type CallToolResult, Client, InMemoryTransport, type JSONRPCMessage } f
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { validatePackage } from "@vatsonai/office-render";
 import { EXAMPLE_DECK_SPEC, EXAMPLE_DOCUMENT_SPEC, EXAMPLE_WORKBOOK_SPEC } from "@vatsonai/office-spec";
-import { TOOL_NAMES } from "@vatsonai/office-tools";
+import { officePlaybooks, TOOL_NAMES } from "@vatsonai/office-tools";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createOfficeServer, type OfficeMcpOptions } from "../src/server";
@@ -53,12 +53,22 @@ describe("listing", () => {
     expect(JSON.stringify(book.inputSchema)).not.toContain("$ref");
     expect(book.annotations).toMatchObject({ readOnlyHint: false, openWorldHint: false });
     const { prompts } = await client.listPrompts();
-    expect(prompts.map((p) => p.name)).toEqual(["office-files"]);
+    expect(prompts.map((p) => p.name)).toEqual(["office-files", ...officePlaybooks().map((p) => `office-playbook-${p.name}`)]);
     const prompt = await client.getPrompt({ name: "office-files" });
     const body = (prompt.messages[0]!.content as { text: string }).text;
     expect(body).toContain("# Office files");
     expect(body).not.toContain("sandbox");
     expect(client.getInstructions()).toContain("office-files prompt");
+  });
+
+  it("serves each playbook as a prompt and a resource", async () => {
+    const prompt = await client.getPrompt({ name: "office-playbook-financial-model" });
+    expect((prompt.messages[0]!.content as { text: string }).text).toMatch(/^# A financial model or forecast\n/);
+    const read = await client.readResource({ uri: "office://playbooks/contract-redline" });
+    const content = read.contents[0] as { mimeType: string; text: string };
+    expect(content.mimeType).toBe("text/markdown");
+    expect(content.text).toContain("## Example edit");
+    await expect(client.readResource({ uri: "office://playbooks/nope" })).rejects.toThrow(/No playbook named nope/);
   });
 });
 
@@ -74,7 +84,7 @@ describe("create tools", () => {
     const read = await client.readResource({ uri: "office://output/Cash-plan.xlsx" });
     expect(Buffer.from((read.contents[0] as { blob: string }).blob, "base64").equals(readFileSync(path))).toBe(true);
     const { resources } = await client.listResources();
-    expect(resources.map((x) => x.name)).toEqual(["Cash-plan.xlsx"]);
+    expect(resources.filter((x) => x.uri.startsWith("office://output/")).map((x) => x.name)).toEqual(["Cash-plan.xlsx"]);
   });
 
   it("refuses to read an output file over 50 MiB as a resource", async () => {
