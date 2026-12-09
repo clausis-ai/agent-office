@@ -388,7 +388,8 @@ export function rowShapeMessage(row: readonly unknown[], columns: readonly strin
 export function unknownColumns(formula: string, headers: readonly string[]): { ref: string; fix: string } | null {
   const norm = (h: string) => h.trim().toLowerCase();
   const known = new Set(headers.map(norm));
-  for (const m of thisRowRefs(formula)) {
+  // Text in quotes is a string, not a reference.
+  for (const m of thisRowRefs(formula.replace(/"[^"]*"/g, '""'))) {
     const name = m.name.replace(/'(.)/g, "$1");
     if (known.has(norm(name))) continue;
     const want = norm(name);

@@ -284,9 +284,75 @@ async function qualifyTotalRows(zip: JSZip, part: string, xml: string): Promise<
     const table = (await zip.file(tablePath)?.async("string")) ?? "";
     const name = /\bdisplayName="([^"]*)"/.exec(table)?.[1];
     const ref = /<table\b[^>]*\bref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/.exec(table);
-    if (!(name && ref && /\btotalsRowCount="1"/.test(table))) continue;
+    if (!(name && ref)) continue;
+    out = qualifyThisRowRefs(out, name, Number(ref[2]), Number(ref[4]));
+    if (!/\btotalsRowCount="1"/.test(table)) continue;
     const totalRow = ref[4];
     out = out.replace(new RegExp(`(<c r="[A-Z]+${totalRow}"[^>]*><f>)SUBTOTAL\\((\\d+),\\[`, "g"), `$1SUBTOTAL($2,${name}[`);
+  }
+  return out;
+}
+
+/**
+ * `[@Col]` and `[@[Col name]]` are how Excel shows a this-row reference, not
+ * how it stores one: the file format has `Table[[#This Row],[Col]]`, and a
+ * file with the short form gives Err:507 in LibreOffice. Rewrites the short
+ * form in the formulas of rows `firstRow`..`lastRow` (the table's range).
+ */
+function qualifyThisRowRefs(xml: string, table: string, firstRow: number, lastRow: number): string {
+  if (!xml.includes("[@")) return xml;
+  return xml.replace(/(<c r="[A-Z]+(\d+)"[^>]*><f\b[^>]*>)([^<]*)(<\/f>)/g, (m, open: string, row: string, formula: string, close: string) => {
+    const r = Number(row);
+    if (r < firstRow || r > lastRow || !formula.includes("[@")) return m;
+    return `${open}${expandThisRow(formula, table)}${close}`;
+  });
+}
+
+/** One formula's `[@x]`, `[@[x]]` and `T[@x]` written as `T[[#This Row],[x]]`; text in quotes is left alone. */
+export function expandThisRow(formula: string, table: string): string {
+  let out = "";
+  let i = 0;
+  let quoted = false;
+  while (i < formula.length) {
+    const ch = formula[i];
+    if (ch === '"') {
+      quoted = !quoted;
+      out += ch;
+      i++;
+      continue;
+    }
+    if (quoted || ch !== "[" || formula[i + 1] !== "@") {
+      out += ch;
+      i++;
+      continue;
+    }
+    // Column name: `[@[name]]` (`'` escapes the next character) or `[@name]`.
+    let j = i + 2;
+    let col = "";
+    if (formula[j] === "[") {
+      j++;
+      while (j < formula.length && formula[j] !== "]") {
+        if (formula[j] === "'" && j + 1 < formula.length) col += formula[j++];
+        col += formula[j++];
+      }
+      if (formula[j + 1] !== "]") {
+        out += ch;
+        i++;
+        continue;
+      }
+      j += 2;
+    } else {
+      while (j < formula.length && formula[j] !== "]" && formula[j] !== "[") col += formula[j++];
+      if (formula[j] !== "]") {
+        out += ch;
+        i++;
+        continue;
+      }
+      j++;
+    }
+    const prefixed = /[A-Za-z0-9_.\u00C0-\u024F]$/.test(out);
+    out += `${prefixed ? "" : table}[[#This Row],[${col}]]`;
+    i = j;
   }
   return out;
 }
@@ -537,7 +603,7 @@ export async function postProcessWorkbook(bytes: Uint8Array, spec: WorkbookSpec)
       s.conditionalFormats?.length ||
       s.validations?.length ||
       s.columns?.some((c) => c.hidden) ||
-      s.tables?.some((t) => t.totalsRow) ||
+      s.tables?.some((t) => t.totalsRow || t.rows.some((r) => r.some((c) => typeof c === "object" && c !== null && "formula" in c && c.formula.includes("[@")))) ||
       s.sparklines?.length ||
       s.charts?.length,
   );
