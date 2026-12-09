@@ -1,6 +1,7 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { officePlaybooks } from "../src/playbooks";
 import { officeSkills } from "../src/skills";
 
 const skillsDir = new URL("../../../skills/", import.meta.url);
@@ -32,6 +33,21 @@ describe("officeSkills", () => {
     expect(folders).toEqual(skills.map((s) => s.name).sort());
     for (const skill of skills) {
       expect(readFileSync(new URL(`${skill.name}/SKILL.md`, skillsDir), "utf8")).toBe(skill.content);
+      const refs = new URL(`${skill.name}/references/`, skillsDir);
+      const onDisk = existsSync(refs) ? readdirSync(refs).sort() : [];
+      expect(onDisk).toEqual(skill.files.map((f) => f.path.replace("references/", "")).sort());
+      for (const file of skill.files) expect(readFileSync(new URL(`${skill.name}/${file.path}`, skillsDir), "utf8")).toBe(file.content);
     }
+  });
+
+  it("links every playbook of a format from its skill, and every playbook from office-files", () => {
+    const by = Object.fromEntries(skills.map((s) => [s.name, s]));
+    for (const p of officePlaybooks()) {
+      expect(by[p.skill]?.content).toContain(`(references/${p.name}.md)`);
+      expect(by[p.skill]?.files.map((f) => f.path)).toContain(`references/${p.name}.md`);
+      expect(by["office-files"]?.content).toContain(`(references/${p.name}.md)`);
+    }
+    expect(by["office-csv"]?.files).toEqual([]);
+    expect(by["office-pdf"]?.files).toEqual([]);
   });
 });

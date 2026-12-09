@@ -374,6 +374,25 @@ write anything in the file that says how it was made. Leave `author` and
 `company` out unless the person gave them; never put a model, a program or
 "AI" there.
 
+## Playbooks
+
+Before you start one of these jobs, read its playbook: what the finished file
+holds, the steps, the checks, and a complete example call.
+
+| The job | Read |
+|---|---|
+| A forecast, budget, business plan, cash plan, pricing model or anything where numbers follow from assumptions over time. | [A financial model or forecast](references/financial-model.md) |
+| Sales, orders, expenses, survey answers, logs or any list of records the person wants summed, compared, ranked or charted. | [Analysing a list of records](references/data-analysis.md) |
+| A task list, project plan, issue log, risk register, inventory, contact list or any list people will keep updating. | [A tracker or register](references/tracker.md) |
+| The person attached an .xlsx and asks to update figures, add rows, sheets or months, fix formulas or change a chart. | [Changing a workbook the person gave you](references/editing-workbooks.md) |
+| A report, proposal, business case, plan, white paper, study or any document of more than a page that someone reads to decide or understand. | [A report or proposal](references/report.md) |
+| A business letter, a cover letter, a notice to a customer or employee, an internal memo or a short announcement. | [A letter or memo](references/letter-memo.md) |
+| An agreement, terms, a policy with numbered rules, or a request to review, mark up or redline a contract. | [A contract draft or a redline](references/contract-redline.md) |
+| The person attached a .docx and asks to update text, fill in a template, add or remove sections, or rewrite parts of it. | [Changing a document the person gave you](references/editing-documents.md) |
+| An investor pitch, a sales pitch, a proposal to management or any deck that asks the audience for money, a yes or a next step. | [A pitch or proposal deck](references/pitch-deck.md) |
+| A monthly, quarterly or yearly review, a board update, a project status report or any deck that reports results to a meeting. | [A results or business review](references/business-review.md) |
+| The person attached a .pptx and asks to update figures or text, add, remove or reorder slides, or refresh a chart. | [Changing a deck the person gave you](references/editing-decks.md) |
+
 ## Setup
 
 These tools come from the Vatson Office MCP server. If your client does not
