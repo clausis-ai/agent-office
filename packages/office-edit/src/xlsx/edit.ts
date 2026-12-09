@@ -12,6 +12,7 @@ import { applyRowOp, copyRowStyle } from "./rows";
 import { updateWorkbookChart } from "./charts";
 import { addSheet, renameSheet } from "./sheets";
 import { insertJoinsBlock, rangesEndingAbove } from "./totals";
+import { deleteSheet, setColumnWidth, topLeft } from "./more";
 
 export interface EditWorkbookOptions extends EditOptions {
   /** Override LibreOffice discovery (tests); null means not installed. */
@@ -51,6 +52,36 @@ export async function editWorkbook(bytes: Uint8Array, plan: WorkbookEditPlanInpu
           formulasChanged = true;
           const what = op.value === undefined && op.formula === undefined ? "style" : `${q(r.before || "(empty)")} -> ${q(r.after || "(empty)")}`;
           return `'${sheet.name}'!${r.ref}${op.column ? ` (${op.column} / ${op.row})` : ""}: ${what}${op.style && (op.value !== undefined || op.formula !== undefined) ? " + style" : ""}`;
+        }
+        case "set_range": {
+          const sheet = needSheet(book, op.sheet);
+          const start = topLeft(op.ref);
+          let n = 0;
+          op.values.forEach((row, i) =>
+            row.forEach((cell, j) => {
+              if (cell === null) return;
+              const pos = { col: start.col + j, row: start.row + i };
+              writeCell(book, sheet, pos, typeof cell === "object" ? { formula: cell.formula, style: op.style } : { value: cell, style: op.style });
+              n++;
+            }),
+          );
+          touched.add(sheet.name.toLowerCase());
+          formulasChanged = true;
+          const width = Math.max(...op.values.map((r) => r.length));
+          const end = formatRef({ col: start.col + Math.max(0, width - 1), row: start.row + op.values.length - 1 });
+          return `'${sheet.name}'!${formatRef(start)}:${end}: ${n} cell${n === 1 ? "" : "s"} written${op.style ? " + style" : ""}`;
+        }
+        case "set_column_width": {
+          const sheet = needSheet(book, op.sheet);
+          return setColumnWidth(book, sheet, op.columns, op.width);
+        }
+        case "delete_sheet": {
+          const sheet = needSheet(book, op.sheet);
+          const r = deleteSheet(book, sheet);
+          warnings.push(...r.warnings);
+          formulasChanged = true;
+          for (const s of book.sheets()) touched.add(s.name.toLowerCase());
+          return r.summary;
         }
         case "insert_rows": {
           const sheet = needSheet(book, op.sheet);

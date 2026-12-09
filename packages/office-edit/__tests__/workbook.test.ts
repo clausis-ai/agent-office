@@ -154,6 +154,39 @@ describe("editWorkbook on a hand-written workbook", () => {
     expect(r.warnings.join(" ")).toContain("set_cell");
   });
 
+  it("set_range writes a block of values and formulas from a top-left cell", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "set_range", sheet: "Summary", ref: "D1", values: [["Plan", 400], ["Gap", { formula: "=E1-B1" }]] }], recalc: "never" }, { tools: null }));
+    const s2 = part(r.bytes, "xl/worksheets/sheet2.xml");
+    expect(s2).toContain('<c r="E1"><v>400</v></c>');
+    expect(s2).toContain('<c r="E2"><f>E1-B1</f></c>');
+    expect(r.changes[0]).toContain("'Summary'!D1:E2: 4 cells written");
+  });
+
+  it("set_column_width splits a column range and adds the columns it did not cover", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "set_column_width", sheet: "Data", columns: "A:C", width: 20 }], recalc: "never" }, { tools: null }));
+    const s1 = part(r.bytes, "xl/worksheets/sheet1.xml");
+    expect(s1).toContain('<cols><col min="1" max="1" width="20" customWidth="1"/><col min="2" max="3" width="20" customWidth="1"/></cols>');
+    const one = ok(await editWorkbook(src, { ops: [{ op: "set_column_width", sheet: "Summary", columns: "B", width: 12.5 }], recalc: "never" }, { tools: null }));
+    expect(part(one.bytes, "xl/worksheets/sheet2.xml")).toMatch(/<dimension ref="A1:B3"\/><cols><col min="2" max="2" width="12.5" customWidth="1"\/><\/cols><sheetData>/);
+    expect((await validatePackage(one.bytes, "xlsx")).issues).toEqual([]);
+  });
+
+  it("delete_sheet removes the sheet and its parts; formulas and names that read it are named", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "delete_sheet", sheet: "Data" }], recalc: "never" }, { tools: null }));
+    const pkg = new OfficePackage(r.bytes);
+    expect(pkg.need("xl/workbook.xml")).not.toContain('name="Data"');
+    expect(pkg.has("xl/worksheets/sheet1.xml")).toBe(false);
+    expect(pkg.has("xl/tables/table1.xml")).toBe(false);
+    expect(pkg.has("xl/charts/chart1.xml")).toBe(false);
+    expect(pkg.need("xl/workbook.xml")).not.toContain("definedName");
+    expect(pkg.need("xl/worksheets/sheet2.xml")).toContain("<f>SUM(#REF!)</f>");
+    expect(r.warnings.join(" ")).toContain("Names that pointed at sheet 'Data' were removed: Rate, Sales");
+    expect(r.warnings.join(" ")).toContain("now show #REF!");
+    expect((await validatePackage(r.bytes, "xlsx")).issues).toEqual([]);
+    const last = await editWorkbook(r.bytes, { ops: [{ op: "delete_sheet", sheet: "Summary" }], recalc: "never" }, { tools: null });
+    expect(last).toMatchObject({ ok: false, error: expect.stringContaining("at least one visible sheet") });
+  });
+
   it("inserting below the data leaves the comment on the row above in place but moves one below", async () => {
     const r = ok(await editWorkbook(src, { ops: [{ op: "insert_rows", sheet: "Data", before: 4, count: 2 }], recalc: "never" }, { tools: null }));
     expect(part(r.bytes, "xl/comments1.xml")).toContain('ref="B7"');

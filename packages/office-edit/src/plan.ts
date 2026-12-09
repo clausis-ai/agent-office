@@ -99,7 +99,28 @@ const UpdateWorkbookChart = z
   })
   .strict();
 
-export const WorkbookEditOpSchema = z.discriminatedUnion("op", [SetCell, InsertRows, DeleteRows, AddSheet, RenameSheet, UpdateWorkbookChart]);
+const SetRange = z
+  .object({
+    op: z.literal("set_range"),
+    sheet: z.string().min(1).max(31),
+    ref: z.string().regex(/^\$?[A-Za-z]{1,3}\$?\d+$/).describe("Top-left cell, e.g. B4"),
+    values: z.array(RowCells).min(1).max(1000).describe("Rows of cells from ref rightwards and down: values, null to skip a cell, or { formula }"),
+    style: CellStylePatchSchema.optional().describe("Applied to every cell written"),
+  })
+  .strict();
+
+const SetColumnWidth = z
+  .object({
+    op: z.literal("set_column_width"),
+    sheet: z.string().min(1).max(31),
+    columns: z.string().regex(/^\$?[A-Za-z]{1,3}(?::\$?[A-Za-z]{1,3})?$/).describe('A column or a range of columns: "B" or "B:D"'),
+    width: z.number().min(0.5).max(255).describe("Width in characters, as Excel shows it (default columns are about 8.4)"),
+  })
+  .strict();
+
+const DeleteSheet = z.object({ op: z.literal("delete_sheet"), sheet: z.string().min(1).max(31) }).strict();
+
+export const WorkbookEditOpSchema = z.discriminatedUnion("op", [SetCell, SetRange, InsertRows, DeleteRows, AddSheet, RenameSheet, DeleteSheet, SetColumnWidth, UpdateWorkbookChart]);
 export type WorkbookEditOp = z.output<typeof WorkbookEditOpSchema>;
 
 export const WorkbookEditPlanSchema = z
