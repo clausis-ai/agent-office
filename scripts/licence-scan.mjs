@@ -18,6 +18,7 @@ const ALLOWED = new Set(["MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2
 /** Packages offered under a choice of licences, and the one we take. */
 const CHOICES = {
   jszip: { offered: "(MIT OR GPL-3.0-or-later)", taken: "MIT" },
+  "@ironcalc/nodejs": { offered: "MIT OR Apache-2.0", taken: "Apache-2.0" },
 };
 
 /** Weak-copyleft packages we accept, each with the reason. */

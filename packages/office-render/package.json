@@ -45,7 +45,7 @@
   "dependencies": {
     "@resvg/resvg-wasm": "2.6.2",
     "fast-xml-parser": "^5.2.5",
-    "jszip": "^3.10.1",
+    "jszip": "^3.10.2",
     "pdf-lib": "1.17.1",
     "roboto-fontface": "0.10.0"
   },

@@ -43,15 +43,15 @@
     "prepack": "node ../../scripts/copy-legal.mjs"
   },
   "dependencies": {
-    "@ironcalc/nodejs": "^0.7.1",
+    "@ironcalc/nodejs": "^0.9.1",
     "@vatsonai/office-read": "workspace:^",
     "@vatsonai/office-render": "workspace:^",
     "@vatsonai/office-spec": "workspace:^",
     "@vatsonai/office-style": "workspace:^",
-    "docx": "9.15.3",
-    "jszip": "^3.10.1",
+    "docx": "9.16.2",
+    "jszip": "^3.10.2",
     "pptxgenjs": "4.0.1",
-    "wasm-xlsxwriter": "0.13.1"
+    "wasm-xlsxwriter": "0.13.2"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

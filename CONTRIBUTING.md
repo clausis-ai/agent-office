@@ -138,9 +138,10 @@ pnpm changeset
 ```
 
 Pick the bump by semver. While the packages are 0.x, a spec change that breaks
-stored specs is a minor bump and needs a migration note. The ten packages are
-linked, so a release moves them to the same version. To release, a maintainer runs `pnpm version-packages` on a branch, which
-turns the changesets into version bumps and `CHANGELOG.md` entries, merges it
+stored specs is a minor bump and needs a migration note. The ten packages
+share one version: every release moves all ten to it, also the ones without
+changes, so packages of the same version always work together. To release, a
+maintainer runs `pnpm version-packages` on a branch, which turns the changesets into version bumps and `CHANGELOG.md` entries, merges it
 through a normal pull request and publishes the packages to npm.
 
 ## Commits

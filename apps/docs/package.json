@@ -14,11 +14,11 @@
     "registry": "node ../../scripts/registry-build.mjs --out apps/docs/public --no-index"
   },
   "dependencies": {
-    "fumadocs-core": "16.19.11",
+    "fumadocs-core": "16.20.1",
     "fumadocs-mdx": "15.6.6",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.11",
-    "lucide-react": "^1.87.0",
-    "next": "16.5.0",
+    "lucide-react": "^1.89.0",
+    "next": "16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -28,7 +28,7 @@
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "postcss": "8.5.33",
+    "postcss": "8.5.34",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3"
   }
