@@ -46,7 +46,8 @@ export function countPlaceholders(spec: unknown): number {
   if (Array.isArray(spec)) return spec.reduce((n: number, v) => n + countPlaceholders(v), 0);
   if (spec && typeof spec === "object") {
     if ((spec as { placeholder?: unknown }).placeholder === true) return 1;
-    return Object.values(spec).reduce((n: number, v) => n + countPlaceholders(v), 0);
+    // A formula's `T[[Col]]` and `T[[#This Row],[Col]]` are structured references, not placeholders.
+    return Object.entries(spec).reduce((n: number, [k, v]) => (k === "formula" ? n : n + countPlaceholders(v)), 0);
   }
   return 0;
 }

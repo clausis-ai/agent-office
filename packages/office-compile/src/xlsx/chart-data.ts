@@ -136,7 +136,12 @@ export function reviewChartData(spec: WorkbookSpec): ReviewFinding[] {
         return;
       }
       const labels = chart.categories ? cellsIn(chart.categories, sheet.name) : null;
-      const totals = (labels ?? []).some((c) => typeof c.value === "string" && c.value.trim().toLowerCase() === total) || series.some((cells) => (cells ?? []).some((c) => c.role === "total" || c.role === "header"));
+      // A series that is a whole total row over time (closing cash, net cash flow) is a fine chart;
+      // a total or header among the lines it sums makes one bar dwarf the rest.
+      const summing = (c: { role?: string }) => c.role === "total" || c.role === "header";
+      const totals =
+        (labels ?? []).some((c) => typeof c.value === "string" && c.value.trim().toLowerCase() === total) ||
+        series.some((cells) => (cells ?? []).some(summing) && !(cells ?? []).every((c) => c.role === "total"));
       if (totals) {
         out.push({ rule: "W8", path, severity: "warning", message: "Chart includes a totals or header row, so one bar dwarfs the rest; chart the lines only", source: "machine", fixable: true });
       }
