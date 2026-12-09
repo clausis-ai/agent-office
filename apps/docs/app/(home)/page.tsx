@@ -9,9 +9,9 @@ import { Mark } from "@/components/logo";
 import { githubUrl, npmUrl } from "@/lib/shared";
 
 const DESK = [
-  { src: "/media/samples/q3-update-2.png", w: 2561, h: 1440, tab: "q3-update.pptx", alt: "A deck slide titled Service revenue passed bike sales in September, with a native column chart of two series", className: "vo-page-deck" },
-  { src: "/media/samples/cash-flow-1.png", w: 1690, h: 1240, tab: "cash-flow.xlsx", alt: "A cash flow workbook with input cells, monthly formulas, totals and a column chart of closing cash", className: "vo-page-sheet" },
-  { src: "/media/samples/expense-policy-1.png", w: 1632, h: 2112, tab: "expense-policy.docx", alt: "An expense policy document with headings, a table of spending limits and a numbered list", className: "vo-page-doc" },
+  { src: "/media/samples/q3-update-3.png", w: 1600, h: 900, tab: "q3-update.pptx", alt: "A deck slide titled Service revenue passed bike sales in September, with a native column chart of two series and two key figures", className: "vo-page-deck" },
+  { src: "/media/samples/cash-flow-1.png", w: 1345, h: 964, tab: "cash-flow.xlsx", alt: "A cash flow workbook with input cells, monthly formulas, totals and a column chart of closing cash", className: "vo-page-sheet" },
+  { src: "/media/samples/expense-policy-1.png", w: 1051, h: 1307, tab: "expense-policy.docx", alt: "An expense policy document with headings, a table of spending limits and a numbered list", className: "vo-page-doc" },
 ];
 
 const STATIONS = [

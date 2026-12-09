@@ -24,14 +24,20 @@ plain text out, with hidden content marked.
 
 **Docs: [office.vatson.ai](https://office.vatson.ai)**
 
-<p>
-  <img src="docs/assets/samples/cash-flow-1.png" alt="Cash-flow workbook: inputs, monthly formulas, totals and a column chart" width="32%">
-  <img src="docs/assets/samples/q3-update-2.png" alt="Deck slide with a native column chart of two series" width="32%">
-  <img src="docs/assets/samples/expense-policy-1.png" alt="Expense policy document with headings, a table and a numbered list" width="32%">
+<p align="center">
+  <img src="docs/assets/samples/hero.png" alt="Three files the tools made: a cash-flow workbook with input cells, monthly formulas and a column chart; a deck slide with a native column chart and two key figures; an expense policy with headings and a table of limits" width="100%">
 </p>
 
 Real files the tools made, rendered with LibreOffice. More in the
 [example files](examples/files/README.md).
+
+Edits work on existing files too. Here a services agreement (left) gets a
+redline (right): two changed terms, a new clause and the clause number that
+moves with it, all as tracked changes the other side can accept or reject.
+
+<p align="center">
+  <img src="docs/assets/samples/redline.png" alt="A services agreement before and after an edit: changed numbers struck through and underlined, a new data protection clause underlined, change bars in the margin" width="100%">
+</p>
 
 ## Add it to your agent
 

@@ -14,7 +14,7 @@ export const ogSize = { width: 1200, height: 630 };
 /** The share image: the mark, a title, and a real render where there is room. */
 export function ogImage({ title, description, kicker }: { title: string; description?: string; kicker: string }) {
   const mark = dataUri("logo/vatson-office-sheet.svg", "image/svg+xml");
-  const slide = dataUri("samples/q3-update-2.png", "image/png");
+  const slide = dataUri("samples/q3-update-3.png", "image/png");
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: "#fbfaf7", color: "#14110c", position: "relative" }}>
