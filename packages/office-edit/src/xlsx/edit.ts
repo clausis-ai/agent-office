@@ -11,6 +11,8 @@ import { dropCalcChain, recalc, refreshChartCaches } from "./recalc";
 import { applyRowOp, copyRowStyle } from "./rows";
 import { updateWorkbookChart } from "./charts";
 import { addSheet, renameSheet } from "./sheets";
+import { insertJoinsBlock, rangesEndingAbove } from "./totals";
+import { deleteSheet, setColumnWidth, topLeft } from "./more";
 
 export interface EditWorkbookOptions extends EditOptions {
   /** Override LibreOffice discovery (tests); null means not installed. */
@@ -51,13 +53,45 @@ export async function editWorkbook(bytes: Uint8Array, plan: WorkbookEditPlanInpu
           const what = op.value === undefined && op.formula === undefined ? "style" : `${q(r.before || "(empty)")} -> ${q(r.after || "(empty)")}`;
           return `'${sheet.name}'!${r.ref}${op.column ? ` (${op.column} / ${op.row})` : ""}: ${what}${op.style && (op.value !== undefined || op.formula !== undefined) ? " + style" : ""}`;
         }
+        case "set_range": {
+          const sheet = needSheet(book, op.sheet);
+          const start = topLeft(op.ref);
+          let n = 0;
+          op.values.forEach((row, i) =>
+            row.forEach((cell, j) => {
+              if (cell === null) return;
+              const pos = { col: start.col + j, row: start.row + i };
+              writeCell(book, sheet, pos, typeof cell === "object" ? { formula: cell.formula, style: op.style } : { value: cell, style: op.style });
+              n++;
+            }),
+          );
+          touched.add(sheet.name.toLowerCase());
+          formulasChanged = true;
+          const width = Math.max(...op.values.map((r) => r.length));
+          const end = formatRef({ col: start.col + Math.max(0, width - 1), row: start.row + op.values.length - 1 });
+          return `'${sheet.name}'!${formatRef(start)}:${end}: ${n} cell${n === 1 ? "" : "s"} written${op.style ? " + style" : ""}`;
+        }
+        case "set_column_width": {
+          const sheet = needSheet(book, op.sheet);
+          return setColumnWidth(book, sheet, op.columns, op.width);
+        }
+        case "delete_sheet": {
+          const sheet = needSheet(book, op.sheet);
+          const r = deleteSheet(book, sheet);
+          warnings.push(...r.warnings);
+          formulasChanged = true;
+          for (const s of book.sheets()) touched.add(s.name.toLowerCase());
+          return r.summary;
+        }
         case "insert_rows": {
           const sheet = needSheet(book, op.sheet);
           if ((op.before === undefined) === (op.after === undefined)) throw new EditError("Give before or after (a row number or a row label)");
           const anchor = findRow(book, sheet, (op.before ?? op.after)!);
           const at = op.before !== undefined ? anchor : anchor + 1;
           const count = op.count ?? Math.max(1, op.values?.length ?? 1);
-          const report = applyRowOp(book, sheet, { kind: "insert", at, count });
+          // A line added under the last line of a block with a total (or of a table) joins the block.
+          const grow = insertJoinsBlock(book, sheet, at);
+          const report = applyRowOp(book, sheet, { kind: "insert", at, count, grow });
           if (op.copyStyle) copyRowStyle(book, sheet, at - 1, at, count);
           const startCol = op.startColumn ? colToNum(op.startColumn) : 1;
           (op.values ?? []).slice(0, count).forEach((row, i) =>
@@ -84,9 +118,17 @@ export async function editWorkbook(bytes: Uint8Array, plan: WorkbookEditPlanInpu
               }
             }
           }
+          // Without a total under them, ranges that stop just above the new rows are named for the model to check.
+          const missed = grow ? [] : rangesEndingAbove(book, sheet, at, count);
+          if (missed.length) {
+            const rows = count === 1 ? `Row ${at}` : `Rows ${at}-${at + count - 1}`;
+            warnings.push(
+              `${rows} on '${sheet.name}' went in right under a range these formulas end above, so they leave the new rows out: ${missed.slice(0, 5).join("; ")}${missed.length > 5 ? `; ... (${missed.length - 5} more)` : ""}. If the new rows belong in that range, change the formula with set_cell.`,
+            );
+          }
           touched.add(sheet.name.toLowerCase());
           formulasChanged = true;
-          return `'${sheet.name}': inserted ${count} row${count === 1 ? "" : "s"} at row ${at}; ${report.formulas} formula${report.formulas === 1 ? "" : "s"} and ${report.refs} range${report.refs === 1 ? "" : "s"} shifted${filled ? `; ${filled} formula${filled === 1 ? "" : "s"} filled down from row ${at - 1}` : ""}`;
+          return `'${sheet.name}': inserted ${count} row${count === 1 ? "" : "s"} at row ${at}; ${report.formulas} formula${report.formulas === 1 ? "" : "s"} and ${report.refs} range${report.refs === 1 ? "" : "s"} shifted${filled ? `; ${filled} formula${filled === 1 ? "" : "s"} filled down from row ${at - 1}` : ""}${grow ? `; ranges that ended on row ${at - 1} (totals, table, charts) now take in the new rows` : ""}`;
         }
         case "delete_rows": {
           const sheet = needSheet(book, op.sheet);

@@ -1,7 +1,7 @@
 import { PALETTE, splitPlaceholders, type DocumentBlock, type Inline } from "@vatsonai/office-spec";
 import { OfficePackage } from "../package";
 import type { TrackInfo } from "../runs";
-import { attr, descendants, escapeAttr, escapeText, kid, kids, parseXml, path } from "../xml";
+import { attr, descendants, escapeAttr, escapeText, kid, kids, parseXml, path, type XmlNode } from "../xml";
 import { hasStyle, headingStyleId } from "./model";
 
 // DocumentSpec blocks as WordprocessingML that uses the target document's own
@@ -20,6 +20,50 @@ export interface BlockContext {
   /** Text width in twips, for table columns. */
   width: number;
   lang: string;
+  /** The list paragraph the new blocks go next to: a list of the same kind continues it. */
+  listNeighbour?: ListNeighbour;
+}
+
+/** A paragraph in a list: its numbering, level and style, and whether that level is bullets. */
+export interface ListNeighbour {
+  /** Undefined when the numbering comes from the paragraph style. */
+  numId?: string;
+  ilvl: number;
+  pStyle?: string;
+  bullet: boolean;
+}
+
+/** The list a paragraph belongs to, read from its own numPr or from its style's; undefined for a paragraph outside a list. */
+export function listOf(pkg: OfficePackage, docPart: string, xml: string, p: XmlNode): ListNeighbour | undefined {
+  if (p.local !== "p") return undefined;
+  const pPr = kid(p, "pPr");
+  const styleNode = pPr && kid(pPr, "pStyle");
+  const pStyle = styleNode ? attr(xml, styleNode, "w:val") : undefined;
+  const numPr = pPr && kid(pPr, "numPr");
+  let numId = numPr && kid(numPr, "numId") ? attr(xml, kid(numPr, "numId")!, "w:val") : undefined;
+  let ilvl = numPr && kid(numPr, "ilvl") ? Number(attr(xml, kid(numPr, "ilvl")!, "w:val") ?? 0) : 0;
+  let fromStyle = false;
+  if (numId === undefined && pStyle) {
+    // Numbering set by the style (List Number and the like).
+    const stylesPart = pkg.related(docPart, "styles")[0]?.name;
+    const styles = stylesPart ? (pkg.text(stylesPart) ?? "") : "";
+    const def = new RegExp(`<w:style\\b[^>]*w:styleId="${pStyle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>([\\s\\S]*?)</w:style>`).exec(styles)?.[1] ?? "";
+    const id = /<w:numPr>[\s\S]*?<w:numId w:val="(\d+)"/.exec(def)?.[1];
+    if (id) {
+      numId = id;
+      ilvl = Number(/<w:numPr>[\s\S]*?<w:ilvl w:val="(\d+)"/.exec(def)?.[1] ?? 0);
+      fromStyle = true;
+    }
+  }
+  if (numId === undefined || numId === "0") return undefined;
+  const n = pkg.related(docPart, "numbering")[0]?.name;
+  const nx = n ? (pkg.text(n) ?? "") : "";
+  const num = new RegExp(`<w:num\\b[^>]*w:numId="${numId}"[^>]*>([\\s\\S]*?)</w:num>`).exec(nx)?.[1] ?? "";
+  const abs = /<w:abstractNumId w:val="(\d+)"/.exec(num)?.[1];
+  const absXml = abs !== undefined ? (new RegExp(`<w:abstractNum\\b[^>]*w:abstractNumId="${abs}"[^>]*>([\\s\\S]*?)</w:abstractNum>`).exec(nx)?.[1] ?? "") : "";
+  const lvl = new RegExp(`<w:lvl\\b[^>]*w:ilvl="${ilvl}"[^>]*>([\\s\\S]*?)</w:lvl>`).exec(absXml)?.[1] ?? "";
+  const fmt = /<w:numFmt w:val="([^"]+)"/.exec(lvl)?.[1] ?? "decimal";
+  return { ...(fromStyle ? {} : { numId }), ilvl, ...(pStyle ? { pStyle } : {}), bullet: fmt === "bullet" };
 }
 
 const track = (t: TrackInfo, kind: "ins" | "del") => `<w:${kind} w:id="${t.nextId()}" w:author="${escapeAttr(t.author)}" w:date="${t.date}"/>`;
@@ -182,11 +226,18 @@ export function blocksXml(ctx: BlockContext, blocks: readonly DocumentBlock[]): 
         break;
       }
       case "list": {
-        const numId = listNumId(ctx, b.style === "bullet" ? "bullet" : "number");
-        const pStyle = hasStyle(ctx.pkg, ctx.docPart, "ListParagraph") ? '<w:pStyle w:val="ListParagraph"/>' : "";
+        const bullet = b.style === "bullet";
+        // Next to a list of the same kind, the items join it: same numbering, level and style, so clause 3.3 is followed by 3.4.
+        const near = ctx.listNeighbour && ctx.listNeighbour.bullet === bullet && !b.restart ? ctx.listNeighbour : undefined;
+        const numId = near ? near.numId : listNumId(ctx, bullet ? "bullet" : "number");
+        const style = near?.pStyle ?? (hasStyle(ctx.pkg, ctx.docPart, "ListParagraph") ? "ListParagraph" : undefined);
+        const pStyle = style ? `<w:pStyle w:val="${escapeAttr(style)}"/>` : "";
         for (const item of b.items) {
           const it = typeof item === "string" || Array.isArray(item) ? { text: item, level: 0 } : item;
-          out.push(paragraph(ctx, `${pStyle}<w:numPr><w:ilvl w:val="${it.level ?? 0}"/><w:numId w:val="${numId}"/></w:numPr>`, runsXml(ctx, it.text)));
+          const level = Math.min(8, (near?.ilvl ?? 0) + (it.level ?? 0));
+          // A list numbered by its style needs no numPr at its own level.
+          const numPr = numId === undefined ? (level === near?.ilvl ? "" : `<w:numPr><w:ilvl w:val="${level}"/></w:numPr>`) : `<w:numPr><w:ilvl w:val="${level}"/><w:numId w:val="${numId}"/></w:numPr>`;
+          out.push(paragraph(ctx, `${pStyle}${numPr}`, runsXml(ctx, it.text)));
         }
         break;
       }

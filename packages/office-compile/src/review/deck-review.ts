@@ -175,7 +175,12 @@ export function findingsFromIssues(issues: readonly SpecIssue[], source: "spec" 
 }
 
 /** Deck-wide machine checks that need the whole spec. Pure, no rendering. */
-export function reviewDeckSpec(spec: DeckSpec): ReviewFinding[] {
+export interface ReviewDeckOptions {
+  /** The theme came from a template: its colours are not the model's to change, so D4 is left out. */
+  template?: boolean;
+}
+
+export function reviewDeckSpec(spec: DeckSpec, opts: ReviewDeckOptions = {}): ReviewFinding[] {
   const out: ReviewFinding[] = [];
   const warn = (rule: string, path: string, message: string) =>
     out.push({ rule, path, severity: "warning", message, source: "machine", fixable: true });
@@ -208,7 +213,7 @@ export function reviewDeckSpec(spec: DeckSpec): ReviewFinding[] {
   });
 
   // D6: structure. Sections in long decks, a close that asks for something.
-  if (spec.slides.length > 8 && !spec.slides.some((s) => s.kind === "section")) {
+  if (spec.slides.length > 10 && !spec.slides.some((s) => s.kind === "section")) {
     warn("D6", "(deck)", `${spec.slides.length} slides and no section slide; group them under section slides`);
   }
   const last = spec.slides.at(-1);
@@ -222,6 +227,7 @@ export function reviewDeckSpec(spec: DeckSpec): ReviewFinding[] {
   }
 
   // D4: the accents carry charts and rules; they must stand out from the paper.
+  if (opts.template) return out;
   const c = spec.theme.colors;
   for (const key of ["accent", "accent2"] as const) {
     const ratio = contrastRatio(c[key], c.paper);

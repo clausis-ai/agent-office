@@ -15,9 +15,10 @@ export {
   type WorkbookFormulaErrors,
   type WorkbookSpecRejected,
 } from "./xlsx/build";
-export { balanceLists, barAxisMin, centreOffset, columnDecimals, compileDeck, type ListLayout, type CompileDeckOptions, type CompiledDeck, lineAxisMin, roundChartBox, tableColumns, timelineLineY, timelineTitlePt } from "./pptx/compile";
+export { axisFormats, balanceLists, barAxisMin, centreOffset, columnDecimals, compileDeck, type ListLayout, type CompileDeckOptions, type CompiledDeck, lineAxisMin, looksLikeShares, roundChartBox, tableColumns, timelineLineY, timelineTitlePt } from "./pptx/compile";
 export { buildDeck, type BuildDeckOptions, type BuildDeckResult, type BuiltDeck, type DeckSpecRejected } from "./pptx/build";
-export { compileDocument, figureLabel, tocTitle, type CompileDocumentOptions, type CompiledDocument } from "./docx/compile";
+export { compileDocument, figureLabel, isClauseHeading, percentWidths, tocTitle, type CompileDocumentOptions, type CompiledDocument } from "./docx/compile";
+export { deckTheme, type DeckThemeParts } from "./pptx/post-pass";
 export { displaySize, MAX_IMAGE_BYTES, svgSize } from "./docx/media";
 export {
   diffInline,
@@ -49,6 +50,7 @@ export {
   findingsFromIssues,
   formatFindings,
   reviewDeckSpec,
+  type ReviewDeckOptions,
   ruleForIssue,
   styleFindings,
   type FindingSource,

@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { parseCellRef, type CellValue, type WorkbookSpec } from "@vatsonai/office-spec";
 import type { Cached } from "./cached-values";
+import { expandThisRow } from "./post-pass";
 
 // Formula results without LibreOffice (serverless hosts have none): the spec's cells, table
 // rows and defined names are replayed into an empty IronCalc model and every
@@ -115,6 +116,21 @@ export function plainTableRefs(spec: WorkbookSpec): (formula: string) => string 
     });
 }
 
+/**
+ * A table row formula's this-row references (`[@Units]`, `[@[Price (USD)]]`,
+ * `T[[#This Row],[Units]]`) as plain cells of that row (`A5`): IronCalc does
+ * not resolve them. A name that is no column of the table is left as written.
+ */
+export function plainThisRow(formula: string, name: string | undefined, headers: readonly string[], at: { row: number; col: number }, row: number): string {
+  if (!formula.includes("[@") && !/#This Row/i.test(formula)) return formula;
+  const lower = headers.map((h) => h.toLowerCase());
+  return expandThisRow(formula.replace(/^=/, ""), "\u0000").replace(/(?<![A-Za-z0-9_.\u00C0-\u024F\u0000])([A-Za-z0-9_.\u00C0-\u024F\u0000]+)\[\[#This Row\],\[((?:'.|[^\]'])+)\]\]/gi, (m, t: string, col: string) => {
+    if (t !== "\u0000" && t.toLowerCase() !== name?.toLowerCase()) return m;
+    const i = lower.indexOf(col.replace(/'(.)/g, "$1").toLowerCase());
+    return i < 0 ? m : `${columnLetters(at.col + i + 1)}${row}`;
+  }).replace(/\u0000/g, name ?? "");
+}
+
 function cellInputs(spec: WorkbookSpec): { name: string; cells: InputCell[] }[] {
   const plain = plainTableRefs(spec);
   return spec.sheets.map((sheet) => {
@@ -133,7 +149,7 @@ function cellInputs(spec: WorkbookSpec): { name: string; cells: InputCell[] }[] 
       table.columns.forEach((c, i) => put(at.row, at.col + i, c.header));
       table.rows.forEach((cells, r) => {
         cells.forEach((cell, i) => {
-          if (cell && typeof cell === "object") put(at.row + 1 + r, at.col + i, undefined, cell.formula);
+          if (cell && typeof cell === "object") put(at.row + 1 + r, at.col + i, undefined, plainThisRow(cell.formula, table.name, table.columns.map((c) => c.header), at, at.row + 2 + r));
           else put(at.row + 1 + r, at.col + i, cell);
         });
       });

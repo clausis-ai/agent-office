@@ -58,7 +58,7 @@ for Claude Desktop:
 }
 ```
 
-## Tools, prompt and resources
+## Tools, prompts and resources
 
 | Tool | Input | Result |
 |---|---|---|
@@ -82,6 +82,12 @@ result is an error that lists what to fix.
 - **Prompt `office-files`**: the guidance on which tool to pick and how to
   write a good spec. Load it in your client (in Claude Code:
   `/mcp__office__office-files`). The server's `instructions` point to it.
+- **Prompts `office-playbook-<name>`** and **resources
+  `office://playbooks/{name}`** (Markdown): a playbook for a common job, with
+  its steps, checks and a complete example call. The playbooks:
+  `financial-model`, `data-analysis`, `tracker`, `editing-workbooks`,
+  `report`, `letter-memo`, `contract-redline`, `editing-documents`,
+  `pitch-deck`, `business-review`, `editing-decks`.
 - **Resources `office://output/{filename}`**: every file in the out folder,
   readable with `resources/read` (base64 blob).
 - **Resource `ui://office/preview.html`**: the preview view, listed only for

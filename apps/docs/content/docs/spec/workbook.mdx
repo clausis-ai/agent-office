@@ -521,7 +521,7 @@ Workbook font; default Calibri 11
 | `fontSize`? | `number` (min 6, max 48) |  |
 | `fontColor`? | `string` |  |
 | `fill`? | `string` |  |
-| `numFmt`? | `string` (max 255 chars) |  |
+| `numFmt`? | `string` (max 255 chars) | Excel format code (#,##0, 0.0%, mmm yy) or a preset: currency:USD (2 decimals), currency:USD:0 (whole amounts, best for plans, budgets and P&L lines), thousands, millions, percent:1, integer, decimal:2, date |
 | `align`? | <code>{"\"left\" \x7c \"center\" \x7c \"right\""}</code> |  |
 | `valign`? | <code>{"\"top\" \x7c \"middle\" \x7c \"bottom\""}</code> |  |
 | `wrap`? | `boolean` |  |
@@ -596,7 +596,7 @@ Workbook font; default Calibri 11
 | `fontSize`? | `number` (min 6, max 48) |  |
 | `fontColor`? | `string` |  |
 | `fill`? | `string` |  |
-| `numFmt`? | `string` (max 255 chars) |  |
+| `numFmt`? | `string` (max 255 chars) | Excel format code (#,##0, 0.0%, mmm yy) or a preset: currency:USD (2 decimals), currency:USD:0 (whole amounts, best for plans, budgets and P&L lines), thousands, millions, percent:1, integer, decimal:2, date |
 | `align`? | <code>{"\"left\" \x7c \"center\" \x7c \"right\""}</code> |  |
 | `valign`? | <code>{"\"top\" \x7c \"middle\" \x7c \"bottom\""}</code> |  |
 | `wrap`? | `boolean` |  |
@@ -621,7 +621,7 @@ Workbook font; default Calibri 11
 | Field | Type | Description |
 |---|---|---|
 | `header` | `string` (max 255 chars) |  |
-| `numFmt`? | `string` (max 255 chars) |  |
+| `numFmt`? | `string` (max 255 chars) | Excel format code (#,##0, 0.0%, mmm yy) or a preset: currency:USD (2 decimals), currency:USD:0 (whole amounts, best for plans, budgets and P&L lines), thousands, millions, percent:1, integer, decimal:2, date |
 | `role`? | <code>{"\"input\" \x7c \"calc\" \x7c \"link\" \x7c \"header\" \x7c \"label\" \x7c \"total\" \x7c \"note\""}</code> |  |
 | `width`? | `number` (min 1, max 255) |  |
 | `total`? | <code>{"\"sum\" \x7c \"average\" \x7c \"count\" \x7c \"min\" \x7c \"max\" \x7c \"none\""}</code> |  |
@@ -763,7 +763,7 @@ Workbook font; default Calibri 11
 | Field | Type | Description |
 |---|---|---|
 | `title`? | `string` (max 255 chars) |  |
-| `numFmt`? | `string` (max 255 chars) |  |
+| `numFmt`? | `string` (max 255 chars) | Excel format code (#,##0, 0.0%, mmm yy) or a preset: currency:USD (2 decimals), currency:USD:0 (whole amounts, best for plans, budgets and P&L lines), thousands, millions, percent:1, integer, decimal:2, date |
 
 #### `sheets[].charts[].y2Axis`
 
@@ -772,7 +772,7 @@ The secondary value axis
 | Field | Type | Description |
 |---|---|---|
 | `title`? | `string` (max 255 chars) |  |
-| `numFmt`? | `string` (max 255 chars) |  |
+| `numFmt`? | `string` (max 255 chars) | Excel format code (#,##0, 0.0%, mmm yy) or a preset: currency:USD (2 decimals), currency:USD:0 (whole amounts, best for plans, budgets and P&L lines), thousands, millions, percent:1, integer, decimal:2, date |
 
 #### `sheets[].charts[].xAxis`
 

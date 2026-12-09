@@ -56,8 +56,8 @@ describe("editDocument on a hand-written document", () => {
       }),
     );
     const xml = doc(r.bytes);
-    expect(xml).toMatch(/<w:del w:id="\d+" w:author="Legal team" w:date="2026-11-22T10:00:00Z"><w:r><w:delText xml:space="preserve">30 days<\/w:delText><\/w:r><\/w:del>/);
-    expect(xml).toMatch(/<w:ins w:id="\d+" w:author="Legal team" w:date="2026-11-22T10:00:00Z"><w:r><w:t xml:space="preserve">14 days<\/w:t><\/w:r><\/w:ins>/);
+    // Only the word that changes is marked; " days" stays as it was.
+    expect(xml).toMatch(/<w:del w:id="\d+" w:author="Legal team" w:date="2026-11-22T10:00:00Z"><w:r><w:delText xml:space="preserve">30<\/w:delText><\/w:r><\/w:del><w:ins w:id="\d+" w:author="Legal team" w:date="2026-11-22T10:00:00Z"><w:r><w:t xml:space="preserve">14<\/w:t><\/w:r><\/w:ins><w:r><w:t xml:space="preserve"> days/);
     expect(xml).toContain("Interest is 8% a year.");
     expect(xml).toMatch(/<w:pPr><w:rPr><w:ins w:id="\d+" w:author="Legal team"/);
     // The deleted section stays in the file, marked deleted, table rows too.
@@ -99,6 +99,73 @@ describe("editDocument on a hand-written document", () => {
     expect(t.indexOf("Discounts")).toBeGreaterThan(t.indexOf("Late invoices carry interest."));
     expect(t.indexOf("Discounts")).toBeLessThan(t.indexOf("Term"));
     expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
+  });
+
+  it("an item inserted next to a numbered list continues it instead of starting at 1", async () => {
+    const r = ok(await editDocument(src, { ops: [{ op: "insert_blocks", anchor: { text: "Second item" }, position: "after", blocks: [{ kind: "list", style: "number", items: ["Third item"] }] }] }));
+    const xml = doc(r.bytes);
+    expect(xml).toMatch(/<w:pStyle w:val="ListParagraph"\/><w:numPr><w:ilvl w:val="0"\/><w:numId w:val="1"\/><\/w:numPr><\/w:pPr><w:r><w:t xml:space="preserve">Third item/);
+    // No new list was made.
+    expect(new OfficePackage(r.bytes).need("word/numbering.xml")).not.toContain('w:numId="2"');
+    // Inserted before the first item, it takes the list's numbering too; restart: true starts a new list.
+    const before = ok(await editDocument(src, { ops: [{ op: "insert_blocks", anchor: { text: "First item" }, position: "before", blocks: [{ kind: "list", style: "number", items: ["Zeroth item"] }] }] }));
+    expect(doc(before.bytes)).toMatch(/<w:numId w:val="1"\/><\/w:numPr><\/w:pPr><w:r><w:t xml:space="preserve">Zeroth item/);
+    // A bullet list next to a numbered one is its own list.
+    const bullets = ok(await editDocument(src, { ops: [{ op: "insert_blocks", anchor: { text: "Second item" }, position: "after", blocks: [{ kind: "list", style: "bullet", items: ["Aside"] }] }] }));
+    expect(doc(bullets.bytes)).not.toMatch(/<w:numId w:val="1"\/><\/w:numPr><\/w:pPr><w:r><w:t xml:space="preserve">Aside/);
+  });
+
+  it("replacing text across bold and plain runs keeps each kept character's formatting", async () => {
+    const pkg = new OfficePackage(src);
+    pkg.write("word/document.xml", pkg.need("word/document.xml").replace('<w:r><w:t xml:space="preserve">Invoices are due in 30 days.</w:t></w:r>', '<w:r><w:t xml:space="preserve">Open at </w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">8:00</w:t></w:r><w:r><w:t xml:space="preserve"> am.</w:t></w:r>'));
+    const r = ok(await editDocument(pkg.save().bytes, { ops: [{ op: "replace_text", find: "8:00 am", replace: "5:00 am" }] }));
+    const xml = doc(r.bytes);
+    expect(xml).toContain('<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">5:00</w:t></w:r><w:r><w:t xml:space="preserve"> am.</w:t></w:r>');
+  });
+
+  it("a tracked paragraph rewrite marks only the words that change", async () => {
+    const r = ok(
+      await editDocument(src, {
+        track: { author: "Legal team", date: "2026-11-22T10:00:00Z" },
+        ops: [{ op: "replace_paragraph", anchor: { text: "Invoices are due" }, text: "Invoices are due in 14 calendar days." }],
+      }),
+    );
+    const xml = doc(r.bytes);
+    expect(xml).toContain('<w:t xml:space="preserve">Invoices are due in </w:t>');
+    expect(xml).toMatch(/<w:delText xml:space="preserve">30<\/w:delText>/);
+    expect(xml).toMatch(/<w:ins [^>]*><w:r><w:t xml:space="preserve">14 calendar<\/w:t><\/w:r><\/w:ins>/);
+    expect(xml).not.toContain('<w:delText xml:space="preserve">Invoices');
+    expect(r.changes[0]).toContain("word by word");
+    // A rewrite that keeps little of the old text is one replacement.
+    const all = ok(await editDocument(src, { track: { author: "Legal team" }, ops: [{ op: "replace_paragraph", anchor: { text: "Invoices are due" }, text: "Payment terms follow the master agreement." }] }));
+    expect(doc(all.bytes)).toContain('<w:delText xml:space="preserve">Invoices are due in 30 days.</w:delText>');
+    expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
+  });
+
+  it("add_table_row copies the look of the row it follows", async () => {
+    const r = ok(await editDocument(src, { ops: [{ op: "add_table_row", after: "Start", values: ["End", "{{End date}}"] }] }));
+    const xml = doc(r.bytes);
+    expect(xml).toMatch(/<w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">Start<\/w:t><\/w:r><\/w:p><\/w:tc><w:tc><w:p><w:r><w:t xml:space="preserve">\{\{Start date\}\}<\/w:t><\/w:r><\/w:p><\/w:tc><\/w:tr><w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">End<\/w:t>/);
+    expect(await text(r.bytes)).toContain("End");
+    const tracked = ok(await editDocument(src, { track: { author: "Legal team" }, ops: [{ op: "add_table_row", after: "start", values: ["End"] }] }));
+    expect(doc(tracked.bytes)).toMatch(/<w:tr><w:trPr><w:ins w:id="\d+" w:author="Legal team"/);
+    const missing = await editDocument(src, { ops: [{ op: "add_table_row", after: "Stat", values: ["x"] }] });
+    expect(missing).toMatchObject({ ok: false, candidates: expect.arrayContaining(["Start"]) });
+    expect((await validatePackage(tracked.bytes, "docx")).issues).toEqual([]);
+  });
+
+  it("add_comment anchors a comment on text that spans runs", async () => {
+    const r = ok(await editDocument(src, { ops: [{ op: "add_comment", on: "monthly report", text: "Which day exactly?", author: "Ana Ruiz" }] }));
+    const pkg = new OfficePackage(r.bytes);
+    const xml = pkg.need("word/document.xml");
+    expect(xml).toMatch(/<w:commentRangeStart w:id="0"\/><w:r><w:t xml:space="preserve">Acme sends a mon/);
+    expect(xml).toContain('<w:commentRangeEnd w:id="0"/><w:r><w:commentReference w:id="0"/></w:r>');
+    const comments = pkg.need("word/comments.xml");
+    expect(comments).toMatch(/<w:comment w:id="0" w:author="Ana Ruiz" w:date="[^"]+" w:initials="AR"><w:p><w:r><w:t xml:space="preserve">Which day exactly\?<\/w:t>/);
+    expect(pkg.need("[Content_Types].xml")).toContain("/word/comments.xml");
+    expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
+    const none = await editDocument(src, { ops: [{ op: "add_comment", on: "no such words", text: "x", author: "A" }] });
+    expect(none).toMatchObject({ ok: false, error: expect.stringContaining("No paragraph contains") });
   });
 
   it("deletes a section and its subsections", async () => {
@@ -147,6 +214,26 @@ describe("editDocument on a compiled document", () => {
     expect(cmp.changed).toEqual(["word/document.xml", "word/numbering.xml"].filter((n) => cmp.changed.includes(n)));
     expect(cmp.recompressed).toEqual([]);
     expect(await text(r.bytes)).toContain("Contacts");
+    expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
+  });
+});
+
+describe("inserting a clause into a made contract", () => {
+  it("continues the clause numbering at the neighbour's level (3.3 is followed by 3.4)", async () => {
+    const built = await buildDocument(
+      {
+        title: "Service agreement",
+        blocks: [
+          { kind: "list", style: "clauses", items: [{ text: "Scope", level: 0 }, { text: "Services", level: 1 }, { text: "Support", level: 1 }, { text: "Fees", level: 0 }, { text: "Monthly fee", level: 1 }] },
+        ],
+      },
+    );
+    if (!built.ok) throw new Error(built.feedback);
+    const before = doc(built.bytes);
+    const numOf = (xml: string, t: string) => new RegExp(`<w:ilvl w:val="(\\d)"/><w:numId w:val="(\\d+)"/>(?:(?!</w:p>).)*?${t}`, "s").exec(xml)?.slice(1, 3);
+    const [lvl, id] = numOf(before, "Support")!;
+    const r = ok(await editDocument(built.bytes, { ops: [{ op: "insert_blocks", anchor: { text: "Support" }, position: "after", blocks: [{ kind: "list", style: "clauses", items: ["Response times"] }] }] }));
+    expect(numOf(doc(r.bytes), "Response times")).toEqual([lvl, id]);
     expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
   });
 });

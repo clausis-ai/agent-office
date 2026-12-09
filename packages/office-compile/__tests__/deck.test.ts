@@ -83,9 +83,10 @@ describe("golden: EXAMPLE_DECK_SPEC", () => {
     expect(slides).toHaveLength(10);
     const xml = await Promise.all(slides.map(read));
 
-    // Content slides put their title in the master's title placeholder (outline view, screen readers).
+    // Every slide but the section dividers puts its title in a title placeholder (outline view, screen readers):
+    // content slides in the content master's, the title and closing slides in the cover master's.
     const titled = xml.filter((x) => /<p:ph idx="\d+" type="title"\/>/.test(x)).length;
-    expect(titled).toBe(7);
+    expect(titled).toBe(9);
     // Every run and paragraph end carries the deck language; nothing else appears.
     const langs = xml.flatMap((x) => [...x.matchAll(/<a:(?:rPr|endParaRPr)\b[^>]*>/g)].map((m) => /lang="([^"]+)"/.exec(m[0])?.[1]));
     expect(langs.length).toBeGreaterThan(40);

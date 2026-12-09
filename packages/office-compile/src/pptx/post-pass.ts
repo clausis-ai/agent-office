@@ -1,6 +1,7 @@
 import { luminance, PALETTE, splitPlaceholders } from "@vatsonai/office-spec";
 import { rasteriseSvg } from "@vatsonai/office-render";
 import JSZip from "jszip";
+import { chartPalette, mix } from "./layout";
 
 // Zip post-pass over pptxgenjs output: drop content-type overrides that point
 // at parts the engine never wrote (it declares one slideMaster override per
@@ -12,9 +13,23 @@ import JSZip from "jszip";
 // with bodies) already used, and a duplicate id is a package error. The
 // workbooks embedded behind charts lose the engine's name as their author.
 
-export async function postProcessDeck(bytes: Uint8Array, lang: string, bodyFont: string): Promise<Uint8Array> {
+/** The deck's look, written into the theme part so new shapes, charts and slides made in PowerPoint match. */
+export interface DeckThemeParts {
+  headFont: string;
+  colors: { ink: string; paper: string; accent: string; accent2: string; muted: string };
+}
+
+export async function postProcessDeck(bytes: Uint8Array, lang: string, bodyFont: string, theme?: DeckThemeParts): Promise<Uint8Array> {
   const zip = await JSZip.loadAsync(bytes);
   const parts = new Set(Object.keys(zip.files).filter((n) => !zip.files[n].dir));
+
+  if (theme) {
+    for (const part of [...parts].filter((p) => /^ppt\/theme\/theme\d+\.xml$/.test(p))) {
+      const xml = await zip.file(part)!.async("string");
+      const next = deckTheme(xml, theme, bodyFont);
+      if (next !== xml) zip.file(part, next);
+    }
+  }
 
   const ctFile = zip.file("[Content_Types].xml");
   if (ctFile) {
@@ -93,14 +108,55 @@ export async function svgFallbacks(zip: JSZip, parts: readonly string[]): Promis
 }
 
 /**
+ * The theme part: pptxgenjs keeps the default Office colours and fonts there
+ * while every slide hard-codes the spec's. Text and background become ink and
+ * paper, the six accents follow the chart palette, and the heading and body
+ * fonts are the spec's, so the colour menu, new charts and new slides match.
+ */
+export function deckTheme(xml: string, theme: DeckThemeParts, bodyFont: string): string {
+  const c = theme.colors;
+  const accents = chartPalette(c, 6);
+  const slots: Record<string, string> = {
+    dk1: c.ink,
+    lt1: c.paper,
+    dk2: mix(c.ink, c.accent, 0.3),
+    lt2: mix(c.paper, c.accent, 0.08),
+    accent1: accents[0]!,
+    accent2: accents[1]!,
+    accent3: accents[2]!,
+    accent4: accents[3]!,
+    accent5: accents[4]!,
+    accent6: accents[5]!,
+  };
+  let out = xml;
+  for (const [slot, hex] of Object.entries(slots)) {
+    out = out.replace(new RegExp(`<a:${slot}>[\\s\\S]*?</a:${slot}>`), `<a:${slot}><a:srgbClr val="${hex.toUpperCase()}"/></a:${slot}>`);
+  }
+  const font = (tag: string, face: string) => {
+    out = out.replace(new RegExp(`(<a:${tag}>\\s*<a:latin\\b[^>]*?\\btypeface=)"[^"]*"`), `$1"${escapeAttr(face)}"`);
+  };
+  font("majorFont", theme.headFont);
+  font("minorFont", bodyFont);
+  return out;
+}
+
+/**
  * The invisible base of a waterfall (stacked columns whose first series is
  * named U+2063): no fill, no line, no legend entry.
  */
 export function waterfallBase(xml: string): string {
-  const first = /<c:ser>[\s\S]*?<\/c:ser>/.exec(xml)?.[0];
+  const first = between(xml, "<c:ser>", "</c:ser>")[0];
   if (!first?.includes("<c:v>\u2063</c:v>")) return xml;
-  const hidden = first.replace(/<c:spPr>[\s\S]*?<\/c:spPr>/, "<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>");
-  let out = xml.replace(first, hidden);
+  // No fill, no line and no value labels: the base is only there to lift the other bars.
+  const hidden = replaceFirst(replaceFirst(first, "<c:spPr>", "</c:spPr>", "<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>"), "<c:dLbls>", "</c:dLbls>", '<c:dLbls><c:delete val="1"/></c:dLbls>');
+  let out = xml.replace(first, () => hidden);
+  // The decrease series holds the size of each fall: its labels read as a minus.
+  const sers = between(out, "<c:ser>", "</c:ser>");
+  const down = sers[3];
+  if (down) {
+    const signed = down.replace(/(<c:dLbls>\s*<c:numFmt formatCode=")([^"]*)"/, (_m, head: string, code: string) => `${head}${code.split(";").map((part) => (part ? `\\-${part}` : part)).join(";")}"`);
+    out = out.replace(down, () => signed);
+  }
   if (!/<c:legendEntry>/.test(out)) out = out.replace(/(<c:legend>\s*<c:legendPos [^>]*\/>)/, "$1<c:legendEntry><c:idx val=\"0\"/><c:delete val=\"1\"/></c:legendEntry>");
   return out;
 }
@@ -298,4 +354,25 @@ export function stampLang(xml: string, lang: string): string {
 
 function escapeAttr(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+/** Every `open…close` span in order, found by plain search so the time stays linear. */
+function between(xml: string, open: string, close: string): string[] {
+  const out: string[] = [];
+  let from = 0;
+  for (;;) {
+    const a = xml.indexOf(open, from);
+    if (a < 0) return out;
+    const z = xml.indexOf(close, a + open.length);
+    if (z < 0) return out;
+    out.push(xml.slice(a, z + close.length));
+    from = z + close.length;
+  }
+}
+
+/** Replaces the first `open…close` span with `text`. */
+function replaceFirst(xml: string, open: string, close: string, text: string): string {
+  const a = xml.indexOf(open);
+  const z = a < 0 ? -1 : xml.indexOf(close, a + open.length);
+  return z < 0 ? xml : xml.slice(0, a) + text + xml.slice(z + close.length);
 }

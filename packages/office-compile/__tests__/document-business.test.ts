@@ -176,7 +176,7 @@ describe("contents, bookmarks and notes", () => {
     ],
   };
 
-  it("pre-fills the contents with the headings and estimated page numbers, and asks Word to update fields on open", async () => {
+  it("pre-fills the contents with the headings and estimated page numbers, so Word need not ask to update fields on open", async () => {
     const { doc, read } = await parts((await build(spec)).bytes);
     expect(doc).toContain('<w:docPartGallery w:val="Table of Contents"/>');
     expect(doc).toContain("TOC \\h \\o &quot;1-2&quot;");
@@ -187,7 +187,7 @@ describe("contents, bookmarks and notes", () => {
     // Page numbers written into the PAGEREF fields: Outlook is on page 2.
     expect(toc).toMatch(/PAGEREF[^<]*<\/w:instrText>.*?<w:t[^>]*>1<\/w:t>/);
     expect(toc).toMatch(/Outlook.*PAGEREF.*?<w:t[^>]*>2<\/w:t>/);
-    expect(await read("word/settings.xml")).toContain("<w:updateFields/>");
+    expect(await read("word/settings.xml")).not.toContain("updateFields");
     expect(doc).toMatch(/<w:pStyle w:val="TOCHeading"\/>.*?Contents/);
   });
 

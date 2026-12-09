@@ -33,8 +33,18 @@ export function formatRef(p: CellPos): string {
   return `${numToCol(p.col)}${p.row}`;
 }
 
-/** What happens to rows: `at` is the first affected row (1-based). */
-export type RowOp = { kind: "insert"; at: number; count: number } | { kind: "delete"; at: number; count: number };
+/**
+ * What happens to rows: `at` is the first affected row (1-based). An insert
+ * with `grow` also stretches every range that ends on the row right above
+ * `at`: the new rows join the block above them, as when a line is added
+ * after the last line of a list that has a total under it.
+ */
+export type RowOp = { kind: "insert"; at: number; count: number; grow?: boolean } | { kind: "delete"; at: number; count: number };
+
+/** The same op without `grow`: for parts that must not stretch (merged cells, a formula's own range). */
+export function noGrow(op: RowOp): RowOp {
+  return op.kind === "insert" && op.grow ? { kind: "insert", at: op.at, count: op.count } : op;
+}
 
 /** A row after the op, or null when it was deleted. */
 export function mapRow(row: number, op: RowOp): number | null {
@@ -47,7 +57,10 @@ export function mapRow(row: number, op: RowOp): number | null {
 
 /** A row span after the op, or null when all of it was deleted. */
 export function mapSpan(a: number, b: number, op: RowOp): [number, number] | null {
-  if (op.kind === "insert") return [a >= op.at ? a + op.count : a, b >= op.at ? b + op.count : b];
+  if (op.kind === "insert") {
+    if (op.grow && b === op.at - 1 && a < b) return [a, b + op.count];
+    return [a >= op.at ? a + op.count : a, b >= op.at ? b + op.count : b];
+  }
   const last = op.at + op.count - 1;
   if (a >= op.at && b <= last) return null;
   const na = a < op.at ? a : a > last ? a - op.count : op.at;
@@ -88,6 +101,8 @@ export function quoteSheet(name: string): string {
 export interface FormulaContext {
   /** Sheet the formula sits on; refs without a sheet prefix belong to it. Undefined for defined names and charts. */
   sheet?: string;
+  /** Row the formula sits on. A range on its own sheet that holds this row does not grow: it is a running sum, not a total. */
+  row?: number;
 }
 
 export type RefRewrite = (ref: { sheet: string | undefined; range: string }) => { sheet?: string; range: string | null };
@@ -177,11 +192,22 @@ const lower = (s: string | undefined) => s?.toLowerCase();
 
 /** Shifts the refs that point at `sheet` after a row op on it. */
 export function shiftFormula(formula: string, ctx: FormulaContext, sheet: string, op: RowOp): string {
+  const home = lower(ctx.sheet) === lower(sheet) && ctx.row !== undefined;
   return rewriteFormula(formula, ({ sheet: s, range }) => {
     const target = s ?? ctx.sheet;
     if (lower(target) !== lower(sheet)) return { range };
+    if (home && op.kind === "insert" && op.grow && holdsRow(range, ctx.row!)) return { range: shiftRange(range, noGrow(op)) };
     return { range: shiftRange(range, op) };
   });
+}
+
+/** A range whose rows include `row`. */
+function holdsRow(range: string, row: number): boolean {
+  const m = /^\$?[A-Za-z]{0,3}\$?(\d+)?(?::\$?[A-Za-z]{0,3}\$?(\d+)?)?$/.exec(range);
+  if (!m?.[1]) return false;
+  const a = Number(m[1]);
+  const b = m[2] ? Number(m[2]) : a;
+  return row >= Math.min(a, b) && row <= Math.max(a, b);
 }
 
 /** Renames a sheet in every ref that names it. */

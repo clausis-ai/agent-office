@@ -4,6 +4,7 @@ import {
   CommentReference,
   DeletedTextRun,
   EndnoteReferenceRun,
+  ExternalHyperlink,
   FootnoteReferenceRun,
   type ICommentOptions,
   InsertedTextRun,
@@ -47,6 +48,7 @@ export function changeDate(date: string): string {
 export interface RunBase {
   bold?: boolean;
   italics?: boolean;
+  underline?: Record<string, never>;
   size?: number;
   color?: string;
 }
@@ -157,12 +159,23 @@ function run(review: Review, options: IRunOptions & { text: string }, change?: C
   return change.kind === "insert" ? new InsertedTextRun({ ...options, ...attrs }) : new DeletedTextRun({ ...options, ...attrs });
 }
 
-/** Runs of one text: every `[[x]]` becomes a marked `[[x]]` run. */
+/** Runs of one text: every `[[x]]` becomes a marked `[[x]]` run, every "\n" a line break. */
 export function textRuns(review: Review, text: string, base: RunBase = {}, change?: Change): ParagraphChild[] {
-  return splitPlaceholders(text)
-    .filter((p) => p.text !== "")
-    .map((p) => run(review, { ...base, text: p.text, ...(p.placeholder ? placeholderLook(base) : {}) }, change));
+  return text.split(/\r?\n/).flatMap((line, i) => {
+    const parts = splitPlaceholders(line)
+      .filter((p) => p.text !== "")
+      .map((p) => ({ ...base, text: p.text, ...(p.placeholder ? placeholderLook(base) : {}) }) as IRunOptions & { text: string });
+    if (i > 0) {
+      // The break rides the first run of the line; an empty line is a break on its own.
+      if (parts.length === 0) parts.push({ ...base, text: "" });
+      parts[0] = { ...parts[0]!, break: 1 };
+    }
+    return parts.map((options) => run(review, options, change));
+  });
 }
+
+/** Link look: the theme's hyperlink colour and an underline. */
+const LINK_RUN = { style: "Hyperlink" } as const;
 
 /** Runs of inline content with their marks. `change` is the whole block's tracked change, when it has one. */
 export function inlineRuns(review: Review, inline: Inline, change?: Change, base: RunBase = {}): ParagraphChild[] {
@@ -171,7 +184,7 @@ export function inlineRuns(review: Review, inline: Inline, change?: Change, base
     if (typeof r === "string") return textRuns(review, r, base, change);
     const own: Change | undefined = r.ins ? { kind: "insert", author: r.author, date: r.date } : r.del ? { kind: "delete", author: r.author, date: r.date } : undefined;
     const effective = change ?? own;
-    const style = { ...base, bold: r.bold ?? base.bold, italics: r.italic ?? base.italics };
+    const style = { ...base, bold: r.bold ?? base.bold, italics: r.italic ?? base.italics, ...(r.underline ? { underline: {} } : {}), ...(r.link ? LINK_RUN : {}) };
     // The formatting before the change: this run's, with what `was` names in place.
     const before = r.was && { bold: r.was.bold ?? style.bold, italics: r.was.italic ?? style.italics };
     const formatChange = before && !effective ? { ...review.attributes({ author: r.author, date: r.date }), ...(before.bold === undefined ? {} : { bold: before.bold }), ...(before.italics === undefined ? {} : { italics: before.italics }) } : undefined;
@@ -182,7 +195,8 @@ export function inlineRuns(review: Review, inline: Inline, change?: Change, base
     const notes: ParagraphChild[] = [];
     if (r.footnote) notes.push(new FootnoteReferenceRun({ children: [new Paragraph({ style: "FootnoteText", children: textRuns(review, r.footnote) })] }));
     if (r.endnote) notes.push(new EndnoteReferenceRun({ children: [new Paragraph({ style: "EndnoteText", children: textRuns(review, r.endnote) })] }));
-    return review.anchor(r.comment, [...body, ...notes]);
+    const linked = r.link ? [new ExternalHyperlink({ link: r.link, children: body as TextRun[] })] : body;
+    return review.anchor(r.comment, [...linked, ...notes]);
   });
 }
 

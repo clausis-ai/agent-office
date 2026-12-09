@@ -28,7 +28,9 @@ import {
   MAX_READ_BYTES,
   MEDIA_TYPES,
   officeGuide,
+  officePlaybooks,
   type OutputKind,
+  playbookMarkdown,
   previewFileInput,
   previewResultText,
   readFileCapped,
@@ -132,7 +134,8 @@ export const fileUri = (filename: string) => `office://output/${encodeURICompone
 const INSTRUCTIONS =
   "Tools to create Excel, PowerPoint, Word and CSV files from a typed spec; to read .docx, .xlsx, .pptx and .csv files as text; to check a file's layout, read its style, export it to PDF and edit it in place of rebuilding it. " +
   "Created files are saved to a folder on this computer; each result gives the path, a summary and findings to fix. " +
-  "The office-files prompt has the full guidance on which tool to pick and how to write a good spec.";
+  "The office-files prompt has the full guidance on which tool to pick and how to write a good spec. " +
+  "Playbooks for common jobs (a financial model, a report, a contract redline, a pitch deck, editing a person's file) are prompts named office-playbook-<name> and resources at office://playbooks/<name>.";
 
 /** Settings after defaults, with absolute folders. */
 export interface ResolvedOptions {
@@ -162,8 +165,8 @@ export function resolveOptions(options: OfficeMcpOptions = {}): ResolvedOptions 
 }
 
 /**
- * Makes an MCP server with the eleven tools, the `office-files` prompt and a
- * resource per made file. Use it as the factory of `serveStdio` or
+ * Makes an MCP server with the eleven tools, the `office-files` prompt, a
+ * prompt and a resource per playbook, and a resource per made file. Use it as the factory of `serveStdio` or
  * `createMcpHandler` (`() => createOfficeServer(options)`) to serve both the
  * 2026-07-28 protocol and 2025-era clients.
  */
@@ -324,6 +327,28 @@ export function createOfficeServer(options: OfficeMcpOptions = {}): McpServer {
     "office-files",
     { title: "Office files guidance", description: "Which Office tool to pick and how to write a good workbook, deck, document or CSV spec." },
     () => ({ messages: [{ role: "user", content: { type: "text", text: officeGuide() } }] }),
+  );
+
+  // One prompt and one resource per playbook: the steps, checks and a complete example call for a common job.
+  const playbooks = officePlaybooks();
+  for (const playbook of playbooks) {
+    server.registerPrompt(
+      `office-playbook-${playbook.name}`,
+      { title: playbook.title, description: playbook.when },
+      () => ({ messages: [{ role: "user", content: { type: "text", text: playbookMarkdown(playbook, playbooks) } }] }),
+    );
+  }
+  server.registerResource(
+    "office-playbooks",
+    new ResourceTemplate("office://playbooks/{name}", {
+      list: async () => ({ resources: playbooks.map((p) => ({ uri: `office://playbooks/${p.name}`, name: p.title, description: p.when, mimeType: "text/markdown" })) }),
+    }),
+    { title: "Office playbooks", description: "Steps, checks and a complete example call for common Office jobs" },
+    async (uri, { name }) => {
+      const playbook = playbooks.find((p) => p.name === String(name));
+      if (!playbook) throw new Error(`No playbook named ${String(name)}; the playbooks are: ${playbooks.map((p) => p.name).join(", ")}.`);
+      return { contents: [{ uri: uri.href, mimeType: "text/markdown", text: playbookMarkdown(playbook, playbooks) }] };
+    },
   );
 
   server.registerResource(

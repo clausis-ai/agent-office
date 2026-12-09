@@ -201,6 +201,16 @@ the fact, not a guess at it.
 - The `subtitle` is the one metadata line under the title (company, effective
   date, owner). Meeting details (date, time, place, chair, minutes taken by)
   are a two-column table, not loose lines. A footer only when asked.
+- A letter or a memo has no big title: `titleStyle: "none"` (`title` then
+  only names the file). A long report or a contract may open on a title page:
+  `titleStyle: "cover"`.
+- Write a line break inside a paragraph as "\n": an address block, the lines
+  of a signature, a sender block.
+- Label-value blocks (To, From, Date, Subject in a memo; the parties of an
+  agreement) and signature blocks are a `table` with `header: false`: no
+  header row and no rules. `widths` (percent per column) sets the label
+  column narrow, e.g. `[25, 75]`.
+- A web address or email that the reader should open is a run with `link`.
 - A short policy, letter or set of minutes fits one page: if the preview finds
   a page spill, merge short sections or cut repeated lines.
 - Set `lang` to the language of the text. Write dates and amounts the way that
@@ -266,6 +276,18 @@ or spaced dashes, titles included; use a comma ("Budget vs actual, October
 write anything in the file that says how it was made. Leave `author` and
 `company` out unless the person gave them; never put a model, a program or
 "AI" there.
+
+## Playbooks
+
+Before you start one of these jobs, read its playbook: what the finished file
+holds, the steps, the checks, and a complete example call.
+
+| The job | Read |
+|---|---|
+| A report, proposal, business case, plan, white paper, study or any document of more than a page that someone reads to decide or understand. | [A report or proposal](references/report.md) |
+| A business letter, a cover letter, a notice to a customer or employee, an internal memo or a short announcement. | [A letter or memo](references/letter-memo.md) |
+| An agreement, terms, a policy with numbered rules, or a request to review, mark up or redline a contract. | [A contract draft or a redline](references/contract-redline.md) |
+| The person attached a .docx and asks to update text, fill in a template, add or remove sections, or rewrite parts of it. | [Changing a document the person gave you](references/editing-documents.md) |
 
 ## Setup
 

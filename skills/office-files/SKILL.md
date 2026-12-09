@@ -282,6 +282,13 @@ the fact, not a guess at it.
 - Tables on slides stay small (about six rows). Larger tables belong in a
   workbook.
 - A `quote` is only the person's real quote. Images need `alt`.
+- A rate beside amounts on one chart (churn beside users, margin beside
+  revenue): the rate's series has `secondaryAxis: true`, `numFmt` is the
+  amounts' format (`#,##0`) and `secondaryNumFmt` the rate's (`0%`), with
+  the rate stored as a share (4% as 0.04). A series that must keep a brand
+  colour sets `color`.
+- Cards that are not a sequence or a ranking (team members, options) set
+  `numbered: false`.
 
 ## PDF
 
@@ -300,6 +307,16 @@ the fact, not a guess at it.
 - The `subtitle` is the one metadata line under the title (company, effective
   date, owner). Meeting details (date, time, place, chair, minutes taken by)
   are a two-column table, not loose lines. A footer only when asked.
+- A letter or a memo has no big title: `titleStyle: "none"` (`title` then
+  only names the file). A long report or a contract may open on a title page:
+  `titleStyle: "cover"`.
+- Write a line break inside a paragraph as "\n": an address block, the lines
+  of a signature, a sender block.
+- Label-value blocks (To, From, Date, Subject in a memo; the parties of an
+  agreement) and signature blocks are a `table` with `header: false`: no
+  header row and no rules. `widths` (percent per column) sets the label
+  column narrow, e.g. `[25, 75]`.
+- A web address or email that the reader should open is a run with `link`.
 - A short policy, letter or set of minutes fits one page: if the preview finds
   a page spill, merge short sections or cut repeated lines.
 - Set `lang` to the language of the text. Write dates and amounts the way that
@@ -379,6 +396,25 @@ or spaced dashes, titles included; use a comma ("Budget vs actual, October
 write anything in the file that says how it was made. Leave `author` and
 `company` out unless the person gave them; never put a model, a program or
 "AI" there.
+
+## Playbooks
+
+Before you start one of these jobs, read its playbook: what the finished file
+holds, the steps, the checks, and a complete example call.
+
+| The job | Read |
+|---|---|
+| A forecast, budget, business plan, cash plan, pricing model or anything where numbers follow from assumptions over time. | [A financial model or forecast](references/financial-model.md) |
+| Sales, orders, expenses, survey answers, logs or any list of records the person wants summed, compared, ranked or charted. | [Analysing a list of records](references/data-analysis.md) |
+| A task list, project plan, issue log, risk register, inventory, contact list or any list people will keep updating. | [A tracker or register](references/tracker.md) |
+| The person attached an .xlsx and asks to update figures, add rows, sheets or months, fix formulas or change a chart. | [Changing a workbook the person gave you](references/editing-workbooks.md) |
+| A report, proposal, business case, plan, white paper, study or any document of more than a page that someone reads to decide or understand. | [A report or proposal](references/report.md) |
+| A business letter, a cover letter, a notice to a customer or employee, an internal memo or a short announcement. | [A letter or memo](references/letter-memo.md) |
+| An agreement, terms, a policy with numbered rules, or a request to review, mark up or redline a contract. | [A contract draft or a redline](references/contract-redline.md) |
+| The person attached a .docx and asks to update text, fill in a template, add or remove sections, or rewrite parts of it. | [Changing a document the person gave you](references/editing-documents.md) |
+| An investor pitch, a sales pitch, a proposal to management or any deck that asks the audience for money, a yes or a next step. | [A pitch or proposal deck](references/pitch-deck.md) |
+| A monthly, quarterly or yearly review, a board update, a project status report or any deck that reports results to a meeting. | [A results or business review](references/business-review.md) |
+| The person attached a .pptx and asks to update figures or text, add, remove or reorder slides, or refresh a chart. | [Changing a deck the person gave you](references/editing-decks.md) |
 
 ## Setup
 
