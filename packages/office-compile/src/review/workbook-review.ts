@@ -131,19 +131,57 @@ const SHEET_PREFIX = String.raw`(?:'((?:[^']|'')+)'|([A-Za-z_À-ɏ][A-Za-z0-9_.�
 const A1 = String.raw`\$?[A-Za-z]{1,3}\$?\d{1,7}`;
 const REF_RE = new RegExp(String.raw`(?<![A-Za-z0-9_.À-ɏ])(?:${SHEET_PREFIX})?(${A1}(?::${A1})?)(?![A-Za-z0-9_(À-ɏ])`, "g");
 
+/**
+ * Integer arguments that count periods or positions, not amounts or rates:
+ * function name -> zero-based argument indexes (`IPMT(rate, per, ...)`: per).
+ */
+const PERIOD_ARGS: Record<string, readonly number[]> = {
+  IPMT: [1], PPMT: [1], CUMIPMT: [3, 4], CUMPRINC: [3, 4], EDATE: [1], EOMONTH: [1],
+  OFFSET: [1, 2, 3, 4], INDEX: [1, 2], CHOOSE: [0], LARGE: [1], SMALL: [1], ROUND: [1], ROUNDUP: [1], ROUNDDOWN: [1],
+};
+
+/** Largest period count read as a position: 100 years of months. */
+const MAX_PERIOD = 1200;
+
 /** W2: numeric constants typed into a formula. */
 export function hardCodedLiterals(raw: string): number[] {
   const code = formulaCode(raw)
     .replace(new RegExp(SHEET_PREFIX, "g"), "")
-    .replace(new RegExp(String.raw`(?<![A-Za-z0-9_.])${A1}(?::${A1})?`, "g"), "R")
-    .replace(/[A-Za-z_À-ɏ][A-Za-z0-9_.À-ɏ]*/g, "N");
+    .replace(new RegExp(String.raw`(?<![A-Za-z0-9_.])${A1}(?::${A1})?`, "g"), "R");
   const out: number[] = [];
-  for (const m of code.matchAll(/(?<![\w.])(\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)(%?)/g)) {
-    const raw = Number(m[1]);
-    const n = m[2] ? raw / 100 : raw;
-    // A percent literal is a rate (only 100% is a plain "all").
-    const allowed = m[2] ? raw === 100 : allowedLiteral(raw);
-    if (!allowed && !out.includes(n)) out.push(n);
+  // Function and argument index at each point of the formula.
+  const stack: { fn: string; arg: number }[] = [];
+  let i = 0;
+  while (i < code.length) {
+    const rest = code.slice(i);
+    const name = /^[A-Za-z_À-ɏ][A-Za-z0-9_.À-ɏ]*/.exec(rest)?.[0];
+    if (name) {
+      i += name.length;
+      if (code[i] === "(") {
+        stack.push({ fn: name.replace(/^_xlfn\./i, "").toUpperCase(), arg: 0 });
+        i++;
+      }
+      continue;
+    }
+    const ch = code[i]!;
+    if (ch === "(") stack.push({ fn: "", arg: 0 });
+    else if (ch === ")") stack.pop();
+    else if (ch === "," && stack.length) stack[stack.length - 1]!.arg++;
+    const num = /^(\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)(%?)/.exec(rest);
+    if (num && !/[\w.]/.test(code[i - 1] ?? "")) {
+      const value = Number(num[1]);
+      const n = num[2] ? value / 100 : value;
+      const before = code.slice(0, i).trimEnd().slice(-1);
+      const top = stack[stack.length - 1];
+      // An exponent or a period/position argument counts periods: (1+g)^11, IPMT(r,11,n,pv), EDATE(d,11).
+      const period = !num[2] && Number.isInteger(value) && value <= MAX_PERIOD && (before === "^" || (top !== undefined && (PERIOD_ARGS[top.fn] ?? []).includes(top.arg)));
+      // A percent literal is a rate (only 100% is a plain "all").
+      const allowed = period || (num[2] ? value === 100 : allowedLiteral(value));
+      if (!allowed && !out.includes(n)) out.push(n);
+      i += num[0].length;
+      continue;
+    }
+    i++;
   }
   return out;
 }

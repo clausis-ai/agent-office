@@ -51,14 +51,15 @@ export async function writeCachedValues(
     if (!sheetValues || sheetValues.size === 0) continue;
     const xml = (await a.file(part)?.async("string")) ?? "";
     const next = xml.replace(
-      /<c r="([A-Z]+[0-9]+)"([^>]*)><f>([\s\S]*?)<\/f><v>[^<]*<\/v><\/c>/g,
-      (whole, ref: string, attrs: string, f: string) => {
+      // `<f t="array" ref="E1">` too: a dynamic-array formula (XLOOKUP, FILTER, UNIQUE) kept its 0.
+      /<c r="([A-Z]+[0-9]+)"([^>]*)>(<f\b[^>]*>)([\s\S]*?)<\/f><v>[^<]*<\/v><\/c>/g,
+      (whole, ref: string, attrs: string, open: string, f: string) => {
         const c = sheetValues.get(ref);
         if (!c) return whole;
         filled++;
         const rest = attrs.replace(/\s+t="[^"]*"/, "");
         const t = c.t === "n" ? "" : ` t="${c.t}"`;
-        return `<c r="${ref}"${rest}${t}><f>${f}</f><v>${escapeXml(c.v)}</v></c>`;
+        return `<c r="${ref}"${rest}${t}>${open}${f}</f><v>${escapeXml(c.v)}</v></c>`;
       },
     );
     a.file(part, next);
