@@ -92,3 +92,58 @@ describe("this-row references without LibreOffice", () => {
     expect(/<c r="D2"[^>]*>.*?<v>6<\/v>/.test(xml)).toBe(true);
   });
 });
+
+describe("date categories", () => {
+  it("shows the cells' date format on the category axis", async () => {
+    const { isDateFormat } = await import("../src/xlsx/compile");
+    expect(isDateFormat("mmm yy")).toBe(true);
+    expect(isDateFormat("yyyy-mm-dd")).toBe(true);
+    expect(isDateFormat("#,##0")).toBe(false);
+    expect(isDateFormat('0 "days"')).toBe(false);
+    const months = ["2027-01-01", "2027-02-01", "2027-03-01"];
+    const bytes = await compile({
+      locale: "en-US",
+      sheets: [
+        {
+          name: "Plan",
+          title: false,
+          cells: [
+            ...months.map((m, i) => ({ ref: `${"BCD"[i]}1`, value: m, style: { numFmt: "mmm yy" } })),
+            ...[10, 20, 30].map((v, i) => ({ ref: `${"BCD"[i]}2`, value: v, style: { numFmt: "#,##0" } })),
+            { ref: "A2", value: "Cash" },
+          ],
+          charts: [{ type: "column", title: "Cash by month", anchor: "A4", categories: "B1:D1", series: [{ name: "Cash", values: "B2:D2" }] }],
+        },
+      ],
+    });
+    const zip = await JSZip.loadAsync(bytes);
+    const chartPath = Object.keys(zip.files).find((p) => /^xl\/charts\/chart\d+\.xml$/.test(p))!;
+    const xml = await zip.file(chartPath)!.async("string");
+    const catAx = /<c:catAx>[\s\S]*?<\/c:catAx>|<c:dateAx>[\s\S]*?<\/c:dateAx>/.exec(xml)?.[0] ?? "";
+    expect(catAx).toContain('formatCode="mmm yy"');
+  });
+});
+
+describe("line charts", () => {
+  it("draws straight lines and keeps category labels at the bottom", async () => {
+    const bytes = await compile({
+      locale: "en-US",
+      sheets: [
+        {
+          name: "Plan",
+          title: false,
+          cells: [
+            { ref: "A1", value: "Month" }, { ref: "B1", value: "Jan" }, { ref: "C1", value: "Feb" }, { ref: "D1", value: "Mar" },
+            { ref: "A2", value: "Net cash (USD)" }, { ref: "B2", value: -50 }, { ref: "C2", value: 20 }, { ref: "D2", value: -10 },
+          ],
+          charts: [{ type: "line", title: "Net cash swings around zero", anchor: "A4", categories: "B1:D1", series: [{ name: "Net cash", values: "B2:D2" }] }],
+        },
+      ],
+    });
+    const zip = await JSZip.loadAsync(bytes);
+    const chartPath = Object.keys(zip.files).find((p) => /^xl\/charts\/chart\d+\.xml$/.test(p))!;
+    const xml = await zip.file(chartPath)!.async("string");
+    expect(xml).toContain('<c:smooth val="0"/>');
+    expect(/<c:catAx>[\s\S]*?<c:tickLblPos val="low"\/>[\s\S]*?<\/c:catAx>/.test(xml)).toBe(true);
+  });
+});

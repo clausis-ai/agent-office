@@ -487,6 +487,15 @@ export function styleChart(xml: string): string {
     if (!/<c:spPr>/.test(a)) a = a.replace(/(<c:tickLblPos\b[^>]*\/>)/, `$1${value ? NO_LINE : BASELINE}`);
     return a;
   };
+  // Category labels at the bottom of the plot, not on the zero line when values go negative.
+  const columnLike = !/<c:barDir val="bar"\/>/.test(out);
+  const low = (ax: string) => (columnLike ? ax.replace(/<c:tickLblPos val="nextTo"\/>/, '<c:tickLblPos val="low"/>') : ax);
+  out = out.replace(/<c:catAx>[\s\S]*?<\/c:catAx>/g, (ax) => low(ax));
+  out = out.replace(/<c:dateAx>[\s\S]*?<\/c:dateAx>/g, (ax) => low(ax));
+  // Straight lines between points: LibreOffice reads a missing <c:smooth> as smoothed.
+  out = out.replace(/<c:lineChart>[\s\S]*?<\/c:lineChart>/g, (chart) =>
+    chart.replace(/<c:ser>[\s\S]*?<\/c:ser>/g, (ser) => (/<c:smooth\b/.test(ser) ? ser : ser.replace(/(<c:extLst>[\s\S]*<\/c:ser>$|<\/c:ser>$)/, '<c:smooth val="0"/>$1'))),
+  );
   out = out.replace(/<c:catAx>[\s\S]*?<\/c:catAx>/g, axis("catAx"));
   out = out.replace(/<c:dateAx>[\s\S]*?<\/c:dateAx>/g, axis("dateAx"));
   out = out.replace(/<c:valAx>[\s\S]*?<\/c:valAx>/g, axis("valAx"));

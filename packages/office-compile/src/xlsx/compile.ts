@@ -583,6 +583,12 @@ function rangeSize(ref: string): number {
  * currency the header names), its table column's format, or `#,##0` when every
  * value is a whole number typed in. Undefined when it cannot be known.
  */
+/** A number format that shows a date: d, m or y outside quotes and brackets, and no digit placeholders. */
+export function isDateFormat(fmt: string): boolean {
+  const bare = fmt.replace(/"[^"]*"|\[[^\]]*\]|\\./g, "");
+  return /[dmy]/i.test(bare) && !/[0#?]/.test(bare);
+}
+
 function sourceNumFmt(ref: string, ownSheet: string, ctx: Ctx): string | undefined {
   const q = parseQualifiedRange(ref);
   if (!q) return undefined;
@@ -683,6 +689,9 @@ function insertChart(ws: X.Worksheet, sheet: SheetSpec, spec: WorkbookChartSpec,
     if (spec.yAxis?.title) valueAxis.setName(spec.yAxis.title);
     if (spec.yAxis?.numFmt) valueAxis.setNumFormat(spec.yAxis.numFmt);
     if (spec.xAxis?.title) categoryAxis.setName(spec.xAxis.title);
+    // Date categories: the axis shows the cells' date format, not serial numbers (46388).
+    const categoryFmt = spec.categories && !pie && spec.type !== "scatter" ? sourceNumFmt(spec.categories, sheet.name, ctx) : undefined;
+    if (categoryFmt && isDateFormat(categoryFmt)) categoryAxis.setNumFormat(categoryFmt);
     if (secondary) {
       // Set on both charts: the engine writes the second axis from whichever holds the secondary series.
       for (const holder of other ? [chart, other] : [chart]) {
