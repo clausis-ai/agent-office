@@ -1,7 +1,7 @@
 import { openZip } from "@vatsonai/office-read";
 import type { DeckSpec, DeckTheme, SlideKind } from "@vatsonai/office-spec";
 import { drawingColor, masterBackground, type PptxLayout, readMaster, readTheme } from "@vatsonai/office-style";
-import { contrastRatio, geometry, mix, textOn } from "../pptx/layout";
+import { contrastRatio, geometry, luminance, mix, textOn } from "../pptx/layout";
 import { copyPart, Package, type Rel } from "./package";
 import { mainPart, setCoreProperties, setMainContentType } from "./shared";
 import type { TemplateNote } from "./docx";
@@ -199,7 +199,17 @@ export async function applyPptxTemplate(ours: Uint8Array, template: Uint8Array, 
   const sy = T.cy / O.cy;
   const sf = Math.min(sx, sy);
   const g = geometry(spec.aspect);
+  const footerBox: Box = { x: g.mx * EMU * sx, y: g.footerY * EMU * sy, w: (g.cw - 1) * EMU * sx, h: 0.3 * EMU * sy };
+  const { backgroundOf, text: templateText } = layoutBackgrounds(template, master);
   const ourBody: Box = { x: g.mx * EMU * sx, y: g.bodyY * EMU * sy, w: g.cw * EMU * sx, h: (g.bodyBottom - g.bodyY) * EMU * sy };
+
+  // The spec's footer replaces footer text the template's master and layouts draw as plain text.
+  if (spec.footer) {
+    for (const part of [master.part, ...master.layouts.map((l) => l.part)]) {
+      const xml = await tpl.text(part);
+      if (xml) tpl.set(part, withoutStaticFooter(xml, T.cy));
+    }
+  }
 
   // Remove the template's slides.
   const presRels = await tpl.rels(presPart);
@@ -241,7 +251,7 @@ export async function applyPptxTemplate(ours: Uint8Array, template: Uint8Array, 
       if (copied) notesMaster = copied;
     }
     newSlides.push(target);
-    tpl.set(target, transformSlide((await tpl.text(target))!, slideSpec.kind, layout, { sx, sy, sf, ourBody, spec }));
+    tpl.set(target, transformSlide((await tpl.text(target))!, slideSpec.kind, layout, { sx, sy, sf, ourBody, footerBox, spec, background: backgroundOf(layout), templateText }));
   }
   if (!tplNotesMaster && notesMaster) {
     const id = await tpl.freeRelId(presPart);
@@ -283,7 +293,48 @@ interface Fit {
   sy: number;
   sf: number;
   ourBody: Box;
+  /** Where our footer sits, scaled to the template: used when a layout has no footer placeholder. */
+  footerBox: Box;
   spec: DeckSpec;
+  /** The layout's background colour, when the template says it (own or the master's). */
+  background: string | null;
+  /** The template's main text colour (tx1), when it says it. */
+  templateText: string | null;
+}
+
+/** Background colour of each layout: its own fill, else the master's; null when it is a picture or unknown. */
+function layoutBackgrounds(template: Uint8Array, master: NonNullable<ReturnType<typeof readMaster>>): { backgroundOf: (layout: PptxLayout) => string | null; text: string | null } {
+  const zip = openZip(template);
+  const themeName = /Target="[^"]*?(theme\d+\.xml)"/.exec(zip.text(master.part.replace(/([^/]+)$/, "_rels/$1.rels")) ?? "")?.[1];
+  const theme = readTheme(zip.text(themeName ? `ppt/theme/${themeName}` : "ppt/theme/theme1.xml"));
+  const clrMap = master.clrMap ?? {};
+  const masterBg = masterBackground(master.xml, theme, clrMap).color;
+  return {
+    backgroundOf: (layout) => {
+      if (!layout.ownBackground) return masterBg;
+      const xml = zip.text(layout.part);
+      return xml ? masterBackground(xml, theme, clrMap).color : masterBg;
+    },
+    text: drawingColor('<a:schemeClr val="tx1"/>', theme, clrMap),
+  };
+}
+
+/** Plain text shapes (no placeholder) in the bottom tenth of a master or layout: the template's own footer line. */
+export function withoutStaticFooter(xml: string, slideHeight: number): string {
+  return xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g, (sp) => {
+    if (isPlaceholderShape(sp) || !hasText(sp) || /<a:fld\b/.test(sp)) return sp;
+    const y = Number(/<a:off\b[^>]*\by="(-?\d+)"/.exec(sp)?.[1] ?? Number.NaN);
+    return Number.isFinite(y) && y >= slideHeight * 0.9 ? "" : sp;
+  });
+}
+
+/** Every run in a slide part given one colour (cover and section text on a dark layout). */
+function colourRuns(xml: string, hex: string): string {
+  const fill = `<a:solidFill><a:srgbClr val="${hex}"/></a:solidFill>`;
+  return xml.replace(/<a:(rPr|endParaRPr)\b([^>]*?)(\/>|>([\s\S]*?)<\/a:\1>)/g, (_m, name: string, attrs: string, _end: string, inner: string | undefined) => {
+    const rest = (inner ?? "").replace(/<a:(?:solidFill|gradFill|noFill)\b[\s\S]*?<\/a:(?:solidFill|gradFill)>|<a:noFill\/>/g, "");
+    return `<a:${name}${attrs}>${fill}${rest}</a:${name}>`;
+  });
 }
 
 function transformSlide(xml: string, kind: SlideKind, layout: PptxLayout, fit: Fit): string {
@@ -300,17 +351,29 @@ function transformSlide(xml: string, kind: SlideKind, layout: PptxLayout, fit: F
   out = out.replace(SHAPE, (shape) => {
     // Slide number: the layout's placeholder, or none.
     if (/<p:ph\b[^>]*type="sldNum"/.test(shape)) {
-      if (!numPh) return "";
-      return shape.replace(/<p:ph\b[^>]*\/>/, () => `<p:ph type="sldNum" sz="quarter" idx="${numPh.idx ?? 12}"/>`).replace(/<p:spPr>[\s\S]*?<\/p:spPr>/, "<p:spPr/>").replace(/<a:lstStyle>[\s\S]*?<\/a:lstStyle>/, "<a:lstStyle/>");
+      // No slide-number placeholder in the layout: keep ours as a plain text box with its field.
+      if (!numPh) return shape.replace(/<p:ph\b[^>]*\/>/, "").replace(/<p:cNvSpPr\s*\/>|<p:cNvSpPr>[\s\S]*?<\/p:cNvSpPr>/, '<p:cNvSpPr txBox="1"/>');
+      // The layout's box written out (in our units: the slide is scaled next): a placeholder that only
+      // inherits its place is not drawn by every reader when the layout's idx is the "none" value.
+      const box = numPh.box;
+      const spPr = box
+        ? `<p:spPr><a:xfrm><a:off x="${Math.round(box.x / fit.sx)}" y="${Math.round(box.y / fit.sy)}"/><a:ext cx="${Math.round(box.w / fit.sx)}" cy="${Math.round(box.h / fit.sy)}"/></a:xfrm></p:spPr>`
+        : "<p:spPr/>";
+      return shape.replace(/<p:ph\b[^>]*\/>/, () => `<p:ph type="sldNum" sz="quarter" idx="${numPh.idx ?? 12}"/>`).replace(/<p:spPr\s*\/>|<p:spPr>[\s\S]*?<\/p:spPr>/, () => spPr).replace(/<a:lstStyle>[\s\S]*?<\/a:lstStyle>/, "<a:lstStyle/>");
     }
     // Content slide title.
-    if (/<p:ph\b[^>]*type="title"/.test(shape)) return titlePh ? asPlaceholder(shape, phTag(titlePh)) : shape;
+    if (/<p:ph\b[^>]*type="title"/.test(shape)) {
+      // The cover's title is a placeholder too: it is the first text, so the subtitle stays second.
+      if (role === "cover" || role === "section") textSeen++;
+      return titlePh ? asPlaceholder(shape, phTag(titlePh)) : shape;
+    }
     if (role === "cover" || role === "section") {
       if (!hasText(shape)) return /<p:sp>/.test(shape) && !isPlaceholderShape(shape) ? "" : shape; // decorative rules
       textSeen++;
       if (textSeen === 1 && titlePh) return asPlaceholder(shape, phTag(titlePh));
       if (textSeen === 2 && subPh) return asPlaceholder(shape, phTag(subPh));
-      return asPlaceholder(shape, "").replace("<p:nvPr></p:nvPr>", "<p:nvPr/>").replace('<p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>', '<p:cNvSpPr txBox="1"/>').replace("<p:spPr/>", shape.match(/<p:spPr>[\s\S]*?<\/p:spPr>/)?.[0] ?? "<p:spPr/>");
+      // No placeholder left for it: it keeps its own box and colours (fixed below on a dark layout).
+      return shape;
     }
     if (kind === "bullets" && bodies[0] && !isPlaceholderShape(shape) && /<a:buChar\b/.test(shape)) return asPlaceholder(shape, phTag(bodies[0]), true);
     return shape;
@@ -324,6 +387,20 @@ function transformSlide(xml: string, kind: SlideKind, layout: PptxLayout, fit: F
     out = out.replace(SHAPE, (shape) => (isPlaceholderShape(shape) ? shape : mapShape(shape, fit.ourBody, target)));
     const k = Math.min(1, target.w / fit.ourBody.w, target.h / fit.ourBody.h);
     if (k < 0.97) out = scaleFonts(out, k);
+  }
+
+  // Cover and section text on a dark layout whose text colour would not show on it: light text.
+  if ((role === "cover" || role === "section") && fit.background && luminance(fit.background) < 0.18 && (!fit.templateText || contrastRatio(fit.templateText, fit.background) < 3)) {
+    out = out.replace(SHAPE, (shape) => (hasText(shape) ? colourRuns(shape, textOn(fit.background!)) : shape));
+  }
+
+  // The footer as plain text where the layout has no footer placeholder.
+  if (fit.spec.footer && !ftrPh && role !== "cover") {
+    const nextId = Math.max(1, ...[...out.matchAll(/<p:cNvPr\b[^>]*\bid="(\d+)"/g)].map((m) => Number(m[1]))) + 1;
+    const b = fit.footerBox;
+    const colour = fit.background ? mix(textOn(fit.background), fit.background, 0.4) : "6B7280";
+    const footer = `<p:sp><p:nvSpPr><p:cNvPr id="${nextId}" name="Footer"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${Math.round(b.x)}" y="${Math.round(b.y)}"/><a:ext cx="${Math.round(b.w)}" cy="${Math.round(b.h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"/><a:lstStyle/><a:p><a:r><a:rPr lang="${fit.spec.lang}" sz="${Math.max(800, Math.round(1000 * fit.sf / 50) * 50)}"><a:solidFill><a:srgbClr val="${colour}"/></a:solidFill><a:latin typeface="+mn-lt"/></a:rPr><a:t>${escapeXml(fit.spec.footer)}</a:t></a:r></a:p></p:txBody></p:sp>`;
+    out = out.replace("</p:spTree>", () => `${footer}</p:spTree>`);
   }
 
   // Footer text on the layout's footer placeholder.

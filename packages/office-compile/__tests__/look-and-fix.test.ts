@@ -66,7 +66,7 @@ describe("reviewDeckSpec", () => {
       title: "T",
       slides: [
         { kind: "title", title: "Cím" },
-        ...Array.from({ length: 8 }, (_, i) => ({ kind: "stat" as const, title: `Mutató ${i}`, stats: [{ value: `${i}`, caption: "db" }] })),
+        ...Array.from({ length: 9 }, (_, i) => ({ kind: "stat" as const, title: `Mutató ${i}`, stats: [{ value: `${i}`, caption: "db" }] })),
         { kind: "closing", title: "Köszönjük!", subtitle: "Kérjük, hagyják jóvá a keretet november 15-ig." },
       ],
     });

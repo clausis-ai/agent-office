@@ -66,8 +66,11 @@ export function cardsSlide(ctx: Ctx, slide: Extract<SlideSpec, { kind: "cards" }
   const s = contentSlide(ctx, slide.title, path);
   const area = { x: g.mx, y: g.bodyY, w: g.cw, h: g.bodyBottom - g.bodyY };
   const layout = slide.layout ?? cardLayout(slide.cards, area);
-  if (layout === "row") rowCards(ctx, s, slide.cards, area, path);
-  else listCards(ctx, s, slide.cards, area, path);
+  // Unnumbered cards (team members, options) keep a badge only where a tone sets one.
+  const badges = slide.numbered !== false || slide.cards.some((card) => card.tone && card.tone !== "neutral");
+  const badgeOf = (card: Card, i: number) => (slide.numbered === false && !(card.tone && card.tone !== "neutral") ? undefined : marker(card.tone, i, ctx.c.accent));
+  if (layout === "row") rowCards(ctx, s, slide.cards, area, path, badges, badgeOf);
+  else listCards(ctx, s, slide.cards, area, path, badges, badgeOf);
   return s;
 }
 
@@ -100,15 +103,18 @@ function cardText(ctx: Ctx, s: Slide, card: Card, x: number, y: number, w: numbe
   }
 }
 
-function rowCards(ctx: Ctx, s: Slide, cards: readonly Card[], area: Box, path: string) {
+type BadgeOf = (card: Card, i: number) => { color: string; text: string } | undefined;
+
+function rowCards(ctx: Ctx, s: Slide, cards: readonly Card[], area: Box, path: string, badges: boolean, badgeOf: BadgeOf) {
   const { c } = ctx;
   const n = cards.length;
   const cardW = (area.w - GAP * (n - 1)) / n;
   const inner = cardW - 2 * PAD;
-  const fits = (tp: number, xp: number) => cards.every((card) => BADGE + 0.2 + blockH(card, inner, tp, xp) + 2 * PAD <= area.h * 0.9);
+  const head = badges ? BADGE + 0.2 : 0;
+  const fits = (tp: number, xp: number) => cards.every((card) => head + blockH(card, inner, tp, xp) + 2 * PAD <= area.h * 0.9);
   const titlePt = TITLE_LADDER.find((tp) => fits(tp, Math.min(tp - 2, TEXT_LADDER[0]))) ?? TITLE_LADDER[TITLE_LADDER.length - 1];
   const textPt = TEXT_LADDER.find((xp) => xp <= titlePt - 2 && fits(titlePt, xp)) ?? TEXT_LADDER[TEXT_LADDER.length - 1];
-  const contentH = Math.max(...cards.map((card) => BADGE + 0.2 + blockH(card, inner, titlePt, textPt)));
+  const contentH = Math.max(...cards.map((card) => head + blockH(card, inner, titlePt, textPt)));
   if (contentH + 2 * PAD > area.h) ctx.warn(`${path}.cards`, "Cards do not fit the slide; cut words or use fewer fields");
   // Cards fill at least half the body and sit in its middle.
   const cardH = Math.min(area.h, Math.max(contentH + 2 * PAD, area.h * 0.55));
@@ -116,18 +122,19 @@ function rowCards(ctx: Ctx, s: Slide, cards: readonly Card[], area: Box, path: s
   cards.forEach((card, i) => {
     const x = area.x + i * (cardW + GAP);
     s.addShape(ctx.pptx.ShapeType.rect, { x, y: top, w: cardW, h: cardH, fill: { color: mix(c.accent, c.paper, 0.92) }, line: { color: mix(c.accent, c.paper, 0.92), width: 0 } });
-    badge(ctx, s, x + PAD, top + PAD, marker(card.tone, i, c.accent));
-    cardText(ctx, s, card, x + PAD, top + PAD + BADGE + 0.2, inner, titlePt, textPt);
+    const m = badgeOf(card, i);
+    if (m) badge(ctx, s, x + PAD, top + PAD, m);
+    cardText(ctx, s, card, x + PAD, top + PAD + head, inner, titlePt, textPt);
   });
 }
 
-function listCards(ctx: Ctx, s: Slide, cards: readonly Card[], area: Box, path: string) {
+function listCards(ctx: Ctx, s: Slide, cards: readonly Card[], area: Box, path: string, badges: boolean, badgeOf: BadgeOf) {
   const { c } = ctx;
   const n = cards.length;
   const gap = 0.16;
-  const textX = PAD + BADGE + 0.25;
+  const textX = badges ? PAD + BADGE + 0.25 : PAD;
   const inner = area.w - textX - PAD;
-  const bandH = (tp: number, xp: number) => cards.map((card) => Math.max(BADGE, blockH(card, inner, tp, xp, true)) + 2 * 0.14);
+  const bandH = (tp: number, xp: number) => cards.map((card) => Math.max(badges ? BADGE : 0, blockH(card, inner, tp, xp, true)) + 2 * 0.14);
   const total = (tp: number, xp: number) => bandH(tp, xp).reduce((a, b) => a + b, 0) + gap * (n - 1);
   const titlePt = TITLE_LADDER.find((tp) => total(tp, Math.min(tp - 2, TEXT_LADDER[0])) <= area.h) ?? TITLE_LADDER[TITLE_LADDER.length - 1];
   const textPt = TEXT_LADDER.find((xp) => xp <= titlePt - 2 && total(titlePt, xp) <= area.h) ?? TEXT_LADDER[TEXT_LADDER.length - 1];
@@ -141,7 +148,8 @@ function listCards(ctx: Ctx, s: Slide, cards: readonly Card[], area: Box, path: 
   cards.forEach((card, i) => {
     const h = heights[i]!;
     s.addShape(ctx.pptx.ShapeType.rect, { x: area.x, y, w: area.w, h, fill: { color: mix(c.accent, c.paper, 0.94) }, line: { color: mix(c.accent, c.paper, 0.94), width: 0 } });
-    badge(ctx, s, area.x + PAD, y + (h - BADGE) / 2, marker(card.tone, i, c.accent));
+    const m = badgeOf(card, i);
+    if (m) badge(ctx, s, area.x + PAD, y + (h - BADGE) / 2, m);
     const th = blockH(card, inner, titlePt, textPt, true);
     cardText(ctx, s, card, area.x + textX, y + (h - th) / 2, inner, titlePt, textPt, true);
     y += h + spread;

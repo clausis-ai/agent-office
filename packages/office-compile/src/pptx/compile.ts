@@ -79,6 +79,7 @@ export async function compileDeck(spec: DeckSpec, opts: CompileDeckOptions = {})
   pptx.subject = "";
   if (spec.company) pptx.company = spec.company;
   pptx.theme = { headFontFace: headFont, bodyFontFace: bodyFont };
+  const coverText = textOn(c.ink);
 
   const footerObjects = (color: string) =>
     spec.footer
@@ -125,8 +126,31 @@ export async function compileDeck(spec: DeckSpec, opts: CompileDeckOptions = {})
     ],
     slideNumber: slideNumber(c.muted),
   });
-  const coverText = textOn(c.ink);
-  pptx.defineSlideMaster({ title: MASTER.cover, background: { color: c.ink }, objects: [] });
+  // A real title placeholder on the cover, so the title and closing slides have a slide title
+  // (accessibility checkers, the outline view and edits that anchor on the title find it).
+  pptx.defineSlideMaster({
+    title: MASTER.cover,
+    background: { color: c.ink },
+    objects: [
+      {
+        placeholder: {
+          options: {
+            name: "title",
+            type: "title",
+            ...coverTitleBox(g),
+            fontFace: headFont,
+            fontSize: TYPE.coverTitle,
+            bold: true,
+            color: coverText,
+            align: "left",
+            valign: "top",
+            margin: 0,
+          },
+          text: "",
+        },
+      },
+    ],
+  });
   const sectionText = textOn(c.accent);
   pptx.defineSlideMaster({
     title: MASTER.section,
@@ -144,7 +168,7 @@ export async function compileDeck(spec: DeckSpec, opts: CompileDeckOptions = {})
   }
 
   const raw = (await pptx.write({ outputType: "uint8array", compression: true })) as Uint8Array;
-  const bytes = await finishMetadata(await postProcessDeck(raw, lang, bodyFont), opts.provenance);
+  const bytes = await finishMetadata(await postProcessDeck(raw, lang, bodyFont, { headFont, colors: c }), opts.provenance);
   return { bytes, issues };
 }
 
@@ -315,23 +339,19 @@ function bulletBox(
   s.addText(runs, { ...box, fontFace: ctx.bodyFont, color: ctx.c.ink, valign: "top", lang: ctx.lang, lineSpacingMultiple: 1.05 });
 }
 
+/** Where the cover's title sits: the same box for the placeholder and the fit check. */
+function coverTitleBox(g: SlideGeometry) {
+  return { x: g.mx + 0.2, y: 2.3, w: g.cw - 0.4, h: 1.6 };
+}
+
 function coverSlide(ctx: Ctx, slide: Extract<SlideSpec, { kind: "title" | "closing" }>, path: string): Slide {
   const { g, c } = ctx;
   const s = ctx.pptx.addSlide({ masterName: MASTER.cover });
-  const titleBox = { x: g.mx + 0.2, y: 2.3, w: g.cw - 0.4, h: 1.6 };
+  const titleBox = coverTitleBox(g);
   const fit = fitText([{ text: slide.title, bold: true }], titleBox, [TYPE.coverTitle, 36, 32], 0);
   if (!fit.fits) ctx.warn(`${path}.title`, "Title is too long for the cover; shorten it");
   s.addShape(ctx.pptx.ShapeType.rect, { x: titleBox.x, y: 2.05, w: 1.2, h: 0.08, fill: { color: c.accent2 }, line: { color: c.accent2, width: 0 } });
-  s.addText(slide.title, {
-    ...titleBox,
-    fontFace: ctx.headFont,
-    fontSize: fit.fontPt,
-    bold: true,
-    color: ctx.coverText,
-    valign: "top",
-    margin: 0,
-    lang: ctx.lang,
-  });
+  s.addText([{ text: slide.title, options: { fontSize: fit.fontPt } }], { placeholder: "title", align: "left", valign: "top", lang: ctx.lang });
   const sub = mix(ctx.coverText, c.ink, 0.25);
   const subY = titleBox.y + Math.min(titleBox.h, fit.heightIn) + 0.3;
   if (slide.subtitle) {
@@ -581,6 +601,8 @@ function longestChars(columns: readonly string[], rows: readonly string[][]): nu
 
 /** Cell padding left + right (the table margin) plus a little slack for bold headers. */
 const CELL_PAD = 0.28;
+/** Head room on the longest word of a column, so it never breaks inside the word. */
+const WORD_SAFETY = 1.08;
 
 /**
  * Column widths at `fontPt`: every column first gets room for its longest
@@ -596,9 +618,11 @@ export function tableColumns(
   width: number,
   fontPt: number,
 ): { colW: number[]; wordsFit: boolean } {
-  const cells = (ci: number) => [columns[ci], ...rows.map((r) => r[ci] ?? "")];
-  const minW = columns.map((_, ci) => Math.max(...cells(ci).map((t) => textWidth(t, fontPt, true))) + CELL_PAD);
-  const wantW = columns.map((_, ci) => Math.max(0.6, ...cells(ci).map((t) => textWidth(t, fontPt))) + CELL_PAD);
+  const cells = (ci: number) => rows.map((r) => r[ci] ?? "");
+  // The header row is bold, and the width estimate runs a little short for some fonts: a word that only
+  // just fits on paper breaks inside the word ("Mediu-m") on screen, so the narrowest width keeps a margin.
+  const minW = columns.map((h, ci) => Math.max(textWidth(h, fontPt, true) * BOLD_WIDTH, ...cells(ci).map((t) => textWidth(t, fontPt, true))) * WORD_SAFETY + CELL_PAD);
+  const wantW = columns.map((h, ci) => Math.max(0.6, textWidth(h, fontPt) * BOLD_WIDTH, ...cells(ci).map((t) => textWidth(t, fontPt))) + CELL_PAD);
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   if (sum(wantW) <= width) return { colW: wantW.map((w) => (w / sum(wantW)) * width), wordsFit: true };
   if (sum(minW) >= width) return { colW: minW.map((w) => (w / sum(minW)) * width), wordsFit: sum(minW) <= width };
@@ -817,8 +841,14 @@ function addChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: number; y:
       { name: downName, labels, values: w.down },
     ];
     const axisColor = ctx.c.muted;
+    const fmt = chart.numFmt ?? "#,##0";
+    // Zero cells (a bar that is not a total, not a rise or not a fall) get no label.
+    const showValues = chart.showValues === true;
     s.addChart(ctx.pptx.ChartType.bar, data, {
       ...box,
+      ...(showValues
+        ? { showValue: true, dataLabelFormatCode: `${fmt};${fmt};;`, dataLabelFontFace: ctx.bodyFont, dataLabelFontSize: 13, dataLabelColor: ctx.c.ink, dataLabelPosition: "inEnd" as const }
+        : {}),
       barDir: "col",
       barGrouping: "stacked",
       barGapWidthPct: 50,
@@ -836,7 +866,7 @@ function addChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: number; y:
       valAxisLabelFontFace: ctx.bodyFont,
       valAxisLabelFontSize: 12,
       valAxisLabelColor: axisColor,
-      valAxisLabelFormatCode: chart.numFmt ?? "#,##0",
+      valAxisLabelFormatCode: fmt,
       valAxisLineShow: false,
       valGridLine: { color: mix(ctx.c.ink, ctx.c.paper, 0.88), size: 0.75 },
       catGridLine: { style: "none" },
@@ -857,8 +887,8 @@ function addChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: number; y:
   }
   // Combo: columns and lines, the series marked secondaryAxis on a value axis on the right.
   const { pptx, c } = ctx;
-  const numFmt = chart.numFmt ?? "#,##0";
-  const palette = chartPalette(c, chart.series.length);
+  const { primary: numFmt, secondary: secondaryFmt } = axisFormats(chart);
+  const palette = chart.series.map((se, i) => se.color ?? chartPalette(c, chart.series.length)[i]!);
   const typeOf = (se: DeckChartSpec["series"][number]) => se.type ?? (chart.type === "line" ? "line" : "column");
   const anySecondary = chart.series.some((se) => se.secondaryAxis);
   const groups = (["column", "line"] as const).flatMap((type) =>
@@ -874,7 +904,7 @@ function addChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: number; y:
     },
   }));
   const axisColor = c.muted;
-  const valAxis = (title?: string) => ({
+  const valAxis = (title?: string, fmt: string = numFmt) => ({
     showValAxisTitle: Boolean(title),
     valAxisTitle: title,
     valAxisTitleFontFace: ctx.bodyFont,
@@ -883,7 +913,7 @@ function addChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: number; y:
     valAxisLabelFontFace: ctx.bodyFont,
     valAxisLabelFontSize: 12,
     valAxisLabelColor: axisColor,
-    valAxisLabelFormatCode: numFmt,
+    valAxisLabelFormatCode: fmt,
     valAxisLineShow: false,
     valGridLine: title === undefined && anySecondary ? { style: "none" as const } : { color: mix(c.ink, c.paper, 0.88), size: 0.75 },
   });
@@ -901,10 +931,30 @@ function addChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: number; y:
     catAxisLabelFontSize: 13,
     catAxisLabelColor: axisColor,
     catGridLine: { style: "none" },
-    valAxes: anySecondary ? [{ ...valAxis(chart.unit ?? "") }, { ...valAxis(secondaryName), valGridLine: { style: "none" } }] : [valAxis(chart.unit ?? "")],
+    valAxes: anySecondary ? [{ ...valAxis(chart.unit ?? "") }, { ...valAxis(secondaryName, secondaryFmt), valGridLine: { style: "none" } }] : [valAxis(chart.unit ?? "")],
     catAxes: anySecondary ? [{ catAxisTitle: "" }, { catAxisHidden: true }] : [{ catAxisTitle: "" }],
     lang: ctx.lang,
   } as never);
+}
+
+const isPercentFmt = (fmt: string) => /%/.test(fmt.replace(/"[^"]*"/g, ""));
+
+/** Values that read as shares (0.042 for 4.2%): every one between -1.5 and 1.5, and not all whole numbers. */
+export function looksLikeShares(values: readonly (number | null)[]): boolean {
+  const v = values.filter((x): x is number => typeof x === "number");
+  return v.length > 0 && v.every((x) => Math.abs(x) <= 1.5) && v.some((x) => !Number.isInteger(x));
+}
+
+/**
+ * Number formats of the two value axes of a combo chart. The second axis takes
+ * `secondaryNumFmt`; without one, a rate beside amounts (values that read as
+ * shares while `numFmt` is not a percent) gets 0%, and anything else `numFmt`.
+ */
+export function axisFormats(chart: DeckChartSpec): { primary: string; secondary: string } {
+  const primary = chart.numFmt ?? "#,##0";
+  if (chart.secondaryNumFmt) return { primary, secondary: chart.secondaryNumFmt };
+  const secondaryValues = chart.series.filter((se) => se.secondaryAxis).flatMap((se) => se.values);
+  return { primary, secondary: !isPercentFmt(primary) && looksLikeShares(secondaryValues) ? "0%" : primary };
 }
 
 /** Height of the unit caption over a chart whose value axis is dropped, in inches. */
@@ -944,7 +994,7 @@ function addPlainChart(ctx: Ctx, s: Slide, chart: DeckChartSpec, box: { x: numbe
 
   const common = {
     ...(round ? roundChartBox(box, chart.categories) : box),
-    chartColors: round ? chartPalette(c, chart.categories.length) : chartPalette(c, series.length),
+    chartColors: round ? chartPalette(c, chart.categories.length) : series.map((se, i) => se.color ?? chartPalette(c, series.length)[i]!),
     showLegend: round || series.length > 1,
     legendPos: round ? ("r" as const) : ("b" as const),
     legendFontFace: ctx.bodyFont,

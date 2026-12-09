@@ -145,6 +145,22 @@ export function checkDeckSpec(spec: DeckSpec): SpecIssue[] {
         if (chart.series.length > 1 && chart.series.every((s) => s.secondaryAxis)) {
           err(`${sp}.chart.series`, "Every series is on the secondary axis; leave at least one on the primary axis");
         }
+        {
+          // One axis format for two kinds of figure: a percent format over amounts reads 25000%.
+          const pct = (f: string | undefined) => f !== undefined && /%/.test(f.replace(/"[^"]*"/g, ""));
+          const big = (vals: readonly (number | null)[]) => vals.some((v) => v !== null && Math.abs(v) > 1.5);
+          const primary = chart.series.filter((s) => !s.secondaryAxis);
+          const secondary = chart.series.filter((s) => s.secondaryAxis);
+          if (pct(chart.numFmt) && big(primary.flatMap((s) => s.values))) {
+            warn(
+              `${sp}.chart.numFmt`,
+              `numFmt ${chart.numFmt} is a percent, but ${primary.map((s) => `"${s.name}"`).join(", ")} on the main axis ${primary.length > 1 ? "have" : "has"} values above 1 (shown as ${Math.round(Math.max(...primary.flatMap((s) => s.values.map((v) => Math.abs(v ?? 0)))) * 100)}%). Give the amounts their own format (#,##0)${secondary.length ? " and the rate secondaryNumFmt 0%" : ", or store rates as shares (4% as 0.04)"}`,
+            );
+          }
+          if (secondary.length && pct(chart.secondaryNumFmt) && big(secondary.flatMap((s) => s.values))) {
+            warn(`${sp}.chart.secondaryNumFmt`, `secondaryNumFmt ${chart.secondaryNumFmt} is a percent, but the second axis has values above 1; store rates as shares (4% as 0.04)`);
+          }
+        }
         if (!["column", "line"].includes(chart.type) && chart.series.some((s) => s.type || s.secondaryAxis)) {
           warn(`${sp}.chart.series`, `A ${chart.type} chart cannot mix series types or use a second axis; series type and secondaryAxis are ignored`);
         }

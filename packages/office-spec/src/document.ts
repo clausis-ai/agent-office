@@ -19,7 +19,7 @@ const When = z
 export const ChangeKindSchema = z.enum(["insert", "delete"]);
 export type ChangeKind = z.infer<typeof ChangeKindSchema>;
 
-/** A run of text with optional emphasis. A plain string is a run without emphasis. */
+/** A run of text with optional emphasis. A plain string is a run without emphasis. A "\n" in any text is a line break (an address, a signature block). */
 export const RunSchema = z.union([
   Text,
   z
@@ -27,6 +27,13 @@ export const RunSchema = z.union([
       text: Text,
       bold: z.boolean().optional(),
       italic: z.boolean().optional(),
+      underline: z.boolean().optional(),
+      link: z
+        .string()
+        .max(2000)
+        .regex(/^(https?:\/\/|mailto:)\S+$/, "A link is an https://, http:// or mailto: address")
+        .optional()
+        .describe("Makes this run a hyperlink to the address (https://... or mailto:...)"),
       placeholder: z
         .boolean()
         .optional()
@@ -108,8 +115,16 @@ const TableCellSchema = z.union([z.string().max(1000), z.number(), z.null()]);
 export const TableBlockSchema = z
   .object({
     kind: z.literal("table"),
-    columns: z.array(z.string().min(1).max(120)).min(1).max(12).describe("Header row"),
+    columns: z.array(z.string().min(1).max(120)).min(1).max(12).describe("Header row (with header: false, the first row)"),
     rows: z.array(z.array(TableCellSchema)).min(1).max(500),
+    header: z
+      .boolean()
+      .optional()
+      .describe("false: a layout table with no header and no rules; `columns` is its first ordinary row. For To/From/Date blocks, signature blocks, label-value pairs. Default true"),
+    widths: z
+      .array(z.number().min(1).max(100))
+      .optional()
+      .describe("Column widths in percent of the text width, one per column (e.g. [30, 70]); default from the content"),
     align: z.array(z.enum(["left", "center", "right"])).optional().describe("Per-column alignment; numbers default right"),
     caption: z.string().max(200).optional().describe("One short line under the table: source, assumption or how to read it"),
     total: z
@@ -232,6 +247,10 @@ export const DocumentSpecSchema = z
     lang: LocaleSchema.default("en-US"),
     title: z.string().min(1).max(200).describe("Document title in sentence case: the first line and the file's title property"),
     subtitle: z.string().max(300).optional(),
+    titleStyle: z
+      .enum(["block", "cover", "none"])
+      .optional()
+      .describe('"block" (default): the title and subtitle at the top of page 1. "cover": a title page on its own (title lower on the page, then a page break; no header or footer on it unless firstPage says). "none": no title on the page (a letter, a memo): `title` names the file only'),
     font: z.string().min(1).max(64).optional().describe("One font for body and headings; default Calibri"),
     page: PageSetupSchema.prefault({}),
     header: z.string().max(200).optional().describe("Text at the top of every page"),

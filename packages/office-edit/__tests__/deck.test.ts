@@ -141,9 +141,11 @@ describe("editDeck on a compiled deck", () => {
     const pkg = new OfficePackage(r.bytes);
     const name = pkg.names.filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((x, y) => Number(/(\d+)\.xml/.exec(y)![1]) - Number(/(\d+)\.xml/.exec(x)![1]))[0]!;
     const layout = pkg.need(pkg.related(name, "slideLayout")[0]!.name);
-    // The compiled cover is dark: the new title is white, not the master's dark text.
+    // The compiled cover is dark: the new title is white, not the master's dark text, set on the slide
+    // or inherited from the cover layout's own title placeholder.
     expect(layout).toMatch(/<p:bg><p:bgPr><a:solidFill><a:srgbClr val="1F2937"\/>/);
-    expect(pkg.need(name)).toContain('<a:srgbClr val="FFFFFF"/>');
+    const layoutTitle = /<p:sp>(?:(?!<\/p:sp>)[\s\S])*type="title"(?:(?!<\/p:sp>)[\s\S])*<\/p:sp>/.exec(layout)?.[0] ?? "";
+    expect(pkg.need(name).includes('<a:srgbClr val="FFFFFF"/>') || layoutTitle.includes('<a:srgbClr val="FFFFFF"/>')).toBe(true);
   });
 });
 

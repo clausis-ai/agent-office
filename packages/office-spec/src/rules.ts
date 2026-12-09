@@ -137,7 +137,7 @@ export const DESIGN_RULES: readonly DesignRule[] = [
     id: "D6",
     format: "deck",
     title: "Deck structure",
-    rule: "Open with a title slide, use section slides in decks longer than eight slides, close with next steps or a clear ask. The story runs situation, insight, recommendation.",
+    rule: "Open with a title slide, use section slides in decks longer than ten slides, close with next steps or a clear ask. The story runs situation, insight, recommendation.",
     checkedBy: ["spec", "vision"],
   },
   {

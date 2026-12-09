@@ -71,6 +71,7 @@ export const DeckChartSchema = z
             values: z.array(z.number().nullable()).min(1).max(24),
             type: z.enum(["column", "line"]).optional().describe("Combo chart: this series as columns or a line"),
             secondaryAxis: z.boolean().optional().describe("Plot on a second value axis on the right"),
+            color: HexColorSchema.optional().describe("This series' colour (hex, e.g. 1F6BFF); default from the theme"),
           })
           .strict(),
       )
@@ -78,6 +79,11 @@ export const DeckChartSchema = z
       .max(6),
     totalLast: z.boolean().optional().describe("waterfall: the last value is a total bar, not a change"),
     numFmt: z.string().max(64).optional().describe("Value axis/label format, e.g. #,##0 or 0%"),
+    secondaryNumFmt: z
+      .string()
+      .max(64)
+      .optional()
+      .describe("Format of the second value axis (series with secondaryAxis), e.g. 0% for a rate beside amounts; default numFmt"),
     unit: z.string().max(30).optional().describe("Unit shown in the axis title, e.g. USD thousands"),
     showValues: z.boolean().optional(),
   })
@@ -218,6 +224,7 @@ export const CardsSlideSchema = z
     title: TitleText,
     cards: z.array(CardSchema).min(2).max(6),
     layout: z.enum(["row", "list"]).optional().describe("row: cards side by side (2-4 short cards); list: one band per card. Default from the content"),
+    numbered: z.boolean().optional().describe("false: no number badge, for cards that are not a sequence or ranking (team members, options); a tone still shows its marker. Default true"),
   })
   .strict()
   .describe("Risks (Impact, Likelihood, Mitigation), next steps (Owner, Due), a summary of 3-5 messages, what worked and what did not");
