@@ -32,6 +32,8 @@ import {
   previewFileInput,
   previewResultText,
   readFileCapped,
+  readChangesInput,
+  readFormulasInput,
   readKindInput,
   readResultText,
   resolveAllowedFile,
@@ -107,6 +109,8 @@ const schemas = {
       path: z.string().min(1).max(4096).optional().describe("Path of the file; relative paths start at the server's working directory"),
       base64: z.string().min(1).optional().describe("The file content as base64, when there is no path"),
       kind: readKindInput,
+      formulas: readFormulasInput,
+      changes: readChangesInput,
     }),
   ),
 };
@@ -299,9 +303,9 @@ export function createOfficeServer(options: OfficeMcpOptions = {}): McpServer {
       inputSchema: schemas.readText,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ path, base64, kind }): Promise<CallToolResult> => {
+    async ({ path, base64, kind, formulas, changes }): Promise<CallToolResult> => {
       if ((path === undefined) === (base64 === undefined)) return fail("Give either path or base64, not both and not neither.");
-      const settings = { maxReadChars: o.maxReadChars, markHidden: o.markHidden };
+      const settings = { maxReadChars: o.maxReadChars, markHidden: o.markHidden, ...(formulas !== undefined ? { formulas } : {}), ...(changes ? { changes } : {}) };
       if (path !== undefined) {
         const out = await runReadFile({ path, kind }, callHost().host, settings);
         if (!out.ok) return fail(`Could not read ${path}: ${out.error}`);

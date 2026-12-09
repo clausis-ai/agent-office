@@ -48,6 +48,8 @@ export {
   GENERIC_WORDING,
   previewFileInput,
   type PreviewFileInput,
+  readChangesInput,
+  readFormulasInput,
   readKindInput,
   readTextInput,
   type ReadTextInput,

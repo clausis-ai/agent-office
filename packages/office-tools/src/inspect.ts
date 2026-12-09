@@ -13,10 +13,10 @@ import { MAX_TEMPLATE_BYTES } from "./style";
 export type ReadTextOutput = ({ path: string } & Extract<ReadTextResult, { ok: true }>) | { ok: false; path: string; error: string };
 
 /** read_text: the text of a .docx, .xlsx, .pptx or .csv at `path`. */
-export async function runReadFile({ path, kind }: ReadTextInput, host: ToolHost, options: Omit<ReadOptions, "kind"> = {}): Promise<ReadTextOutput> {
+export async function runReadFile({ path, kind, formulas, changes }: ReadTextInput, host: ToolHost, options: Omit<ReadOptions, "kind"> = {}): Promise<ReadTextOutput> {
   const read = await readInput(host, path, MAX_READ_BYTES);
   if (!read.ok) return { ok: false, path, error: read.error };
-  return { path, ...(await runReadText(read.bytes, { ...options, kind })) };
+  return { path, ...(await runReadText(read.bytes, { ...options, kind, ...(formulas !== undefined ? { formulas } : {}), ...(changes ? { changes } : {}) })) };
 }
 
 // --- preview_file ---

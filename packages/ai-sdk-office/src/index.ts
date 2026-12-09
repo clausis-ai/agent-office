@@ -33,6 +33,8 @@ import {
   previewFileInput,
   previewResultText,
   type PreviewToolOutput,
+  readChangesInput,
+  readFormulasInput,
   readKindInput,
   readResultText,
   type ReadKind,
@@ -127,6 +129,8 @@ const readInput = z.object({
   path: z.string().min(1).max(4096).optional().describe("Path or id of the file, as the app gave it"),
   base64: z.string().min(1).optional().describe("The file content as base64, when there is no path"),
   kind: readKindInput,
+  formulas: readFormulasInput,
+  changes: readChangesInput,
 });
 
 /**
@@ -225,9 +229,9 @@ export function officeTools(options: OfficeToolsOptions): OfficeTools {
     read_text: tool({
       description: `${describe("read_text")} Give either the path of the file or its content as base64.`,
       inputSchema: zodSchema(readInput),
-      execute: async ({ path, base64, kind }, o): Promise<ReadToolOutput> => {
+      execute: async ({ path, base64, kind, formulas, changes }, o): Promise<ReadToolOutput> => {
         if ((path === undefined) === (base64 === undefined)) return { ok: false, name: "the file", error: "Give either path or base64, not both and not neither." };
-        const settings = { maxReadChars, markHidden };
+        const settings = { maxReadChars, markHidden, ...(formulas !== undefined ? { formulas } : {}), ...(changes ? { changes } : {}) };
         if (path !== undefined) {
           const out = await runReadFile({ path, kind }, ctx(o), settings);
           if (!out.ok) return { ok: false, name: path, error: out.error };

@@ -16,6 +16,18 @@ export interface ReadOptions {
    * out; the flags still say they exist.
    */
   includeHidden?: boolean;
+  /**
+   * Word tracked changes: "marked" (default) shows inserted text as {+...+}
+   * and deleted text as [-...-]; "accepted" reads the text as if every change
+   * were accepted.
+   */
+  changes?: "marked" | "accepted";
+  /**
+   * Workbooks: each value with its cell reference, and each formula next to
+   * its result (`B6: =SUM(B2:B5) -> 1,200`); rows that add up the rows above
+   * end with "(total row)". Use it before planning an edit. Default false.
+   */
+  cells?: boolean;
   /** Zip size limits; see `DEFAULT_ZIP_LIMITS`. */
   limits?: Partial<ZipLimits>;
 }
@@ -66,7 +78,10 @@ export async function readText(bytes: Uint8Array, opts: ReadOptions = {}): Promi
     const found = zipKind(zip);
     if (!found) throw new OfficeReadError("unsupported", "Zip file is not a .docx, .xlsx or .pptx");
     kind = found;
-    part = kind === "docx" ? docxText(zip, { includeHidden }) : kind === "xlsx" ? xlsxText(zip, { includeHidden }) : pptxText(zip, { includeHidden });
+    part = kind === "docx" ? docxText(zip, { includeHidden, changes: opts.changes ?? "marked" })
+          : kind === "xlsx"
+            ? xlsxText(zip, { includeHidden, cells: opts.cells ?? false })
+            : pptxText(zip, { includeHidden });
   } else if (bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0) {
     throw new OfficeReadError("unsupported", "Legacy binary (.doc, .xls, .ppt) or encrypted Office files are not supported");
   } else if (looksLikeText(bytes)) {
