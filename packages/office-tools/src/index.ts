@@ -27,6 +27,7 @@ export {
   runReadFile,
   type ReadTextOutput,
 } from "./inspect";
+export { type OfficeSkill, officeSkills } from "./skills";
 export { type CreateOutput, createResultText, placeholdersIn, todayLine, withoutBracketFindings } from "./result";
 export { type ReadKind, type ReadOptions, readResultText, type ReadTextResult, runReadText } from "./run";
 export {
