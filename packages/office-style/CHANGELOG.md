@@ -1,5 +1,22 @@
 # @vatsonai/office-style
 
+## 0.3.0
+
+### Minor Changes
+
+- 867f634: `StyleProfileSchema` and the other style schemas now use zod 4 (^4.6.7) instead of zod 3. This fixes GHSA-mrhx-c7xc-m3w5 (CVE-2023-54404): zod before 4.6.6 can run out of memory while it validates an oversized array or record that has a size limit. There is no fix for zod 3.
+
+  Migration: style profiles you saved still parse. If you compose these schemas in your own code, use zod 4 there.
+
+### Patch Changes
+
+- fa11234: All ten packages now share one version. `@vatsonai/office-read` and `@vatsonai/office-style` move up to the same version as the others in this release.
+- 0876e6c: The repository moved to https://github.com/vatson-ai/agent-office. The `repository`, `homepage` and `bugs` fields point there, and the MCP Registry name of the server (`mcpName` in the MCP package) moved with it.
+- Updated dependencies [fa11234]
+- Updated dependencies [76307f2]
+- Updated dependencies [0876e6c]
+  - @vatsonai/office-read@0.3.0
+
 ## 0.1.0
 
 ### Minor Changes
