@@ -1,0 +1,82 @@
+import { validatePackage } from "@vatsonai/office-render";
+import type { DocumentSpecInput } from "@vatsonai/office-spec";
+import JSZip from "jszip";
+import { describe, expect, it } from "vitest";
+import { buildDocument, isClauseHeading, percentWidths } from "../src";
+
+async function build(input: DocumentSpecInput) {
+  const r = await buildDocument(input);
+  if (!r.ok) throw new Error(r.feedback);
+  expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
+  const zip = await JSZip.loadAsync(r.bytes);
+  const read = async (p: string) => (await zip.file(p)?.async("string")) ?? "";
+  return { r, doc: await read("word/document.xml"), settings: await read("word/settings.xml"), rels: await read("word/_rels/document.xml.rels") };
+}
+
+describe("letters and memos", () => {
+  it("writes line breaks, no title with titleStyle none, links and underlines", async () => {
+    const { doc, rels } = await build({
+      title: "Letter to Harbor Supplies",
+      titleStyle: "none",
+      blocks: [
+        { kind: "paragraph", text: "Brightline Studio\n14 Mill Lane\nPortland" },
+        { kind: "paragraph", text: ["Terms are at ", { text: "our site", link: "https://brightline.example/terms" }, ", ", { text: "binding", underline: true }, "."] },
+      ],
+    });
+    expect(doc).not.toContain('w:val="Title"');
+    expect(doc).not.toContain("Letter to Harbor Supplies");
+    expect((doc.match(/<w:br\/>/g) ?? []).length).toBe(2);
+    expect(doc).toContain("<w:hyperlink");
+    expect(rels).toContain('Target="https://brightline.example/terms"');
+    expect(doc).toMatch(/<w:u w:val="single"\/>/);
+  });
+
+  it("makes a layout table with no header row and no rules, at the given widths", async () => {
+    const { doc } = await build({
+      title: "Memo",
+      titleStyle: "none",
+      blocks: [{ kind: "table", header: false, widths: [25, 75], columns: ["To", "All staff"], rows: [["From", "Finance"]] }],
+    });
+    expect(doc).not.toContain("<w:tblHeader");
+    expect(doc).not.toMatch(/w:fill="[0-9A-F]{6}"/);
+    const grid = [...doc.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map((m) => Number(m[1]));
+    expect(grid[1]! / grid[0]!).toBeCloseTo(3, 1);
+    expect(percentWidths([1, 3], 1000)).toEqual([250, 750]);
+  });
+});
+
+describe("cover page", () => {
+  it("puts the title on its own page with no header or footer", async () => {
+    const { doc } = await build({
+      title: "Services agreement",
+      titleStyle: "cover",
+      subtitle: "Draft",
+      footer: "Draft",
+      blocks: [{ kind: "heading", level: 1, text: "Parties" }, { kind: "paragraph", text: "The parties are named here." }],
+    });
+    expect(doc).toContain('<w:br w:type="page"/>');
+    expect(doc).toContain("<w:titlePg/>");
+    expect(doc.indexOf("Services agreement")).toBeLessThan(doc.indexOf('<w:br w:type="page"/>'));
+    expect(doc.indexOf('<w:br w:type="page"/>')).toBeLessThan(doc.indexOf("Parties"));
+  });
+});
+
+describe("contents", () => {
+  it("does not make Word ask to update fields on open", async () => {
+    const { settings } = await build({ title: "Report", blocks: [{ kind: "toc" }, { kind: "heading", level: 1, text: "One" }, { kind: "paragraph", text: "Text." }] });
+    expect(settings).not.toContain("updateFields");
+  });
+});
+
+describe("clause headings", () => {
+  it("are bold and kept with their first sub-clause", async () => {
+    const items = ["Payment", { text: "The customer pays within 30 days.", level: 1 }, "This clause is a whole sentence on its own.", { text: "A sub-clause.", level: 1 }];
+    expect(isClauseHeading(items, 0)).toBe(true);
+    expect(isClauseHeading(items, 1)).toBe(false);
+    expect(isClauseHeading(items, 2)).toBe(false);
+    const { doc } = await build({ title: "Agreement", blocks: [{ kind: "list", style: "clauses", items }] });
+    const para = /<w:p>(?:(?!<\/w:p>)[\s\S])*Payment(?:(?!<\/w:p>)[\s\S])*<\/w:p>/.exec(doc)?.[0] ?? "";
+    expect(para).toContain("<w:keepNext/>");
+    expect(para).toContain("<w:b/>");
+  });
+});

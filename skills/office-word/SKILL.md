@@ -199,6 +199,16 @@ the fact, not a guess at it.
 - The `subtitle` is the one metadata line under the title (company, effective
   date, owner). Meeting details (date, time, place, chair, minutes taken by)
   are a two-column table, not loose lines. A footer only when asked.
+- A letter or a memo has no big title: `titleStyle: "none"` (`title` then
+  only names the file). A long report or a contract may open on a title page:
+  `titleStyle: "cover"`.
+- Write a line break inside a paragraph as "\n": an address block, the lines
+  of a signature, a sender block.
+- Label-value blocks (To, From, Date, Subject in a memo; the parties of an
+  agreement) and signature blocks are a `table` with `header: false`: no
+  header row and no rules. `widths` (percent per column) sets the label
+  column narrow, e.g. `[25, 75]`.
+- A web address or email that the reader should open is a run with `link`.
 - A short policy, letter or set of minutes fits one page: if the preview finds
   a page spill, merge short sections or cut repeated lines.
 - Set `lang` to the language of the text. Write dates and amounts the way that

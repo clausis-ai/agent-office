@@ -351,6 +351,8 @@ Default: the end of the document
 | `text` | `string` (max 4,000 chars) |  |
 | `bold`? | `boolean` |  |
 | `italic`? | `boolean` |  |
+| `underline`? | `boolean` |  |
+| `link`? | `string` (max 2,000 chars) | Makes this run a hyperlink to the address (https://... or mailto:...) |
 | `placeholder`? | `boolean` | A stand-in the brief did not give, shown highlighted in brackets. In any text, [[Name]] marks one too. |
 | `ins`? | `boolean` | Tracked insertion |
 | `del`? | `boolean` | Tracked deletion |
@@ -496,6 +498,7 @@ The edits, applied in order; the first that fails stops the plan and nothing is 
 | `values` | <code>{"(number \x7c null)[]"}</code> (at least 1, at most 24) |  |
 | `type`? | <code>{"\"column\" \x7c \"line\""}</code> | Combo chart: this series as columns or a line |
 | `secondaryAxis`? | `boolean` | Plot on a second value axis on the right |
+| `color`? | `string` | This series' colour (hex, e.g. 1F6BFF); default from the theme |
 
 #### `plan.ops[]` `op: "set_notes"`
 

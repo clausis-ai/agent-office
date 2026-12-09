@@ -195,7 +195,7 @@ export async function runCreateDeck({ filename, template, spec }: CreateDeckInpu
   }
   const merged = mergeFindings(
     withoutBracketFindings(findingsFromIssues(result.warnings, "compile")),
-    withoutBracketFindings(reviewDeckSpec(result.spec)),
+    withoutBracketFindings(reviewDeckSpec(result.spec, { template: Boolean(tpl?.ok) })),
     tpl?.ok ? await writingFindings(deckPieces(result.spec), tpl.profile) : [],
   );
   const file = await saveFile(host, safeFilename(filename ?? result.spec.title, "pptx", "deck"), "pptx", result.bytes);

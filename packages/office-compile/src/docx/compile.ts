@@ -10,6 +10,7 @@ import {
   LevelFormat,
   type ILevelsOptions,
   Packer,
+  PageBreak,
   PageNumber,
   PageOrientation,
   Paragraph,
@@ -29,7 +30,7 @@ import {
 import { estimatePageNumbers } from "docx/layout";
 import JSZip from "jszip";
 import { BOLD_WIDTH, textWidth } from "@vatsonai/office-render";
-import { type ChangeKind, type DocumentBlock, type DocumentSpec, FONT_FAMILY, formatMoney, listItemParts, moneyColumns, PALETTE, SPACING_SCALE, type SpecIssue, TYPE_SCALE } from "@vatsonai/office-spec";
+import { type ChangeKind, type DocumentBlock, type DocumentSpec, FONT_FAMILY, type ListItem, formatMoney, listItemParts, moneyColumns, PALETTE, SPACING_SCALE, type SpecIssue, TYPE_SCALE } from "@vatsonai/office-spec";
 import { finishMetadata, type Provenance } from "../metadata";
 import { columnDecimals, tableColumns, withTotals } from "../pptx/compile";
 import type { ImageResolver } from "../pptx/image";
@@ -87,7 +88,9 @@ export async function compileDocument(spec: DocumentSpec, opts: CompileDocumentO
   const size = PAGE[spec.page.size ?? "A4"];
   const numberFormat = new Intl.NumberFormat(lang);
   const warnings: SpecIssue[] = [];
-  const blocks = withoutTitleHeading(spec);
+  const titleStyle = spec.titleStyle ?? "block";
+  // Without a title on the page, a first heading that repeats it is the only place it shows: keep it.
+  const blocks = titleStyle === "none" ? spec.blocks : withoutTitleHeading(spec);
   const offset = spec.blocks.length - blocks.length;
 
   // Images first: the body is built twice (once to count comment anchors), and fetching is the caller's.
@@ -107,7 +110,20 @@ export async function compileDocument(spec: DocumentSpec, opts: CompileDocumentO
       const textHeightTwips = (section.landscape ? size.width : size.height) - 2 * MARGIN;
       const ctx: BlockCtx = { review, numberFormat, textTwips, textHeightTwips, lang, images, lists: listInstances };
       const children: (Paragraph | Table | TableOfContents)[] = [];
-      if (section.first) {
+      if (section.first && titleStyle === "cover") {
+        // Title page: the block a third of the way down, then the body starts on page 2.
+        // The page break ends the last cover line, so page 2 starts with the body and no empty line.
+        const pageBreak = [new PageBreak()];
+        children.push(
+          new Paragraph({
+            heading: HeadingLevel.TITLE,
+            spacing: { before: Math.round(textHeightTwips * 0.3), after: SP.titleAfter * 2 },
+            children: [...textRuns(review, spec.title), ...(spec.subtitle ? [] : pageBreak)],
+            border: { bottom: TITLE_RULE },
+          }),
+        );
+        if (spec.subtitle) children.push(new Paragraph({ children: [...textRuns(review, spec.subtitle, { color: MUTED, size: pt(T.body + 2) }), ...pageBreak], spacing: { before: SP.titleAfter } }));
+      } else if (section.first && titleStyle === "block") {
         // Title block: the title, its metadata line (subtitle) under it, then an accent rule that closes the block.
         children.push(new Paragraph({ heading: HeadingLevel.TITLE, children: textRuns(review, spec.title), border: spec.subtitle ? undefined : { bottom: TITLE_RULE } }));
         if (spec.subtitle) children.push(new Paragraph({ children: textRuns(review, spec.subtitle, { color: MUTED, size: pt(T.body + 0.5) }), spacing: { after: SP.titleAfter * 2 }, border: { bottom: TITLE_RULE } }));
@@ -130,7 +146,9 @@ export async function compileDocument(spec: DocumentSpec, opts: CompileDocumentO
     lastModifiedBy: "",
     description: "",
     theme: { fonts: { headings: font, body: font } },
-    features: hasToc || spec.trackChanges?.record ? { updateFields: hasToc || undefined, trackRevisions: spec.trackChanges?.record || undefined } : undefined,
+    // The contents' page numbers are written in (estimatePageNumbers), so Word is not told to update
+    // fields on open: that asks the reader a question about fields "that may refer to other files".
+    features: spec.trackChanges?.record ? { trackRevisions: true } : undefined,
     // A layout of the body writes the contents' page numbers and the caption numbers into their fields, so they show before Word updates them.
     pageNumbers: hasToc || hasCaption ? estimatePageNumbers : undefined,
     comments: review.comments.length ? { children: review.comments } : undefined,
@@ -157,7 +175,8 @@ export async function compileDocument(spec: DocumentSpec, opts: CompileDocumentO
     },
     sections: built.map(({ section, children, textTwips }) => {
       const footer = footerLine(spec, section.footer, textTwips);
-      const first = section.firstPage;
+      // A cover page has no header or footer unless firstPage gives them.
+      const first = section.firstPage ?? (titleStyle === "cover" && section.first ? {} : undefined);
       return {
         properties: {
           titlePage: first ? true : undefined,
@@ -242,6 +261,21 @@ function levels(text: [string, string], format: (typeof LevelFormat)[keyof typeo
     // The marker sits an eighth of an inch in, the text a quarter inch after it; a nested item starts under its parent's text.
     style: { paragraph: { indent: { left: LIST_INDENT + 360 * level, hanging: 360 } } },
   }));
+}
+
+/** Longest text a clause heading has: a title, not a sentence. */
+const CLAUSE_HEADING_CHARS = 60;
+
+/**
+ * A top-level clause whose text is a short title (no full stop at the end)
+ * followed by a sub-clause: "6. General" over "6.1 ...".
+ */
+export function isClauseHeading(items: readonly ListItem[], k: number): boolean {
+  const { text, level } = listItemParts(items[k]!);
+  const next = items[k + 1];
+  if (level !== 0 || next === undefined || listItemParts(next).level === 0) return false;
+  const plain = typeof text === "string" ? text : text.map((r) => (typeof r === "string" ? r : r.text)).join("");
+  return plain.length <= CLAUSE_HEADING_CHARS && !/[.:;!?]$/.test(plain.trim());
 }
 
 /** Clause numbering 1, 1.1, 1.1.1: each level shows the numbers above it, at a hanging indent wide enough for them. */
@@ -411,12 +445,14 @@ function blockContent(block: DocumentBlock, next: DocumentBlock | undefined, ind
         const { text, level } = listItemParts(item);
         const own = typeof item === "object" && !Array.isArray(item) ? item : undefined;
         const c = change(own?.change);
+        // A clause heading ("6. General" over 6.1, 6.2): bold, and never left alone at the foot of a page.
+        const heading = block.style === "clauses" && isClauseHeading(block.items, k);
         return new Paragraph({
-          children: review.anchor(own?.comment, inlineRuns(review, text, c)),
+          children: review.anchor(own?.comment, inlineRuns(review, text, c, heading ? { bold: true } : {})),
           numbering: { reference, level, instance },
-          spacing: { after: block.style === "clauses" ? SPACING.after : SPACING.listAfter },
+          spacing: { after: block.style === "clauses" ? SPACING.after : SPACING.listAfter, ...(heading && k > 0 ? { before: SPACING.after * 2 } : {}) },
           keepLines: true,
-          keepNext: keep[k] ? true : undefined,
+          keepNext: keep[k] || heading ? true : undefined,
           run: paragraphMark(review, c),
         });
       });
@@ -545,6 +581,14 @@ export function documentTableWidths(columns: readonly string[], rows: readonly s
   return twips;
 }
 
+/** Column widths given in percent (any sum), in twips that add up to the text width. */
+export function percentWidths(percent: readonly number[], textTwips: number): number[] {
+  const sum = percent.reduce((a, b) => a + b, 0);
+  const twips = percent.map((p) => Math.floor((p / sum) * textTwips));
+  twips[twips.length - 1]! += textTwips - twips.reduce((a, b) => a + b, 0);
+  return twips;
+}
+
 /**
  * Rows that carry keep-with-next. A short table (up to `KEEP_TABLE_ROWS` rows)
  * keeps every row with the next, so it moves to the next page whole instead of
@@ -568,7 +612,8 @@ function tableContent(given: Extract<DocumentBlock, { kind: "table" }>, ctx: Blo
   const format = (v: string | number | null, c: number) =>
     v === null ? "" : typeof v === "number" ? (money[c] ? formatMoney(v, money[c]!, lang, decimals[c]) : numberFormat.format(v)) : v;
   const text = block.rows.map((row) => Array.from({ length: n }, (_, c) => format(row[c] ?? null, c)));
-  const widths = documentTableWidths(block.columns, text, textTwips);
+  const plain = block.header === false;
+  const widths = block.widths?.length === n ? percentWidths(block.widths, textTwips) : documentTableWidths(block.columns, text, textTwips);
   const totalRow = block.highlightLastRow ? text.length - 1 : -1;
   const cell = (value: string, c: number, header: boolean, total = false, rowChange?: Change) =>
     new TableCell({
@@ -595,9 +640,14 @@ function tableContent(given: Extract<DocumentBlock, { kind: "table" }>, ctx: Blo
     columnWidths: widths,
     layout: TableLayoutType.FIXED,
     // Rules between rows only: no verticals and no outer frame, so the columns read by their alignment.
-    borders: { top: line, bottom: line, left: NO_LINE, right: NO_LINE, insideHorizontal: line, insideVertical: NO_LINE },
+    // A layout table (header: false) has no rules at all.
+    borders: plain
+      ? { top: NO_LINE, bottom: NO_LINE, left: NO_LINE, right: NO_LINE, insideHorizontal: NO_LINE, insideVertical: NO_LINE }
+      : { top: line, bottom: line, left: NO_LINE, right: NO_LINE, insideHorizontal: line, insideVertical: NO_LINE },
     rows: [
-      new TableRow({ tableHeader: true, cantSplit: true, keepNext: keep[0], children: block.columns.map((h, c) => cell(h, c, true)) }),
+      plain
+        ? new TableRow({ cantSplit: true, keepNext: keep[0], children: block.columns.map((h, c) => cell(h, c, false)) })
+        : new TableRow({ tableHeader: true, cantSplit: true, keepNext: keep[0], children: block.columns.map((h, c) => cell(h, c, true)) }),
       ...text.map((row, r) => {
         const rowChange = change(block.rowChanges?.[r] ?? undefined);
         const mark = paragraphMark(review, rowChange);

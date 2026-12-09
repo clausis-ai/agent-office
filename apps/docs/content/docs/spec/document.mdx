@@ -187,6 +187,7 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 | `lang`? | `string` | BCP 47 language tag of the text, for spelling and hyphenation; default from the host settings |
 | `title` | `string` (max 200 chars) | Document title in sentence case: the first line and the file's title property |
 | `subtitle`? | `string` (max 300 chars) |  |
+| `titleStyle`? | <code>{"\"block\" \x7c \"cover\" \x7c \"none\""}</code> | "block" (default): the title and subtitle at the top of page 1. "cover": a title page on its own (title lower on the page, then a page break; no header or footer on it unless firstPage says). "none": no title on the page (a letter, a memo): `title` names the file only |
 | `font`? | `string` (max 64 chars) | One font for body and headings; default Calibri |
 | `page`? | `object` |  |
 | `header`? | `string` (max 200 chars) | Text at the top of every page |
@@ -273,6 +274,8 @@ Author and date of the ins/del/change marks
 | `text` | `string` (max 4,000 chars) |  |
 | `bold`? | `boolean` |  |
 | `italic`? | `boolean` |  |
+| `underline`? | `boolean` |  |
+| `link`? | `string` (max 2,000 chars) | Makes this run a hyperlink to the address (https://... or mailto:...) |
 | `placeholder`? | `boolean` | A stand-in the brief did not give, shown highlighted in brackets. In any text, [[Name]] marks one too. |
 | `ins`? | `boolean` | Tracked insertion |
 | `del`? | `boolean` | Tracked deletion |
@@ -317,6 +320,8 @@ Tracked formatting change: the formatting before it
 | `text` | `string` (max 4,000 chars) |  |
 | `bold`? | `boolean` |  |
 | `italic`? | `boolean` |  |
+| `underline`? | `boolean` |  |
+| `link`? | `string` (max 2,000 chars) | Makes this run a hyperlink to the address (https://... or mailto:...) |
 | `placeholder`? | `boolean` | A stand-in the brief did not give, shown highlighted in brackets. In any text, [[Name]] marks one too. |
 | `ins`? | `boolean` | Tracked insertion |
 | `del`? | `boolean` | Tracked deletion |
@@ -341,8 +346,10 @@ Tracked formatting change: the formatting before it
 | Field | Type | Description |
 |---|---|---|
 | `kind` | `"table"` |  |
-| `columns` | `string[]` (at least 1, at most 12) | Header row |
+| `columns` | `string[]` (at least 1, at most 12) | Header row (with header: false, the first row) |
 | `rows` | <code>{"((string \x7c number \x7c null)[])[]"}</code> (at least 1, at most 500) |  |
+| `header`? | `boolean` | false: a layout table with no header and no rules; `columns` is its first ordinary row. For To/From/Date blocks, signature blocks, label-value pairs. Default true |
+| `widths`? | `number[]` | Column widths in percent of the text width, one per column (e.g. [30, 70]); default from the content |
 | `align`? | <code>{"(\"left\" \x7c \"center\" \x7c \"right\")[]"}</code> | Per-column alignment; numbers default right |
 | `caption`? | `string` (max 200 chars) | One short line under the table: source, assumption or how to read it |
 | `total`? | <code>{"boolean \x7c string"}</code> | Adds a totals row the compiler computes: figure columns summed, a placeholder column gets [[Total &lt;column&gt;]]. A string is the row label |
@@ -415,6 +422,8 @@ A different first page of the section (blank when the text is omitted)
 | `text` | `string` (max 4,000 chars) |  |
 | `bold`? | `boolean` |  |
 | `italic`? | `boolean` |  |
+| `underline`? | `boolean` |  |
+| `link`? | `string` (max 2,000 chars) | Makes this run a hyperlink to the address (https://... or mailto:...) |
 | `placeholder`? | `boolean` | A stand-in the brief did not give, shown highlighted in brackets. In any text, [[Name]] marks one too. |
 | `ins`? | `boolean` | Tracked insertion |
 | `del`? | `boolean` | Tracked deletion |

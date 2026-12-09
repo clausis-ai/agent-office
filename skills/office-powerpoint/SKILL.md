@@ -227,6 +227,13 @@ the fact, not a guess at it.
 - Tables on slides stay small (about six rows). Larger tables belong in a
   workbook.
 - A `quote` is only the person's real quote. Images need `alt`.
+- A rate beside amounts on one chart (churn beside users, margin beside
+  revenue): the rate's series has `secondaryAxis: true`, `numFmt` is the
+  amounts' format (`#,##0`) and `secondaryNumFmt` the rate's (`0%`), with
+  the rate stored as a share (4% as 0.04). A series that must keep a brand
+  colour sets `color`.
+- Cards that are not a sequence or a ranking (team members, options) set
+  `numbered: false`.
 
 ## Matching an example file
 

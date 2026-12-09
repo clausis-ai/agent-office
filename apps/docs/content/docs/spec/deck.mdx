@@ -322,6 +322,7 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 | `series` | `object[]` (at least 1, at most 6) |  |
 | `totalLast`? | `boolean` | waterfall: the last value is a total bar, not a change |
 | `numFmt`? | `string` (max 64 chars) | Value axis/label format, e.g. #,##0 or 0% |
+| `secondaryNumFmt`? | `string` (max 64 chars) | Format of the second value axis (series with secondaryAxis), e.g. 0% for a rate beside amounts; default numFmt |
 | `unit`? | `string` (max 30 chars) | Unit shown in the axis title, e.g. USD thousands |
 | `showValues`? | `boolean` |  |
 
@@ -333,6 +334,7 @@ Generated from the schema the tools send to the model. A field with `?` is optio
 | `values` | <code>{"(number \x7c null)[]"}</code> (at least 1, at most 24) |  |
 | `type`? | <code>{"\"column\" \x7c \"line\""}</code> | Combo chart: this series as columns or a line |
 | `secondaryAxis`? | `boolean` | Plot on a second value axis on the right |
+| `color`? | `string` | This series' colour (hex, e.g. 1F6BFF); default from the theme |
 
 #### `slides[].stats[]`
 
@@ -429,6 +431,7 @@ Risks (Impact, Likelihood, Mitigation), next steps (Owner, Due), a summary of 3-
 | `title` | `string` (max 120 chars) | Sentence case: capital on the first word and on names only |
 | `cards` | `object[]` (at least 2, at most 6) |  |
 | `layout`? | <code>{"\"row\" \x7c \"list\""}</code> | row: cards side by side (2-4 short cards); list: one band per card. Default from the content |
+| `numbered`? | `boolean` | false: no number badge, for cards that are not a sequence or ranking (team members, options); a tone still shows its marker. Default true |
 
 #### `slides[].cards[]`
 
