@@ -142,6 +142,32 @@ describe("editDocument on a hand-written document", () => {
     expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
   });
 
+  it("add_table_row copies the look of the row it follows", async () => {
+    const r = ok(await editDocument(src, { ops: [{ op: "add_table_row", after: "Start", values: ["End", "{{End date}}"] }] }));
+    const xml = doc(r.bytes);
+    expect(xml).toMatch(/<w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">Start<\/w:t><\/w:r><\/w:p><\/w:tc><w:tc><w:p><w:r><w:t xml:space="preserve">\{\{Start date\}\}<\/w:t><\/w:r><\/w:p><\/w:tc><\/w:tr><w:tr><w:tc><w:p><w:r><w:t xml:space="preserve">End<\/w:t>/);
+    expect(await text(r.bytes)).toContain("End");
+    const tracked = ok(await editDocument(src, { track: { author: "Legal team" }, ops: [{ op: "add_table_row", after: "start", values: ["End"] }] }));
+    expect(doc(tracked.bytes)).toMatch(/<w:tr><w:trPr><w:ins w:id="\d+" w:author="Legal team"/);
+    const missing = await editDocument(src, { ops: [{ op: "add_table_row", after: "Stat", values: ["x"] }] });
+    expect(missing).toMatchObject({ ok: false, candidates: expect.arrayContaining(["Start"]) });
+    expect((await validatePackage(tracked.bytes, "docx")).issues).toEqual([]);
+  });
+
+  it("add_comment anchors a comment on text that spans runs", async () => {
+    const r = ok(await editDocument(src, { ops: [{ op: "add_comment", on: "monthly report", text: "Which day exactly?", author: "Ana Ruiz" }] }));
+    const pkg = new OfficePackage(r.bytes);
+    const xml = pkg.need("word/document.xml");
+    expect(xml).toMatch(/<w:commentRangeStart w:id="0"\/><w:r><w:t xml:space="preserve">Acme sends a mon/);
+    expect(xml).toContain('<w:commentRangeEnd w:id="0"/><w:r><w:commentReference w:id="0"/></w:r>');
+    const comments = pkg.need("word/comments.xml");
+    expect(comments).toMatch(/<w:comment w:id="0" w:author="Ana Ruiz" w:date="[^"]+" w:initials="AR"><w:p><w:r><w:t xml:space="preserve">Which day exactly\?<\/w:t>/);
+    expect(pkg.need("[Content_Types].xml")).toContain("/word/comments.xml");
+    expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
+    const none = await editDocument(src, { ops: [{ op: "add_comment", on: "no such words", text: "x", author: "A" }] });
+    expect(none).toMatchObject({ ok: false, error: expect.stringContaining("No paragraph contains") });
+  });
+
   it("deletes a section and its subsections", async () => {
     const r = ok(await editDocument(src, { ops: [{ op: "delete_section", heading: "fees" }] }));
     const t = await text(r.bytes);

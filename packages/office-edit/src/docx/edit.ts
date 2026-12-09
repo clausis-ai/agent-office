@@ -6,6 +6,7 @@ import { parsePlan, q, runOps, type EditOptions, type EditResult } from "../resu
 import { applySplices, descendants, kid, parseXml, path, startTag, type Splice, type XmlNode } from "../xml";
 import { blocksXml, documentLang, listOf, textWidth, type BlockContext } from "./blocks";
 import { findBlock, outline, readBody, sectionRange, type Body } from "./model";
+import { addComment, addTableRow } from "./more";
 
 // Document edits: find paragraphs by heading, text or number; replace text
 // across split runs keeping each run's formatting; insert DocumentSpec blocks
@@ -263,6 +264,13 @@ export async function editDocument(bytes: Uint8Array, plan: DocumentEditPlanInpu
           const i = findBlock(b, op.anchor);
           pkg.write(doc, applySplices(b.xml, deleteBlock(b.xml, b.blocks[i]!, track)));
           return `deleted ${b.blocks[i]!.kind === "tbl" ? "table" : "paragraph"} ${q(b.blocks[i]!.text)}${track ? " as tracked change" : ""}`;
+        }
+        case "add_table_row":
+          return addTableRow(pkg, doc, op, documentLang(pkg, doc), track);
+        case "add_comment": {
+          const author = op.author ?? track?.author;
+          if (!author) throw new EditError("Give the comment's author (or set track)");
+          return addComment(pkg, doc, { ...op, author }, track?.date ?? new Date().toISOString().replace(/\.\d+Z$/, "Z"));
         }
         case "replace_paragraph": {
           const b = readBody(pkg, doc);

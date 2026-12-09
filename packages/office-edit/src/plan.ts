@@ -184,7 +184,27 @@ const ReplaceParagraph = z
   .object({ op: z.literal("replace_paragraph"), anchor: ParagraphAnchorSchema, text: InlineSchema.describe("New text; keeps the paragraph's style and its first run's formatting") })
   .strict();
 
-export const DocumentEditOpSchema = z.discriminatedUnion("op", [ReplaceText, FillPlaceholders, InsertBlocks, DeleteSection, DeleteParagraph, ReplaceParagraph]);
+const AddTableRow = z
+  .object({
+    op: z.literal("add_table_row"),
+    after: z.string().min(1).max(500).describe("Text of the first cell of the row the new row goes under"),
+    table: z.string().min(1).max(500).optional().describe("Text in the table, when several tables have such a row"),
+    values: z.array(z.union([z.string().max(2000), z.number(), z.null()])).min(1).max(30).describe("Cell texts from the left; the row takes the look of the row above"),
+  })
+  .strict();
+
+const AddComment = z
+  .object({
+    op: z.literal("add_comment"),
+    on: z.string().min(1).max(500).describe("Text the comment is about, as it appears in a paragraph"),
+    text: z.string().min(1).max(4000).describe("The comment"),
+    author: z.string().min(1).max(100).optional().describe("Default: the track author"),
+    initials: z.string().min(1).max(9).optional(),
+    occurrence: z.number().int().min(1).default(1).describe("Which occurrence of the text, when it appears more than once"),
+  })
+  .strict();
+
+export const DocumentEditOpSchema = z.discriminatedUnion("op", [ReplaceText, FillPlaceholders, InsertBlocks, DeleteSection, DeleteParagraph, ReplaceParagraph, AddTableRow, AddComment]);
 export type DocumentEditOp = z.output<typeof DocumentEditOpSchema>;
 
 export const TrackChangesSchema = z
