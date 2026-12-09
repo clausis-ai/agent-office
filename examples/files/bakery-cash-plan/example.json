@@ -1,0 +1,17 @@
+{
+  "slug": "bakery-cash-plan",
+  "type": "xlsx",
+  "title": "Bakery cash plan",
+  "tool": "create_workbook",
+  "brief": "Make an Excel workbook with a 6-month cash plan for a small bakery, January to June 2027. Opening cash 20,000 EUR. Revenue 15,000 EUR in January, growing 3% a month. Variable costs are 60% of revenue; rent is 4,000 EUR a month. Show closing cash for each month and a chart of it.",
+  "source": "model",
+  "date": "2026-11-22",
+  "attempts": 2,
+  "rejected": 1,
+  "file": "bakery-cash-plan.xlsx",
+  "previews": [
+    "preview-1.png"
+  ],
+  "summary": "1 sheet (Cash Plan), 1 chart. 42 formulas, recalculated with LibreOffice; no formula errors.",
+  "findings": []
+}

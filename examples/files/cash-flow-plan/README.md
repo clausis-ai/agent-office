@@ -20,6 +20,6 @@ Made from a hand-written spec ([scripts/example-specs.mjs](../../../scripts/exam
 
 ## Preview
 
-Rendered with LibreOffice at 100 dpi, every page. Excel, PowerPoint and Word may lay text out slightly differently.
+Rendered with LibreOffice at 150 dpi, cropped to the content, every page. Excel, PowerPoint and Word may lay text out slightly differently.
 
 ![Cash flow plan, H1 2027, preview 1](preview-1.png)

@@ -1,0 +1,17 @@
+{
+  "slug": "open-invoices",
+  "type": "csv",
+  "title": "Open invoices",
+  "tool": "write_csv",
+  "brief": "Give me a CSV file of these open invoices with columns number, customer, due date, amount: INV-101 Acme Ltd 2027-01-15 1200.50; INV-102 Birch & Co 2027-01-20 830; INV-103 =Cobalt GmbH 2027-02-01 4100.",
+  "source": "model",
+  "date": "2026-11-22",
+  "attempts": 1,
+  "rejected": 0,
+  "file": "open-invoices.csv",
+  "previews": [
+    "preview-1.png"
+  ],
+  "summary": "3 rows plus a header row, 4 columns, delimiter \",\". Header: \"Number\", \"Customer\", \"Due Date\", \"Amount\". It must match the column names the person gave, character for character (case, accents, spelling, order).",
+  "findings": []
+}

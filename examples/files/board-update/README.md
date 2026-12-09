@@ -10,18 +10,13 @@ Made from a hand-written spec ([scripts/example-specs.mjs](../../../scripts/exam
 
 ## What to look at
 
-- A results table with right-aligned figures.
-- A five-step timeline from lease to first production.
-- Bullets with one nested point, and a closing slide that states the decision.
+- A results table with right-aligned figures and a one-line note on the gap.
+- A five-step timeline from lease to first production, with an icon per step.
+- Risk cards with impact, likelihood and mitigation, and a decision slide with cost, payback and the recommendation.
 
 ## Tool result
 
-5 slides, 16:9 (title, table, timeline, bullets, closing).
-
-## Known issues
-
-- The short accent bar under each slide title touches letters that go below the baseline.
-- The table and bullet slides leave the lower half of the slide empty.
+6 slides, 16:9 (title, table, timeline, cards, decision, closing).
 
 ## Preview
 
@@ -36,3 +31,5 @@ Rendered with LibreOffice at 100 dpi, every slide. Excel, PowerPoint and Word ma
 ![Board update, November 2026, preview 4](preview-4.png)
 
 ![Board update, November 2026, preview 5](preview-5.png)
+
+![Board update, November 2026, preview 6](preview-6.png)

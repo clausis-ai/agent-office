@@ -20,6 +20,6 @@ Letter portrait, en-US: 6 headings, 2 paragraphs, 3 lists, 1 table.
 
 ## Preview
 
-Rendered with LibreOffice at 100 dpi, every page. Excel, PowerPoint and Word may lay text out slightly differently.
+Rendered with LibreOffice at 150 dpi, cropped to the content, every page. Excel, PowerPoint and Word may lay text out slightly differently.
 
 ![Expense policy, preview 1](preview-1.png)

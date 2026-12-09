@@ -410,8 +410,8 @@
             "type": "column",
             "title": "Closing cash by month",
             "anchor": "A15",
-            "widthCols": 8,
-            "heightRows": 16,
+            "widthCols": 12,
+            "heightRows": 15,
             "categories": "'Cash flow'!$B$8:$G$8",
             "series": [
               {
