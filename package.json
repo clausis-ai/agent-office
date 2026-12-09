@@ -20,6 +20,7 @@
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "pnpm build && changeset publish",
+    "release:tag": "node scripts/release-tag.mjs",
     "secret:check": "node scripts/secret-check.mjs",
     "samples": "node scripts/samples.mjs",
     "registry:build": "node scripts/registry-build.mjs",
