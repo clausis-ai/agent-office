@@ -123,7 +123,7 @@ async function computedValues(bytes: Uint8Array): Promise<string | undefined> {
 }
 
 /** A formula whose outer function returns several values, which Excel spills into the cells next to it. */
-const SPILLING = /^\s*=?\s*(?:_xlfn\.(?:_xlws\.)?)?(?:SORT|SORTBY|FILTER|UNIQUE|SEQUENCE|TRANSPOSE|RANDARRAY|TOCOL|TOROW|VSTACK|HSTACK|WRAPROWS|WRAPCOLS|TAKE|DROP|CHOOSECOLS|CHOOSEROWS|EXPAND|TEXTSPLIT|MAKEARRAY)\s*\(/i;
+const SPILLING = /^\s*(?:=\s*)?(?:_xlfn\.(?:_xlws\.)?)?(?:SORT|SORTBY|FILTER|UNIQUE|SEQUENCE|TRANSPOSE|RANDARRAY|TOCOL|TOROW|VSTACK|HSTACK|WRAPROWS|WRAPCOLS|TAKE|DROP|CHOOSECOLS|CHOOSEROWS|EXPAND|TEXTSPLIT|MAKEARRAY)\s*\(/i;
 
 /** Cells (`'Sheet'!G2`) whose formula spills. */
 export function spillCells(spec: { sheets: readonly { name: string; cells: readonly { ref: string; formula?: string }[] }[] }): string[] {

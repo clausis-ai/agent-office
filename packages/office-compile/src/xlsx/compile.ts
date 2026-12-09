@@ -604,7 +604,7 @@ function rangeSize(ref: string): number {
  */
 /** A number format that shows a date: d, m or y outside quotes and brackets, and no digit placeholders. */
 export function isDateFormat(fmt: string): boolean {
-  const bare = fmt.replace(/"[^"]*"|\[[^\]]*\]|\\./g, "");
+  const bare = fmt.replace(/"[^"]*"?|\[[^\]]*\]?|\\./g, "");
   return /[dmy]/i.test(bare) && !/[0#?]/.test(bare);
 }
 

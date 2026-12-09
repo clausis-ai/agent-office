@@ -124,7 +124,7 @@ export function plainTableRefs(spec: WorkbookSpec): (formula: string) => string 
 export function plainThisRow(formula: string, name: string | undefined, headers: readonly string[], at: { row: number; col: number }, row: number): string {
   if (!formula.includes("[@") && !/#This Row/i.test(formula)) return formula;
   const lower = headers.map((h) => h.toLowerCase());
-  return expandThisRow(formula.replace(/^=/, ""), "\u0000").replace(/([A-Za-z0-9_.\u00C0-\u024F\u0000]+)\[\[#This Row\],\[((?:'.|[^\]'])+)\]\]/gi, (m, t: string, col: string) => {
+  return expandThisRow(formula.replace(/^=/, ""), "\u0000").replace(/(?<![A-Za-z0-9_.\u00C0-\u024F\u0000])([A-Za-z0-9_.\u00C0-\u024F\u0000]+)\[\[#This Row\],\[((?:'.|[^\]'])+)\]\]/gi, (m, t: string, col: string) => {
     if (t !== "\u0000" && t.toLowerCase() !== name?.toLowerCase()) return m;
     const i = lower.indexOf(col.replace(/'(.)/g, "$1").toLowerCase());
     return i < 0 ? m : `${columnLetters(at.col + i + 1)}${row}`;
