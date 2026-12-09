@@ -39,37 +39,50 @@ else console.log(result.error, result.candidates); // 'No row labelled "Marketin
 
 - `set_cell`: a value, formula or style patch, by `ref` or by `column` header
   and `row` label. `YYYY-MM-DD` text becomes a date.
+- `set_range`: a block of values and formulas from a top-left `ref`.
 - `insert_rows`, `delete_rows`: formulas on every sheet, shared formulas,
   ranges, merged cells, defined names, tables, conditional formats, data
   validations, charts, comments and drawings follow. New rows take the formats
-  and formulas of the row above. Deleted references become `#REF!` and are
+  and formulas of the row above. Rows added under the last line of a block, or
+  above its total row, join the block; without a total, the result names the
+  formulas that leave them out. Deleted references become `#REF!` and are
   reported.
 - `add_sheet`: a `SheetSpec` from `@vatsonai/office-spec`, with its styles,
   strings, tables and charts merged into the workbook.
 - `rename_sheet`: every formula, name, chart and hyperlink that names it.
+- `delete_sheet`: the sheet and the parts only it used; formulas elsewhere that
+  read it become `#REF!` and names that pointed at it go, both reported.
+- `set_column_width`: width in characters for a column or a range.
 - After the ops, formulas are recalculated with LibreOffice when it is
   installed and only the cached values are copied back; otherwise the file asks
   Excel to recalculate on open. Chart caches over edited sheets are refreshed.
 
 **Documents** (`editDocument`)
 
-- `replace_text` across split runs, keeping each run's formatting; `all`,
-  `matchCase`, `within` a section.
+- `replace_text` across split runs; only the part that differs changes, so
+  the rest keeps its formatting; `all`, `matchCase`, `within` a section.
 - `fill_placeholders`: `{{Name}}`, `[[Name]]` in the body, tables, headers and
   footers.
 - `insert_blocks`: `DocumentSpec` blocks (headings, paragraphs, lists, tables,
   page breaks) before or after a paragraph or at the end of a section, in the
-  document's own heading styles, numbering and table style.
-- `delete_section`, `delete_paragraph`, `replace_paragraph`.
-- `track: { author }` records every op as tracked changes.
+  document's own heading styles, numbering and table style. A list next to a
+  list of the same kind continues its numbering.
+- `delete_section`, `delete_paragraph`, `replace_paragraph` (with plain text,
+  only the words that differ change).
+- `add_table_row`: a row under the row whose first cell has the given text, in
+  that row's look.
+- `add_comment`: a comment on a piece of text.
+- `track: { author }` records every op as tracked changes, word by word.
 
 **Decks** (`editDeck`)
 
 - `replace_text`, `set_text` on a placeholder or shape, keeping formatting and
   paragraph levels.
-- `add_slide`: a `DeckSpec` slide (title, bullets, two columns, table, chart,
-  stat, section, closing) on the deck's own layouts; charts take the theme's
-  colours.
+- `add_slide`: a `DeckSpec` slide. In a deck made by the deck compiler, every
+  kind is drawn as in a new deck, in the deck's colours, fonts, footer and
+  slide numbers; in other decks it goes on the deck's own layouts (never a
+  cover layout for content), and kinds that become a list are reported.
+- `set_table_cell`, `set_notes`: one table cell, the speaker notes.
 - `delete_slide`, `move_slide`: relationships, notes, sections and unused
   parts follow.
 - `update_chart`: categories and series, with the caches and the embedded

@@ -4,6 +4,7 @@ import { validatePackage } from "@vatsonai/office-render";
 import { EXAMPLE_DECK_SPEC } from "@vatsonai/office-spec";
 import { comparePackages, editDeck, outlineDeck, type EditResult, type EditSuccess } from "../src/index";
 import { OfficePackage } from "../src/package";
+import { Deck } from "../src/pptx/deck";
 import { handDeck } from "./fixtures";
 
 function ok(r: EditResult): EditSuccess & { bytes: Uint8Array } {
@@ -144,6 +145,84 @@ describe("editDeck on a compiled deck", () => {
     // The compiled cover is dark: the new title is white, not the master's dark text.
     expect(layout).toMatch(/<p:bg><p:bgPr><a:solidFill><a:srgbClr val="1F2937"\/>/);
     expect(pkg.need(name)).toContain('<a:srgbClr val="FFFFFF"/>');
+  });
+});
+
+describe("add_slide keeps the look of each slide kind", () => {
+  const newest = (bytes: Uint8Array) => {
+    const pkg = new OfficePackage(bytes);
+    const name = pkg.names.filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((x, y) => Number(/(\d+)\.xml/.exec(y)![1]) - Number(/(\d+)\.xml/.exec(x)![1]))[0]!;
+    return { pkg, name, xml: pkg.need(name) };
+  };
+
+  it("in a deck made by create_deck: cards, timeline and kpis come out as the engine draws them, in the deck's colours, with the slide number", async () => {
+    const built = await buildDeck(
+      { title: "Plan", footer: "Northwind · Plan", theme: { colors: { accent: "7C3AED", accent2: "059669" } }, slides: [{ kind: "title", title: "Plan" }, { kind: "bullets", title: "Today", bullets: ["One", "Two"] }] },
+      { render: "never" },
+    );
+    if (!built.ok) throw new Error(built.feedback);
+    for (const slide of [
+      { kind: "cards", title: "Three bets", cards: [{ title: "Speed", body: "Ship weekly" }, { title: "Price", body: "Hold" }, { title: "Reach", body: "Two regions" }] },
+      { kind: "timeline", title: "Roadmap", steps: [{ label: "Q1", title: "Pilot" }, { label: "Q2", title: "Launch" }, { label: "Q3", title: "Scale" }] },
+      { kind: "kpis", title: "Where we are", items: [{ value: "42", label: "Customers" }, { value: "96%", label: "Retention" }, { value: "3", label: "Regions" }] },
+    ] as const) {
+      const r = ok(await editDeck(built.bytes, { ops: [{ op: "add_slide", position: 2, slide }] }));
+      expect(r.warnings).toEqual([]);
+      const { pkg, name, xml } = newest(r.bytes);
+      // Engine shapes in the deck's accent, not a bullet list.
+      expect(xml).toContain('<a:srgbClr val="7C3AED"/>');
+      expect(xml).not.toMatch(/<a:buChar/);
+      // The slide number and the content layout of the deck.
+      expect(xml).toContain('type="slidenum"');
+      expect(new Deck(pkg).layoutName(pkg.related(name, "slideLayout")[0]!.name)).toBe("OFFICE_CONTENT");
+      expect((await validatePackage(r.bytes, "pptx")).issues).toEqual([]);
+    }
+  });
+
+  it("in a deck made by create_deck: a chart takes the deck's colours", async () => {
+    const built = await buildDeck({ title: "Plan", theme: { colors: { accent: "7C3AED", accent2: "059669" } }, slides: [{ kind: "chart", title: "Orders", chart: { type: "column", categories: ["Q1", "Q2"], series: [{ name: "A", values: [1, 2] }, { name: "B", values: [2, 3] }] } }] }, { render: "never" });
+    if (!built.ok) throw new Error(built.feedback);
+    const r = ok(await editDeck(built.bytes, { ops: [{ op: "add_slide", slide: { kind: "chart", title: "Revenue", chart: { type: "column", categories: ["Q1", "Q2"], series: [{ name: "Revenue", values: [10, 14] }] } } }] }));
+    const { pkg, name } = newest(r.bytes);
+    const chart = pkg.need(pkg.related(name, "chart")[0]!.name);
+    expect(chart).toContain("7C3AED");
+    expect(chart).not.toContain("4472C4");
+  });
+
+  it("in another deck: a content slide never goes on the cover's layout, and a flattened kind says so", async () => {
+    const r = ok(await editDeck(src, { ops: [{ op: "add_slide", slide: { kind: "cards", title: "Bets", cards: [{ title: "Speed" }, { title: "Price" }] } }] }));
+    expect(r.changes[0]).not.toContain('layout "Title Slide"');
+    expect(r.warnings.join(" ")).toContain("cards slide keeps its own look only in decks made by create_deck");
+  });
+});
+
+describe("speaker notes and table cells", () => {
+  it("set_notes replaces a slide's notes, or adds notes to a slide without them", async () => {
+    const built = await buildDeck({ title: "Plan", slides: [{ kind: "bullets", title: "Today", bullets: ["One"], notes: "Old note" }, { kind: "bullets", title: "Next", bullets: ["Two"] }] }, { render: "never" });
+    if (!built.ok) throw new Error(built.feedback);
+    const r = ok(await editDeck(built.bytes, { ops: [{ op: "set_notes", slide: 1, text: "Say the number first.\nThen the ask." }, { op: "set_notes", slide: "Next", text: "Pause here." }] }));
+    const pkg = new OfficePackage(r.bytes);
+    const d = new Deck(pkg);
+    const [one, two] = d.slides();
+    const notesOf = (part: string) => pkg.need(pkg.related(part, "notesSlide")[0]!.name);
+    expect(notesOf(one!.part)).toContain("Say the number first.");
+    expect(notesOf(one!.part)).toContain("Then the ask.");
+    expect(notesOf(one!.part)).not.toContain("Old note");
+    expect(notesOf(two!.part)).toContain("Pause here.");
+    expect((await validatePackage(r.bytes, "pptx")).issues).toEqual([]);
+  });
+
+  it("set_table_cell sets one cell by row label and column header, keeping its formatting", async () => {
+    const built = await buildDeck({ title: "Plan", slides: [{ kind: "table", title: "Prices", columns: ["Supplier", "Price"], rows: [["Acme", 120], ["Beta", 95]] }] }, { render: "never" });
+    if (!built.ok) throw new Error(built.feedback);
+    const before = part(built.bytes, "ppt/slides/slide1.xml");
+    const r = ok(await editDeck(built.bytes, { ops: [{ op: "set_table_cell", slide: "Prices", row: "Beta", column: "Price", text: "90" }] }));
+    const xml = part(r.bytes, "ppt/slides/slide1.xml");
+    expect(r.changes[0]).toContain('row 3, column 2: "95" -> "90"');
+    const runOf = (x: string, t: string) => new RegExp(`<a:r>(?:(?!</a:r>).)*?<a:t>${t}</a:t></a:r>`, "s").exec(x)?.[0].replace(/<a:t>.*<\/a:t>/, "");
+    expect(runOf(xml, "90")).toBe(runOf(before, "95"));
+    const bad = await editDeck(built.bytes, { ops: [{ op: "set_table_cell", slide: 1, row: "Gamma", column: 2, text: "1" }] });
+    expect(bad).toMatchObject({ ok: false, error: expect.stringContaining('No row "Gamma"') });
   });
 });
 
