@@ -27,13 +27,14 @@ A model is good at deciding what goes in a file and bad at the parts that make a
 - **Reading**: `.docx`, `.xlsx`, `.pptx` and `.csv` to text, with size caps and hidden content marked.
 - **Editing** an existing file with a plan; every part the plan does not touch stays byte-identical.
 
-## Three ways in
+## Ways in
 
-The tools come as an MCP server, AI SDK tools and an eve extension, all running the same code (`@vatsonai/office-tools`). The schemas, the summaries and the findings are the same everywhere.
+Everything runs in your Node backend. The tools come as AI SDK tools, an MCP server and an eve extension, all running the same code (`@vatsonai/office-tools`), and every engine under them is a library you can call yourself.
 
 <Cards>
-  <Card title="MCP server" href="/docs/getting-started#mcp" description="Claude Code, Codex, VS Code, Cursor, Claude Desktop and any MCP client." />
-  <Card title="AI SDK" href="/docs/getting-started#ai-sdk" description="officeTools() for streamText, generateText and agents." />
+  <Card title="AI SDK" href="/docs/getting-started#ai-sdk" description="officeTools() for generateText, streamText and agents in your app." />
+  <Card title="Engines" href="/docs/getting-started#use-the-engines-directly" description="Build, edit and read files from your own code, with or without a model." />
+  <Card title="MCP server" href="/docs/getting-started#mcp-server" description="One service over Streamable HTTP for any language or agent framework." />
   <Card title="eve" href="/docs/getting-started#eve" description="An eve extension with eleven tools and one skill." />
 </Cards>
 

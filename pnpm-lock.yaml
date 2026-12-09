@@ -156,6 +156,9 @@ importers:
       '@vatsonai/office-compile':
         specifier: workspace:*
         version: link:../../packages/office-compile
+      '@vatsonai/office-edit':
+        specifier: workspace:*
+        version: link:../../packages/office-edit
       '@vatsonai/office-mcp':
         specifier: workspace:*
         version: link:../../packages/office-mcp

@@ -11,52 +11,31 @@ Part of [Vatson Office](https://github.com/vatson-ai/agent-office#readme).
 
 ## Run
 
+As a service your backend or agents call over Streamable HTTP, from any
+language with an MCP client:
+
 ```bash
-npx -y @vatsonai/office-mcp --out ~/Documents/office-output
+export OFFICE_MCP_TOKEN="$(openssl rand -hex 32)"
+npx -y @vatsonai/office-mcp --http --token-env OFFICE_MCP_TOKEN --out /srv/office-output
 ```
 
-The command is `vatson-office-mcp`. It speaks MCP over stdio. Logs go to
-stderr. No API key, no environment variable, no network request.
-
-### Claude Desktop
-
-In `claude_desktop_config.json` (Settings, Developer, Edit Config):
+Or over stdio, started by an MCP client with this entry under `mcpServers`:
 
 ```json
 {
   "mcpServers": {
     "office": {
       "command": "npx",
-      "args": ["-y", "@vatsonai/office-mcp", "--out", "/home/you/Documents/office-output", "--allow-dir", "/home/you/Documents"]
+      "args": ["-y", "@vatsonai/office-mcp", "--out", "/srv/office-output", "--allow-dir", "/srv/inbox"]
     }
   }
 }
 ```
 
-Use absolute paths: a desktop app may start the server in a working directory
-you do not expect.
-
-### Claude Code
-
-```bash
-claude mcp add office -- npx -y @vatsonai/office-mcp --out ./office-output
-```
-
-### Cursor
-
-In `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project, the same shape as
-for Claude Desktop:
-
-```json
-{
-  "mcpServers": {
-    "office": {
-      "command": "npx",
-      "args": ["-y", "@vatsonai/office-mcp", "--out", "/home/you/Documents/office-output"]
-    }
-  }
-}
-```
+The command is `vatson-office-mcp`. Logs go to stderr. No API key and no
+network request. Use absolute paths: a client may start the server in a
+working directory you do not expect. To embed the server in your own Node
+process, use `startHttpServer` or `startStdioServer` (see [Use as a library](#use-as-a-library)).
 
 ## Tools, prompts and resources
 
@@ -72,7 +51,7 @@ for Claude Desktop:
 | `export_pdf` | `path` of a `.pptx`, `.xlsx` or `.docx`, `pages?`, `pdfA?` | a `.pdf` in the out folder (LibreOffice; a deck without it is drawn as images) |
 | `edit_workbook`, `edit_document`, `edit_deck` | `path`, `plan`, `filename?`, `inPlace?`, `dryRun?` | an edited copy in the out folder (or, with `inPlace`, the file overwritten when it is in the out folder, with a `.bak` copy), the changes |
 
-Tool names have no prefix; MCP clients add their own (Claude Code shows
+Tool names have no prefix; MCP clients may add their own (for example
 `mcp__office__create_workbook`). The tools are the ones of
 [`@vatsonai/eve-office`](https://github.com/vatson-ai/agent-office/tree/main/packages/eve-office#readme),
 run by the same code (`@vatsonai/office-tools`), with the same schemas,
@@ -80,8 +59,8 @@ summaries and findings. A spec that fails its checks makes no file; the
 result is an error that lists what to fix.
 
 - **Prompt `office-files`**: the guidance on which tool to pick and how to
-  write a good spec. Load it in your client (in Claude Code:
-  `/mcp__office__office-files`). The server's `instructions` point to it.
+  write a good spec. Load it in your client, or fetch it with
+  `prompts/get`. The server's `instructions` point to it.
 - **Prompts `office-playbook-<name>`** and **resources
   `office://playbooks/{name}`** (Markdown): a playbook for a common job, with
   its steps, checks and a complete example call. The playbooks:
@@ -136,8 +115,7 @@ Clients that show [MCP Apps](https://github.com/modelcontextprotocol/ext-apps)
 show a preview of each file that `create_workbook`, `create_deck`,
 `create_document` or an edit tool makes, inside the chat: the first slides,
 sheets or pages as images, the file name and size, a button for more pages,
-one to export a PDF and one to save the file. Claude (claude.ai and Claude
-Desktop), ChatGPT, VS Code, Goose and other clients with MCP Apps support
+one to export a PDF and one to save the file. Clients with MCP Apps support
 show it.
 
 - **Who gets it.** Only a client that declares the `io.modelcontextprotocol/ui`
@@ -189,7 +167,7 @@ resources.
   the client's capabilities. Requests are stateless: there is no
   `Mcp-Session-Id`.
 - **2025-era.** A client that starts with `initialize` (2025-06-18 and
-  2025-11-25, as Claude Desktop, Cursor and others still do) gets the version
+  2025-11-25, as many clients still do) gets the version
   it asked for, and over HTTP a session.
 
 The client picks; nothing needs to be configured. Built on the v2 MCP
