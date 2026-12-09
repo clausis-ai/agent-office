@@ -8,8 +8,8 @@ name: Release
 # 2. On that push to main this job publishes every package whose version is
 #    not on npm yet (`changeset publish` skips versions that exist), with
 #    provenance.
-# 3. The maintainer tags the release from their own machine:
-#    `git pull && pnpm changeset tag && git push --tags`.
+# 3. The maintainer tags the release and writes the GitHub release from their
+#    own machine: `git pull && pnpm release:tag`.
 #
 # It never publishes while unconsumed changesets are on main: they mean the
 # versions in package.json are not the ones to release yet.
