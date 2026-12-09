@@ -1,7 +1,7 @@
 import { EditError, nearest } from "../errors";
 import { OfficePackage } from "../package";
 import { DocumentEditPlanSchema, type DocumentEditOp, type DocumentEditPlanInput } from "../plan";
-import { findAll, paragraphText, replaceInParagraph, unmarkPlaceholder, WORD, type Match, type TrackInfo } from "../runs";
+import { findAll, paragraphText, replaceInParagraph, unmarkPlaceholder, WORD, wordChanges, type Match, type TrackInfo } from "../runs";
 import { parsePlan, q, runOps, type EditOptions, type EditResult } from "../result";
 import { applySplices, descendants, kid, parseXml, path, startTag, type Splice, type XmlNode } from "../xml";
 import { blocksXml, documentLang, listOf, textWidth, type BlockContext } from "./blocks";
@@ -273,6 +273,13 @@ export async function editDocument(bytes: Uint8Array, plan: DocumentEditPlanInpu
           const para = paragraphText(xml, blk.node, WORD);
           const first = para.runs.find((r) => !r.standalone && r.items.some((it) => it.isText));
           const rPr = first?.rPr ? xml.slice(first.rPr.start, first.rPr.end) : "";
+          // Plain new text: only the words that change are replaced (and marked, when tracked); kept words keep their formatting.
+          const plain = typeof op.text === "string" ? op.text : op.text.every((r) => typeof r === "string" || (r.bold === undefined && r.italic === undefined && Object.keys(r).length === 1)) ? op.text.map((r) => (typeof r === "string" ? r : r.text)).join("") : undefined;
+          const changes = plain !== undefined && para.text.trim() ? wordChanges(para.text, plain) : null;
+          if (changes) {
+            pkg.write(doc, applySplices(xml, replaceInParagraph(xml, para, changes, WORD, { track })));
+            return `replaced paragraph ${q(blk.text)}${track ? ` as tracked change (${changes.length} change${changes.length === 1 ? "" : "s"} marked word by word)` : ""}`;
+          }
           const splices = replaceInParagraph(xml, para, wholeText(para.text), WORD, { track });
           const runs = (typeof op.text === "string" ? [op.text] : op.text).map((r) => {
             const run = typeof r === "string" ? { text: r } : r;

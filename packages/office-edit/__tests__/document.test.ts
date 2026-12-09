@@ -56,8 +56,8 @@ describe("editDocument on a hand-written document", () => {
       }),
     );
     const xml = doc(r.bytes);
-    expect(xml).toMatch(/<w:del w:id="\d+" w:author="Legal team" w:date="2026-11-22T10:00:00Z"><w:r><w:delText xml:space="preserve">30 days<\/w:delText><\/w:r><\/w:del>/);
-    expect(xml).toMatch(/<w:ins w:id="\d+" w:author="Legal team" w:date="2026-11-22T10:00:00Z"><w:r><w:t xml:space="preserve">14 days<\/w:t><\/w:r><\/w:ins>/);
+    // Only the word that changes is marked; " days" stays as it was.
+    expect(xml).toMatch(/<w:del w:id="\d+" w:author="Legal team" w:date="2026-11-22T10:00:00Z"><w:r><w:delText xml:space="preserve">30<\/w:delText><\/w:r><\/w:del><w:ins w:id="\d+" w:author="Legal team" w:date="2026-11-22T10:00:00Z"><w:r><w:t xml:space="preserve">14<\/w:t><\/w:r><\/w:ins><w:r><w:t xml:space="preserve"> days/);
     expect(xml).toContain("Interest is 8% a year.");
     expect(xml).toMatch(/<w:pPr><w:rPr><w:ins w:id="\d+" w:author="Legal team"/);
     // The deleted section stays in the file, marked deleted, table rows too.
@@ -113,6 +113,33 @@ describe("editDocument on a hand-written document", () => {
     // A bullet list next to a numbered one is its own list.
     const bullets = ok(await editDocument(src, { ops: [{ op: "insert_blocks", anchor: { text: "Second item" }, position: "after", blocks: [{ kind: "list", style: "bullet", items: ["Aside"] }] }] }));
     expect(doc(bullets.bytes)).not.toMatch(/<w:numId w:val="1"\/><\/w:numPr><\/w:pPr><w:r><w:t xml:space="preserve">Aside/);
+  });
+
+  it("replacing text across bold and plain runs keeps each kept character's formatting", async () => {
+    const pkg = new OfficePackage(src);
+    pkg.write("word/document.xml", pkg.need("word/document.xml").replace('<w:r><w:t xml:space="preserve">Invoices are due in 30 days.</w:t></w:r>', '<w:r><w:t xml:space="preserve">Open at </w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">8:00</w:t></w:r><w:r><w:t xml:space="preserve"> am.</w:t></w:r>'));
+    const r = ok(await editDocument(pkg.save().bytes, { ops: [{ op: "replace_text", find: "8:00 am", replace: "5:00 am" }] }));
+    const xml = doc(r.bytes);
+    expect(xml).toContain('<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">5:00</w:t></w:r><w:r><w:t xml:space="preserve"> am.</w:t></w:r>');
+  });
+
+  it("a tracked paragraph rewrite marks only the words that change", async () => {
+    const r = ok(
+      await editDocument(src, {
+        track: { author: "Legal team", date: "2026-11-22T10:00:00Z" },
+        ops: [{ op: "replace_paragraph", anchor: { text: "Invoices are due" }, text: "Invoices are due in 14 calendar days." }],
+      }),
+    );
+    const xml = doc(r.bytes);
+    expect(xml).toContain('<w:t xml:space="preserve">Invoices are due in </w:t>');
+    expect(xml).toMatch(/<w:delText xml:space="preserve">30<\/w:delText>/);
+    expect(xml).toMatch(/<w:ins [^>]*><w:r><w:t xml:space="preserve">14 calendar<\/w:t><\/w:r><\/w:ins>/);
+    expect(xml).not.toContain('<w:delText xml:space="preserve">Invoices');
+    expect(r.changes[0]).toContain("word by word");
+    // A rewrite that keeps little of the old text is one replacement.
+    const all = ok(await editDocument(src, { track: { author: "Legal team" }, ops: [{ op: "replace_paragraph", anchor: { text: "Invoices are due" }, text: "Payment terms follow the master agreement." }] }));
+    expect(doc(all.bytes)).toContain('<w:delText xml:space="preserve">Invoices are due in 30 days.</w:delText>');
+    expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
   });
 
   it("deletes a section and its subsections", async () => {
@@ -174,7 +201,6 @@ describe("inserting a clause into a made contract", () => {
           { kind: "list", style: "clauses", items: [{ text: "Scope", level: 0 }, { text: "Services", level: 1 }, { text: "Support", level: 1 }, { text: "Fees", level: 0 }, { text: "Monthly fee", level: 1 }] },
         ],
       },
-      { render: "never" },
     );
     if (!built.ok) throw new Error(built.feedback);
     const before = doc(built.bytes);
