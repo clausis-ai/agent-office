@@ -147,3 +147,40 @@ describe("line charts", () => {
     expect(/<c:catAx>[\s\S]*?<c:tickLblPos val="low"\/>[\s\S]*?<\/c:catAx>/.test(xml)).toBe(true);
   });
 });
+
+describe("dynamic-array formulas", () => {
+  const spec: WorkbookSpecInput = {
+    locale: "en-US",
+    sheets: [
+      {
+        name: "S",
+        title: false,
+        cells: [
+          { ref: "A1", value: "a" }, { ref: "B1", value: 1, role: "input", style: { numFmt: "0.0" } },
+          { ref: "A2", value: "b" }, { ref: "B2", value: 2, role: "input", style: { numFmt: "0.0" } },
+          { ref: "D1", value: "Lookup b" }, { ref: "E1", formula: 'XLOOKUP("b",A1:A2,B1:B2)', style: { numFmt: "0.0" } },
+          { ref: "D2", value: "Sum over 1" }, { ref: "E2", formula: "SUM(FILTER(B1:B2,B1:B2>1))", style: { numFmt: "0.0" } },
+        ],
+      },
+    ],
+  };
+
+  it("keeps the cell's format", async () => {
+    const { isDynamicFormula } = await import("../src/xlsx/compile");
+    expect(isDynamicFormula('XLOOKUP("b",A1:A2,B1:B2)')).toBe(true);
+    expect(isDynamicFormula('IF(A1="SORT(x)",1,0)')).toBe(false);
+    expect(isDynamicFormula("SUM(B1:B2)")).toBe(false);
+    const xml = await part(await compile(spec), "xl/worksheets/sheet1.xml");
+    expect(/<c r="E1" s="\d+"[^>]*><f t="array"/.test(xml)).toBe(true);
+  });
+
+  it.each(["never", "auto"] as const)("caches real results (recalc %s)", async (recalc) => {
+    if (recalc === "auto" && !findOfficeTools()) return;
+    const result = await buildWorkbook(spec, { recalc, evaluate: "auto" });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const xml = await part(result.bytes, "xl/worksheets/sheet1.xml");
+    expect(/<c r="E1"[^>]*><f t="array"[^>]*>[^<]*<\/f><v>2<\/v>/.test(xml)).toBe(true);
+    expect(/<c r="E2"[^>]*><f t="array"[^>]*>[^<]*<\/f><v>2<\/v>/.test(xml)).toBe(true);
+  });
+});

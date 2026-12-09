@@ -251,7 +251,7 @@ function writeSheet(ws: X.Worksheet, sheet: SheetSpec, ctx: Ctx) {
     const fmt = formats.get(style);
     const value = typeof cell.value === "string" ? showPlaceholders(cell.value) : cell.value;
     if (cell.formula) {
-      ws.writeFormulaWithFormat(row, col, new X.Formula(`=${cell.formula}`), fmt);
+      writeFormula(ws, row, col, cell.formula, fmt);
     } else {
       writeValue(ws, row, col, value, fmt, cell.style !== undefined || cell.role !== undefined || placeholder);
     }
@@ -386,6 +386,25 @@ function isFigureCell(value: CellValue | undefined, formula: string | undefined,
   return !formula && typeof value === "number";
 }
 
+/** Functions that return an array: the engine writes them as dynamic-array formulas. */
+const DYNAMIC_FUNCTIONS = /(?<![A-Za-z0-9_.])(?:_xlfn\.(?:_xlws\.)?)?(?:ANCHORARRAY|BYCOL|BYROW|CHOOSECOLS|CHOOSEROWS|DROP|EXPAND|FILTER|HSTACK|LAMBDA|MAKEARRAY|MAP|RANDARRAY|REDUCE|SCAN|SEQUENCE|SINGLE|SORTBY|SORT|TAKE|TEXTSPLIT|TOCOL|TOROW|UNIQUE|VSTACK|WRAPCOLS|WRAPROWS|XLOOKUP)\s*\(/i;
+
+/** True when the formula calls a function that returns an array (text in quotes aside). */
+export function isDynamicFormula(formula: string): boolean {
+  return DYNAMIC_FUNCTIONS.test(formula.replace(/"[^"]*"/g, '""'));
+}
+
+/**
+ * A formula with its format. The engine writes a dynamic-array formula without
+ * the cell's format when it is given as a plain formula, so those go through
+ * its dynamic-formula call, which keeps it.
+ */
+function writeFormula(ws: X.Worksheet, row: number, col: number, formula: string, fmt: X.Format) {
+  const f = new X.Formula(`=${formula.replace(/^=/, "")}`);
+  if (isDynamicFormula(formula)) ws.writeDynamicFormulaWithFormat(row, col, row, col, f, fmt);
+  else ws.writeFormulaWithFormat(row, col, f, fmt);
+}
+
 function writeValue(
   ws: X.Worksheet,
   row: number,
@@ -463,7 +482,7 @@ function writeTable(ws: X.Worksheet, table: TableSpec, ctx: Ctx, wrapHeader: boo
       const row = at.row + 1 + r;
       const col = at.col + i;
       if (cell && typeof cell === "object") {
-        ws.writeFormulaWithFormat(row, col, new X.Formula(`=${cell.formula}`), columnFormat(i, true));
+        writeFormula(ws, row, col, cell.formula, columnFormat(i, true));
       } else if (typeof cell === "string" && hasPlaceholder(cell)) {
         writeValue(ws, row, col, showPlaceholders(cell), columnFormat(i, false, true), false);
         ws.insertNote(row, col, new X.Note(PLACEHOLDER_NOTE).addAuthorPrefix(false));
