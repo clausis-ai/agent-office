@@ -46,6 +46,8 @@ export type PreviewToolOutput =
       level: 1 | 1.5 | 2;
       levelNote?: string;
       count: number;
+      /** "made": the file names no program that saved it, as the create tools write it; "given": a file from another program (also after an edit). */
+      origin: "made" | "given";
       outline: string[];
       findings: PreviewToolFinding[];
       images: PreviewImage[];
@@ -93,6 +95,7 @@ export async function runPreviewFile({ path, pages, images }: PreviewFileInput, 
     level: result.level,
     ...(result.levelNote ? { levelNote: result.levelNote } : {}),
     count: result.count,
+    origin: result.origin,
     outline: result.outline,
     findings: result.findings.map(({ id, severity, location, message, fix }) => ({ id, severity, location, message, fix })),
     images: result.images.map((i) => ({ page: i.page, width: i.width, height: i.height, mediaType: "image/png" as const, base64: Buffer.from(i.png).toString("base64") })),
@@ -112,9 +115,19 @@ export function previewResultText(output: PreviewToolOutput): string {
   ];
   const fixable = output.findings.filter((f) => f.severity !== "info");
   const shown = output.findings.slice(0, 40);
-  if (fixable.length) lines.push(`Findings: fix each ERROR and WARN by calling the create tool again with a corrected spec and the same file name, then preview again.`);
+  const given = output.origin === "given";
+  if (given) {
+    lines.push(
+      fixable.length
+        ? "This file was saved by another program (the person's file, or an edit of it): never re-create it with a create tool. Fix an ERROR or WARN with another edit of the copy your edit saved, when an edit can change it (text, a cell value, a formula); otherwise tell the person. INFO lines describe the file as it is; mention them only when they matter."
+        : "This file was saved by another program (the person's file, or an edit of it). No errors or warnings; INFO lines describe the file as it is and need no change.",
+    );
+  } else if (fixable.length) lines.push(`Findings: fix each ERROR and WARN by calling the create tool again with a corrected spec and the same file name, then preview again.`);
   else lines.push("No errors or warnings: the layout is ready to deliver.");
-  for (const f of shown) lines.push(`- ${f.severity === "error" ? "ERROR" : f.severity === "warning" ? "WARN" : "INFO"} [${f.id}] ${f.location}: ${f.message} Fix: ${f.fix}`);
+  for (const f of shown) {
+    const how = given && f.severity === "info" ? "Note" : "Fix";
+    lines.push(`- ${f.severity === "error" ? "ERROR" : f.severity === "warning" ? "WARN" : "INFO"} [${f.id}] ${f.location}: ${f.message} ${how}: ${f.fix}`);
+  }
   if (output.findings.length > shown.length) lines.push(`- ... and ${output.findings.length - shown.length} more`);
   if (output.images.length) lines.push(`Images of ${unit}s ${output.images.map((i) => i.page).join(", ")} follow.`);
   return lines.join("\n");
