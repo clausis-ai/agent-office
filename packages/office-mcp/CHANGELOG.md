@@ -1,5 +1,46 @@
 # @vatsonai/office-mcp
 
+## 0.3.0
+
+### Minor Changes
+
+- 0876e6c: `preview_file` in the MCP server draws pages with LibreOffice on the same machine when it is installed (level 2), as `export_pdf` already did. `--render never` (option `render: "never"`) turns it off. `folderHost` takes `localRender`; the local render gets the file's bytes, never its path. The level 1.5 note no longer says "slides" for a document.
+- d684890: Playbooks for common jobs: a financial model, a data analysis, a tracker, a report or proposal, a letter or memo, a contract and its redline, a pitch deck, a business review, and changing a workbook, document or deck the person gave you. Each gives the steps and checks for the job and a complete example call; the tests build every example with no findings and apply every example edit.
+
+  - `officePlaybooks()` and `playbookMarkdown()` in `@vatsonai/office-tools`; `officeSkills()` now returns each skill's `files`, the playbooks in `references/`.
+  - The MCP server offers each playbook as a prompt, `office-playbook-<name>`, and a resource, `office://playbooks/<name>`.
+
+- 76307f2: Reading a reviewed Word file keeps the review. Tracked changes read as changes, `{+inserted+}` and `[-deleted-]`, never as already accepted. A line at the end says who made them. Comments read where they are anchored: `[Comment #3 by Ana (resolved) on "the text it marks": what it says; reply by Ben: ...]`. List items carry the number Word shows ("2.1", "(a)", "III."), worked out from the level text, start values, paragraph styles and list counters. Headings start with `#` marks. `readText(bytes, { changes: "accepted" })` reads the text as if every change were accepted.
+
+  Workbooks: numbers print as their number format shows them (`$2,321,202`, `(1,234.50)`, `1.5M`), not as the stored value. `readText(bytes, { cells: true })` and `read_text` with `formulas: true` show each value with its cell reference and each formula next to its result (`B6: =SUM(B2:B5) -> 1,200`). Shared formulas get their own references. Total rows are marked, and a total whose range stops short of the row above says which rows it leaves out.
+
+  Decks: a chart reads as one line with its type, title, categories and series values.
+
+- 867f634: The server now uses zod 4 (^4.6.7) instead of zod 3, and no longer depends on zod-to-json-schema: the JSON Schema in tools/list comes from zod's own `z.toJSONSchema`. This fixes GHSA-mrhx-c7xc-m3w5 (CVE-2023-54404): zod before 4.6.6 can run out of memory while it validates an oversized array or record that has a size limit. There is no fix for zod 3.
+
+  Migration: nothing to change for MCP clients. Input schemas are still JSON Schema draft-07 and every object still has `additionalProperties: false`. Shared parts are now written out in place instead of as `$ref` pointers into other properties, so each schema reads on its own. When a tool call fails validation, the error text uses zod 4 wording for zod's own messages.
+
+### Patch Changes
+
+- fa11234: Dependency updates: `@ironcalc/nodejs` 0.9 (formula results when LibreOffice is not installed), `docx` 9.16, `wasm-xlsxwriter` 0.13.2 and the MCP SDK 2.5. No change to tool inputs or results.
+- 90badee: The `edit_workbook`, `edit_document` and `edit_deck` descriptions name the new edit ops (fill a block of cells, delete a sheet, set column widths, add a table row, leave a comment, set a table cell, set speaker notes) and say that redlines are marked word by word.
+- 867f634: Reading a file through the `office://output/{filename}` resource now has the same 50 MiB cap as the tools: a larger file in the output folder is refused before it is read.
+- 0876e6c: The repository moved to https://github.com/vatson-ai/agent-office. The `repository`, `homepage` and `bugs` fields point there, and the MCP Registry name of the server (`mcpName` in the MCP package) moved with it.
+- Updated dependencies [ebf3ff7]
+- Updated dependencies [08ca90d]
+- Updated dependencies [fa11234]
+- Updated dependencies [08ca90d]
+- Updated dependencies [ebf3ff7]
+- Updated dependencies [90badee]
+- Updated dependencies [0876e6c]
+- Updated dependencies [d684890]
+- Updated dependencies [86af4d3]
+- Updated dependencies [76307f2]
+- Updated dependencies [76307f2]
+- Updated dependencies [0876e6c]
+- Updated dependencies [867f634]
+  - @vatsonai/office-tools@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
