@@ -184,3 +184,42 @@ describe("dynamic-array formulas", () => {
     expect(/<c r="E2"[^>]*><f t="array"[^>]*>[^<]*<\/f><v>2<\/v>/.test(xml)).toBe(true);
   });
 });
+
+describe("lint", () => {
+  it("does not take period counts for hard-coded figures", async () => {
+    const { hardCodedLiterals } = await import("../src/review/workbook-review");
+    expect(hardCodedLiterals("=ROUND(Inputs!$C$5*(1+Inputs!$D$5)^11,0)")).toEqual([]);
+    expect(hardCodedLiterals("=-IPMT($B$4/12,11,$B$5,$B$3)")).toEqual([]);
+    expect(hardCodedLiterals("=EDATE($B$6,23)")).toEqual([]);
+    expect(hardCodedLiterals("=CUMIPMT(B4/12,B5,B3,13,24,0)")).toEqual([]);
+    // Rates and amounts are still found, also inside those functions.
+    expect(hardCodedLiterals("=-IPMT(0.05/12,11,$B$5,250000)")).toEqual([0.05, 250000]);
+    expect(hardCodedLiterals("=B3*(1+0.02)^B4")).toEqual([0.02]);
+    expect(hardCodedLiterals("=B2*1.05^2")).toEqual([1.05]);
+  });
+
+  it("does not warn about a chart of a total row over time", async () => {
+    const { reviewChartData } = await import("../src/xlsx/chart-data");
+    const parsed = parseWorkbookSpec({
+      locale: "en-US",
+      sheets: [
+        {
+          name: "Plan",
+          title: false,
+          cells: [
+            { ref: "A1", value: "Month", role: "header" }, { ref: "B1", value: "Jan", role: "header" }, { ref: "C1", value: "Feb", role: "header" },
+            { ref: "A2", value: "Sales (USD)" }, { ref: "B2", value: 10, role: "input" }, { ref: "C2", value: 20, role: "input" },
+            { ref: "A3", value: "Closing cash (USD)", role: "total" }, { ref: "B3", formula: "B2", role: "total" }, { ref: "C3", formula: "B3+C2", role: "total" },
+          ],
+          charts: [
+            { type: "column", title: "Cash stays positive", anchor: "A6", categories: "B1:C1", series: [{ name: "Closing cash", values: "B3:C3" }] },
+            { type: "column", title: "Sales and cash", anchor: "F6", categories: "A2:A3", series: [{ name: "Jan", values: "B2:B3" }] },
+          ],
+        },
+      ],
+    });
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
+    const found = reviewChartData(parsed.spec).filter((f) => /dwarfs/.test(f.message)).map((f) => f.path);
+    expect(found).toEqual(["sheets[0].charts[1]"]);
+  });
+});
