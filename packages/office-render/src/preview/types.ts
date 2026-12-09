@@ -41,6 +41,13 @@ export interface PreviewResult {
   levelNote?: string;
   /** Slides, pages (documents: estimated at level 1) or sheets. */
   count: number;
+  /**
+   * "made" when the file names no program that saved it (as the create tools
+   * write files); "given" when it does (a file from Word, Excel, PowerPoint,
+   * LibreOffice or another program, also after an edit). Layout findings on a
+   * given file that no edit can fix come as info.
+   */
+  origin: "made" | "given";
   /** What is on each slide, page or sheet, as text. */
   outline: string[];
   findings: PreviewFinding[];

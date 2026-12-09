@@ -63,11 +63,23 @@ export const writeCsvInput = z.object({
 
 export const readKindInput = z.enum(["docx", "xlsx", "pptx", "csv"]).optional().describe("A hint; the file's bytes decide when they clearly say otherwise");
 
+/** read_text options shared by every wrapper. */
+export const readFormulasInput = z
+  .boolean()
+  .optional()
+  .describe("Workbooks: each value with its cell reference and each formula next to its result (B6: =SUM(B2:B5) -> 1,200), total rows marked. Use it before you plan an edit_workbook call. Default false");
+export const readChangesInput = z
+  .enum(["marked", "accepted"])
+  .optional()
+  .describe("Word tracked changes: marked shows inserted text as {+...+} and deleted text as [-...-] (default); accepted reads the text as if every change were accepted");
+
 const pathArg = (what: string) => z.string().min(1).max(1024).describe(what);
 
 export const readTextInput = z.object({
   path: pathArg("Path of the file, e.g. the path of a file the person attached"),
   kind: readKindInput,
+  formulas: readFormulasInput,
+  changes: readChangesInput,
 });
 
 export const previewFileInput = z.object({

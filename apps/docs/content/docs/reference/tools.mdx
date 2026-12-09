@@ -536,6 +536,8 @@ The edited `.pptx` and the list of changes. New slides use the deck's own layout
 | `path`? | `string` (max 4,096 chars) | Path of the file; relative paths start at the server's working directory |
 | `base64`? | `string` | The file content as base64, when there is no path |
 | `kind`? | <code>{"\"docx\" \x7c \"xlsx\" \x7c \"pptx\" \x7c \"csv\""}</code> | A hint; the file's bytes decide when they clearly say otherwise |
+| `formulas`? | `boolean` | Workbooks: each value with its cell reference and each formula next to its result (B6: =SUM(B2:B5) -&gt; 1,200), total rows marked. Use it before you plan an edit_workbook call. Default false |
+| `changes`? | <code>{"\"marked\" \x7c \"accepted\""}</code> | Word tracked changes: marked shows inserted text as \{+...+\} and deleted text as [-...-] (default); accepted reads the text as if every change were accepted |
 
 ### Result
 

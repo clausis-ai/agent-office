@@ -44,8 +44,8 @@ describe("round trip through our own compilers", () => {
     expect(r.text).toMatch(/^\[Sheet: Assumptions\]/);
     expect(r.text).toContain("Variable cost ratio | 42.0%");
     expect(r.text).toContain("[Sheet: Plan]\nMonth | Units | Revenue | Cost | Profit");
-    expect(r.text).toContain("Jan 2026 | 300 | 37500 | 33750 | 3750");
-    expect(r.text).toContain("Total | 2175 | 271875");
+    expect(r.text).toContain("Jan 2026 | 300 | $37,500 | $33,750 | $3,750");
+    expect(r.text).toContain("Total | 2,175 | $271,875");
     // The input cell's note is a cell comment.
     expect(r.text).toContain("[Comment B3: 2025 average price, from the price list]");
     expect(r.hiddenFlags.comments).toBe(true);
@@ -65,7 +65,8 @@ describe("round trip through our own compilers", () => {
   it("reads a compiled document: headings, runs, list marks with numbering, table rows", async () => {
     const r = await readText(await document());
     expect(r.kind).toBe("docx");
-    expect(r.text).toMatch(/^Supplier review 2026\n\nFindings and next steps/);
+    expect(r.text).toMatch(/^# Supplier review 2026\n\nFindings and next steps/);
+    expect(r.text).toContain("## What we found");
     expect(r.text).toContain("Three suppliers cover 82% of spend. Two contracts renew in March");
     expect(r.text).toContain("- Two suppliers missed the agreed quality level\n\n  - Packaging defects");
     expect(r.text).toContain("1. Ask the two renewing suppliers for revised terms\n\n  a. Include delivery time penalties\n\n  b. Include a quality clause\n\n2. Shortlist");
@@ -107,7 +108,7 @@ describe("hidden content", () => {
     expect(skipped.hiddenFlags).toEqual(marked.hiddenFlags);
     expect(skipped.text).not.toContain("Assumptions");
     expect(skipped.text).not.toContain("Feb 2026");
-    expect(skipped.text).toContain("Jan 2026 |  | 37500");
+    expect(skipped.text).toContain("Jan 2026 |  | $37,500");
   });
 
   it("marks hidden slides and slide comments", async () => {
@@ -138,11 +139,118 @@ describe("hidden content", () => {
     const r = await readText(bytes);
     expect(r.hiddenFlags).toMatchObject({ text: true, comments: true });
     expect(r.text).toContain("[hidden text: Secret margin 9%.]Three suppliers");
-    expect(r.text).toContain("[Comment] Confirm the share");
+    expect(r.text).toContain("[Comment #0: Confirm the share]");
     const skipped = await readText(bytes, { includeHidden: false });
     expect(skipped.text).not.toContain("Secret");
     expect(skipped.text).not.toContain("Confirm");
     expect(skipped.text).toContain("Three suppliers");
+  });
+});
+
+describe("Word review: tracked changes, comments, numbering", () => {
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml"';
+  /** A package with just the parts given (document body inside w:body). */
+  async function docx(body: string, parts: Record<string, string> = {}) {
+    const zip = new JSZip();
+    zip.file("[Content_Types].xml", '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
+    zip.file("word/document.xml", `<w:document ${W}><w:body>${body}</w:body></w:document>`);
+    for (const [name, text] of Object.entries(parts)) zip.file(name, text);
+    return zip.generateAsync({ type: "uint8array" });
+  }
+  const p = (inner: string, pPr = "") => `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ""}${inner}</w:p>`;
+  const r = (text: string) => `<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`;
+  const ins = (text: string, author = "Ana") => `<w:ins w:id="1" w:author="${author}"><w:r><w:t xml:space="preserve">${text}</w:t></w:r></w:ins>`;
+  const del = (text: string, author = "Ana") => `<w:del w:id="2" w:author="${author}"><w:r><w:delText xml:space="preserve">${text}</w:delText></w:r></w:del>`;
+
+  it("shows insertions and deletions as changes, never as accepted, and names who made them", async () => {
+    const bytes = await docx(p(`${r("Pay within ")}${del("14")}${del(" calendar")}${ins("30")}${r(" days.")}`) + p(del("Gifts must be declared.", "Ben"), '<w:rPr><w:del w:id="3" w:author="Ben"/></w:rPr>'));
+    const marked = await readText(bytes);
+    expect(marked.text).toContain("Pay within [-14 calendar-]{+30+} days.");
+    expect(marked.text).toContain("[-Gifts must be declared.-]");
+    expect(marked.text).toContain("[Tracked changes by Ana, Ben: 1 insertion shown as {+...+}, 2 deletions shown as [-...-]; none accepted yet]");
+    const accepted = await readText(bytes, { changes: "accepted" });
+    expect(accepted.text).toBe("Pay within 30 days.");
+  });
+
+  it("reads comments where they are anchored, with author, anchored text, state and replies", async () => {
+    const body = p(`${r("Report within ")}<w:commentRangeStart w:id="5"/>${r("30 days")}<w:commentRangeEnd w:id="5"/><w:r><w:commentReference w:id="5"/></w:r>${r(".")}`);
+    const comments =
+      `<w:comments ${W}>` +
+      `<w:comment w:id="5" w:author="Ana Park"><w:p w14:paraId="00000001"><w:r><w:t>Too short?</w:t></w:r></w:p></w:comment>` +
+      `<w:comment w:id="6" w:author="Ben Ode"><w:p w14:paraId="00000002"><w:r><w:t>Legal says it is fine.</w:t></w:r></w:p></w:comment>` +
+      `</w:comments>`;
+    const extended = `<w15:commentsEx ${W}><w15:commentEx w15:paraId="00000001" w15:done="1"/><w15:commentEx w15:paraId="00000002" w15:paraIdParent="00000001" w15:done="0"/></w15:commentsEx>`;
+    const bytes = await docx(body, { "word/comments.xml": comments, "word/commentsExtended.xml": extended });
+    const text = (await readText(bytes)).text;
+    expect(text).toBe('Report within 30 days [Comment #5 by Ana Park (resolved) on "30 days": Too short?; reply by Ben Ode: Legal says it is fine.].');
+    expect((await readText(bytes, { includeHidden: false })).text).toBe("Report within 30 days.");
+  });
+
+  it("numbers list items as Word shows them: level text, start values, styles, shared counters", async () => {
+    const lvl = (i: number, fmt: string, text: string, start = 1) => `<w:lvl w:ilvl="${i}"><w:start w:val="${start}"/><w:numFmt w:val="${fmt}"/><w:lvlText w:val="${text}"/></w:lvl>`;
+    const numbering =
+      `<w:numbering ${W}>` +
+      `<w:abstractNum w:abstractNumId="1">${lvl(0, "decimal", "%1.")}${lvl(1, "decimal", "%1.%2")}${lvl(2, "lowerLetter", "(%3)")}</w:abstractNum>` +
+      `<w:abstractNum w:abstractNumId="2">${lvl(0, "upperRoman", "%1.", 3)}</w:abstractNum>` +
+      `<w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num>` +
+      `<w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>` +
+      `<w:num w:numId="3"><w:abstractNumId w:val="2"/></w:num>` +
+      `<w:num w:numId="4"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>` +
+      `</w:numbering>`;
+    const styles = `<w:styles ${W}><w:style w:type="paragraph" w:styleId="Clause"><w:name w:val="Clause"/><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/></w:style></w:styles>`;
+    const num = (id: number, level: number) => `<w:numPr><w:ilvl w:val="${level}"/><w:numId w:val="${id}"/></w:numPr>`;
+    const body =
+      p(r("Terms"), '<w:pStyle w:val="Heading2"/>') +
+      p(r("Services"), '<w:pStyle w:val="Clause"/>') +
+      p(r("Scope"), num(1, 1)) +
+      p(r("Detail"), num(1, 2)) +
+      p(r("Fees"), num(2, 0)) +
+      p(r("Interest"), num(2, 1)) +
+      p(r("Third"), num(3, 0)) +
+      p(r("Again"), num(4, 0));
+    const text = (await readText(await docx(body, { "word/numbering.xml": numbering, "word/styles.xml": styles }))).text;
+    expect(text).toBe(["## Terms", "1. Services", "  1.1 Scope", "    (a) Detail", "2. Fees", "  2.1 Interest", "III. Third", "1. Again"].join("\n\n"));
+  });
+});
+
+describe("workbook cells and formulas", () => {
+  it("shows references, formulas next to results, number formats and total rows", async () => {
+    const r = await readText(await workbook(), { cells: true });
+    expect(r.text).toContain("A3: Unit price | B3: $125");
+    expect(r.text).toContain("C2: =B2*UnitPrice -> $37,500");
+    expect(r.text).toMatch(/A8: Total \| B8: =SUBTOTAL\(109,MonthlyPlan\[Units\]\) -> 2,175 .* \(total row\)$/m);
+  });
+
+  it("says when a total stops short of the rows above it", async () => {
+    let bytes = await workbook();
+    bytes = await patch(bytes, "xl/worksheets/sheet1.xml", (x) =>
+      x.replace("</sheetData>", '<row r="20"><c r="B20"><f>SUM(B3:B4)</f><v>1</v></c></row></sheetData>'),
+    );
+    const r = await readText(bytes, { cells: true });
+    expect(r.text).toContain("B20: =SUM(B3:B4) -> 1 (total row; a sum stops at row 4, so rows 5-19 are not in it)");
+  });
+
+  it("moves the references of a shared formula to each cell", async () => {
+    const { shiftFormula } = await import("../src/xlsx");
+    expect(shiftFormula("SUM(B2:B5)*$C$1+'Q 1'!D3", 1, 2)).toBe("SUM(D3:D6)*$C$1+'Q 1'!F4");
+    expect(shiftFormula('IF(A1="B2",LOG10(A1),0)', 1, 0)).toBe('IF(A2="B2",LOG10(A2),0)');
+  });
+
+  it("prints numbers as their format shows them", async () => {
+    const { formattedNumberText } = await import("../src/xlsx");
+    expect(formattedNumberText("2321201.5", '"$"#,##0')).toBe("$2,321,202");
+    expect(formattedNumberText("-1234.5", "#,##0.00;(#,##0.00)")).toBe("(1,234.50)");
+    expect(formattedNumberText("1500000", '#,##0.0,,"M"')).toBe("1.5M");
+    expect(formattedNumberText("0", '_($* #,##0_);_($* (#,##0);_($* "-"_)')).toBe("$ -");
+    expect(formattedNumberText("12.5", "[$€-x-euro2] #,##0.##")).toBe("€ 12.5");
+    expect(formattedNumberText("4920.86516612882", "0.0")).toBe("4920.9");
+  });
+});
+
+describe("deck charts", () => {
+  it("reads a chart's title, categories and series", async () => {
+    const r = await readText(await deck());
+    expect(r.text).toMatch(/\[Chart \([a-z +]+\)[^\]]*\] Categories: [^.]+\. [^:]+: [\d.]+/);
   });
 });
 

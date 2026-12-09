@@ -13,6 +13,10 @@ export interface ReadOptions {
   /** Include hidden content, marked as hidden. Default true. */
   markHidden?: boolean;
   kind?: ReadKind;
+  /** Workbooks: cell references and formulas next to results. Default false. */
+  formulas?: boolean;
+  /** Word tracked changes: "marked" (default) or "accepted". */
+  changes?: "marked" | "accepted";
 }
 
 export type ReadTextResult =
@@ -42,7 +46,7 @@ export async function runReadText(bytes: Uint8Array, options: ReadOptions = {}):
   const { readText, OfficeReadError, DEFAULT_ZIP_LIMITS } = await import("@vatsonai/office-read");
   if (bytes.length > DEFAULT_ZIP_LIMITS.maxBytes) return { ok: false, error: `The file is larger than ${DEFAULT_ZIP_LIMITS.maxBytes} bytes.` };
   try {
-    const read = await readText(bytes, { kind: options.kind, maxChars: options.maxReadChars ?? 100_000, includeHidden: markHidden });
+    const read = await readText(bytes, { kind: options.kind, maxChars: options.maxReadChars ?? 100_000, includeHidden: markHidden, cells: options.formulas ?? false, changes: options.changes ?? "marked" });
     const hidden = (Object.keys(HIDDEN_NAMES) as (keyof typeof HIDDEN_NAMES)[]).filter((k) => read.hiddenFlags[k]).map((k) => HIDDEN_NAMES[k]);
     return { ok: true, kind: read.kind, text: read.text, truncated: read.truncated, hidden, hiddenIncluded: markHidden };
   } catch (error) {

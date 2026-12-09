@@ -27,13 +27,18 @@ const result = await readText(await readFile("report.docx"), { maxChars: 50_000 
   `kind` is a hint only. Legacy binary files (`.doc`, `.xls`, `.ppt`), PDF and
   encrypted files throw `OfficeReadError` with code `unsupported`.
 - **Text shape.** Workbooks: `[Sheet: name]`, one line per row, cells joined by
-  ` | `, formulas as their cached value, dates as `YYYY-MM-DD`. Decks:
-  `[Slide n]`, one line per paragraph, table rows joined by ` | `, then
-  `Notes:`. Documents: paragraphs, list items with `-` or their number, table
-  rows joined by ` | `. CSV: the decoded text.
+  ` | `, formulas as their cached value, numbers as their format shows them,
+  dates as `YYYY-MM-DD`; with `cells: true` each value has its reference and
+  each formula stands next to its result (`B6: =SUM(B2:B5) -> 1,200`), total
+  rows marked. Decks: `[Slide n]`, one line per paragraph, table rows joined by
+  ` | `, charts with their categories and series, then `Notes:`. Documents:
+  paragraphs, headings with `#` marks, list items with `-` or the number Word
+  shows, table rows joined by ` | `; tracked changes as `{+inserted+}` and
+  `[-deleted-]` (`changes: "accepted"` reads them accepted), comments at their
+  anchor with author, anchored text, state and replies. CSV: the decoded text.
 - **Hidden content.** Hidden sheets, rows, columns and slides, Word text
   formatted as hidden, and comments are included and marked (`(hidden row)`,
-  `[Slide 3 (hidden)]`, `[hidden text: ...]`, `[Comment] ...`), so a model can
+  `[Slide 3 (hidden)]`, `[hidden text: ...]`, `[Comment #2 by ...: ...]`), so a model can
   treat them as data rather than as what the author meant to show.
   `includeHidden: false` leaves them out. `hiddenFlags` says which kinds exist
   either way; `hidden` is true when any does.
@@ -47,12 +52,13 @@ const result = await readText(await readFile("report.docx"), { maxChars: 50_000 
 ## API
 
 - `readText(bytes, opts?)`: `{ kind, text, truncated, hidden, hiddenFlags }`.
-  Options: `kind` (a hint), `maxChars`, `includeHidden`, `limits` (zip limits).
+  Options: `kind` (a hint), `maxChars`, `includeHidden`, `changes`
+  (`"marked"` or `"accepted"`), `cells`, `limits` (zip limits).
 - `detectKind(bytes, limits?)`: `"docx" | "xlsx" | "pptx" | "csv"` or null.
 - `OfficeReadError` with `code`: `unsupported`, `too_large` or `corrupt`.
 - `DEFAULT_ZIP_LIMITS`, `DEFAULT_MAX_CHARS`, `XLSX_MAX_ROWS`.
 - Number helpers used for cell text: `numberText`, `percentText`,
-  `excelSerialText`.
+  `excelSerialText`, `formattedNumberText`.
 
 ## Licence
 

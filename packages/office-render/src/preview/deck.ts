@@ -348,12 +348,28 @@ export async function parseDeck(bytes: Uint8Array): Promise<DeckModel> {
 
 // ---------------------------------------------------------------- measuring
 
+/**
+ * How much wider a paragraph sets than its regular widths: BOLD_WIDTH when all
+ * of it is bold, in between when only some runs are (a bold "Impact:" label
+ * before plain text). Counting a mixed line as all bold made one line two.
+ */
+export function boldScale(p: DeckPara): number {
+  if (!p.bold) return 1;
+  const runs = p.runs?.filter((r) => r.text.trim()) ?? [];
+  const total = runs.reduce((a, r) => a + r.text.length, 0);
+  if (!total) return BOLD_WIDTH;
+  const bold = runs.filter((r) => r.bold).reduce((a, r) => a + r.text.length, 0);
+  return 1 + (BOLD_WIDTH - 1) * (bold / total);
+}
+
 /** Lines a paragraph sets in `widthPt` (the engine's greedy wrap on Arial-class widths). */
 export function paraLines(p: DeckPara, widthPt: number): number {
   if (!p.text.trim()) return 1;
+  const scale = boldScale(p);
   // A short line (a stat figure) set by its exact widths, the way the compiler sized it.
-  if (!p.text.includes("\n") && figureWidth(p.text, p.sizePt) * 72 * (p.bold ? BOLD_WIDTH : 1) <= widthPt - p.marLPt) return 1;
-  return wrappedLines(p.text, Math.max(0.1, (widthPt - p.marLPt) / 72), p.sizePt, p.bold);
+  if (!p.text.includes("\n") && figureWidth(p.text, p.sizePt) * 72 * scale <= widthPt - p.marLPt) return 1;
+  if (scale === BOLD_WIDTH) return wrappedLines(p.text, Math.max(0.1, (widthPt - p.marLPt) / 72), p.sizePt, true);
+  return wrappedLines(p.text, Math.max(0.1, (widthPt - p.marLPt) / 72 / scale), p.sizePt, false);
 }
 
 const lineHeight = (p: DeckPara) => p.lnPt ?? p.sizePt * LINE_EM * p.lnSpc;
@@ -405,7 +421,7 @@ function bodyOf(slide: DeckSlide, heightPt: number) {
 function drawnExtent(s: DeckShape): { top: number; bottom: number; left: number; right: number } {
   if (s.kind === "text") {
     const e = textExtent(s);
-    const widest = Math.max(...s.paras.map((p) => Math.min(s.w, textWidth(p.text, p.sizePt) * 72 * (p.bold ? BOLD_WIDTH : 1) + p.marLPt)));
+    const widest = Math.max(...s.paras.map((p) => Math.min(s.w, textWidth(p.text, p.sizePt) * 72 * boldScale(p) + p.marLPt)));
     const align = s.paras[0]?.align ?? "l";
     const left = align === "ctr" ? s.x + (s.w - widest) / 2 : align === "r" ? s.x + s.w - widest : s.x + s.insets.l;
     return { top: e.top, bottom: e.bottom, left, right: left + widest };
@@ -438,7 +454,9 @@ export function checkDeck(deck: DeckModel): PreviewFinding[] {
         const room = s.h - s.insets.t - s.insets.b;
         const { height } = textExtent(s);
         const label = JSON.stringify(s.paras.find((p) => p.text.trim())?.text.slice(0, 40) ?? "");
-        if (s.wrap && height > room + 2) {
+        // Slide number, date and footer boxes are template furniture sized to one short line.
+        const furniture = s.ph === "sldNum" || s.ph === "dt" || s.ph === "ftr";
+        if (s.wrap && !furniture && height > room + 2) {
           const over = height - room;
           add(
             "text-overflow",
@@ -449,7 +467,7 @@ export function checkDeck(deck: DeckModel): PreviewFinding[] {
           );
         }
         if (!s.wrap) {
-          const widest = Math.max(...s.paras.map((p) => textWidth(p.text, p.sizePt) * 72 * (p.bold ? BOLD_WIDTH : 1)));
+          const widest = Math.max(...s.paras.map((p) => textWidth(p.text, p.sizePt) * 72 * boldScale(p)));
           if (widest > inner + 2) add("text-overflow", "error", n, `Text ${label} is ${inches(widest)} wide on one line; its box is ${inches(inner)}.`, `Shorten the text in ${spec(n)}.`);
         }
         for (const p of s.paras) {

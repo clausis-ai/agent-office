@@ -133,6 +133,10 @@ against the request, and delete what you cannot point to.
   when they matter, for example when a hidden sheet changes a total.
 - If the text was cut short, say so, and ask which part matters when that is
   not clear.
+- In a Word file, tracked changes read as changes: `{+inserted+}` and
+  `[-deleted-]`, none of them accepted yet. Comments read where they are
+  anchored, with author, the text they mark, "(resolved)" and replies.
+  Headings start with `#` marks and list items with the number Word shows.
 
 ## Setup
 

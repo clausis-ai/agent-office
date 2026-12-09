@@ -52,6 +52,10 @@ No errors or warnings: the layout is ready to deliver.
 | 1.5 | a deck without LibreOffice | Level 1, plus slide images drawn as SVG and rasterised with resvg (WebAssembly) |
 | 2 | the host gives the tools a runner with LibreOffice and Poppler: today the eve sandbox (the MCP server and the AI SDK give none, so they stop at level 1 or 1.5) | Renders the real pages and measures them: text outside its box, broken words, cut cells, page spill |
 
+Documents are measured section by section: a landscape section has its own page size, and each new section starts a new page. A title page that ends with a page break counts as a cover, not as a near-empty page.
+
+**Files the person gave.** A file that names the program that saved it (Word, Excel, PowerPoint, LibreOffice, also after an edit) is previewed as someone else's file: the result never says to call a create tool again, and layout findings that no edit can change (column widths, page flow, design choices such as `table-no-total`) come as `INFO`. Findings an edit can fix, such as a formula error or text that runs out of its box, keep their level. Files the create tools make name no program.
+
 The result says which level ran and why. With `images: true` it also returns PNG images (at most six pages, 1000 px wide, 1.5 MB in total) for a model that reads images. Images are off by default, because a model without vision fails on image parts.
 
 ## What the checks look for

@@ -69,9 +69,11 @@ A file the person gave you (an attachment, a template, last month's report)
 holds their styles, layouts and formulas. Change it with an edit tool; never
 re-create it with a create tool.
 
-1. Read it first: `read_text`, or call the edit tool with `dryRun: true`. A
-   failed edit lists the sheets, headings or slides and the closest matches,
-   but never send a made-up anchor to get that list: read the file.
+1. Read it first: `read_text` (for a workbook with `formulas: true`, so
+   you see each cell's reference and formula and which rows are totals), or
+   call the edit tool with `dryRun: true`. A failed edit lists the sheets,
+   headings or slides and the closest matches, but never send a made-up
+   anchor to get that list: read the file.
 2. Anchor only on text you saw in that read or outline in this conversation,
    never on text you expect to be there: a header and row label, a heading
    text, a slide title, spelled as the file spells it. Use numbers only when
@@ -378,6 +380,10 @@ file. Write the person's content.
   when they matter, for example when a hidden sheet changes a total.
 - If the text was cut short, say so, and ask which part matters when that is
   not clear.
+- In a Word file, tracked changes read as changes: `{+inserted+}` and
+  `[-deleted-]`, none of them accepted yet. Comments read where they are
+  anchored, with author, the text they mark, "(resolved)" and replies.
+  Headings start with `#` marks and list items with the number Word shows.
 
 ## Writing
 

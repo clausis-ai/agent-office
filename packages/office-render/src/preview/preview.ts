@@ -10,7 +10,50 @@ import { PREVIEW_DEFAULTS, type PreviewFinding, type PreviewKind, type PreviewOp
 import { previewWorkbook, type WorkbookModel } from "./workbook";
 import { documentSvgs, rasterisePages, sheetSvg } from "./draw-sheets";
 import type { DocModel } from "./document";
+import JSZip from "jszip";
 import { zipProblem } from "../zip-guard";
+
+/** Layout findings no edit op can fix on someone else's file (column widths, page flow, design choices). */
+export const LAYOUT_ONLY_IDS: ReadonlySet<string> = new Set([
+  "cell-clipped",
+  "number-hash",
+  "word-break",
+  "table-too-wide",
+  "table-split",
+  "near-empty",
+  "lonely-last-page",
+  "heading-alone",
+  "page-spill",
+  "unbalanced-columns",
+  "off-centre",
+  "rule-clearance",
+  "sparse-slide",
+  "single-element",
+  "monotone-deck",
+  "pale-header",
+  "table-no-total",
+  "money-no-currency",
+  "font-unknown",
+]);
+
+/** "given" when the package names the program that saved it in docProps/app.xml; the create tools leave that out. */
+export async function fileOrigin(bytes: Uint8Array): Promise<"made" | "given"> {
+  try {
+    const zip = await JSZip.loadAsync(bytes);
+    const app = (await zip.file("docProps/app.xml")?.async("string")) ?? "";
+    return /<(?:\w+:)?Application>\s*[^<\s]/.test(app) ? "given" : "made";
+  } catch {
+    return "made";
+  }
+}
+
+/** On a given file, layout findings that no edit can fix become info. */
+export function forOrigin(findings: PreviewFinding[], origin: "made" | "given"): PreviewFinding[] {
+  if (origin === "made") return findings;
+  return findings
+    .map((f) => (LAYOUT_ONLY_IDS.has(f.id) && f.severity !== "info" ? { ...f, severity: "info" as const } : f))
+    .sort((a, b) => SEVERITY[a.severity] - SEVERITY[b.severity]);
+}
 
 /** The kind from the package's parts: a .pptx has `ppt/`, an .xlsx `xl/`, a .docx `word/`. */
 export function sniffKind(bytes: Uint8Array): PreviewKind | null {
@@ -173,7 +216,8 @@ export async function previewFile(bytes: Uint8Array, opts: PreviewOptions = {}):
     }
   }
   if (imagesOut) images = imagesOut;
-  return { kind, level, ...(levelNote ? { levelNote } : {}), count, outline, findings: mergePreviewFindings(kind, draft.findings, level2), images, timings };
+  const origin = await fileOrigin(bytes);
+  return { kind, level, ...(levelNote ? { levelNote } : {}), count, origin, outline, findings: forOrigin(mergePreviewFindings(kind, draft.findings, level2), origin), images, timings };
 }
 
 /** A runner on this machine (`sh`, local files), for use outside an eve sandbox. */

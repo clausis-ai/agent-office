@@ -67,6 +67,12 @@ describe("core tools", () => {
     }
     expect(doc.ok && doc.file.path).toBe("out/memo.docx");
     expect(createResultText(book)).toMatch(/^Created .+\.xlsx \(.+\) at out\/.+\.xlsx\.\n2 sheets/);
+    if (book.ok) {
+      const cells = await runReadFile({ path: book.file.path, formulas: true }, host);
+      expect(cells.ok && cells.text).toMatch(/C2: =B2\*UnitPrice -> /);
+      const plain = await runReadFile({ path: book.file.path }, host);
+      expect(plain.ok && plain.text).not.toContain("=B2");
+    }
   });
 
   it("rejects a broken spec with findings and no file", async () => {
@@ -93,6 +99,16 @@ describe("core tools", () => {
     const preview = await runPreviewFile({ path: "out/memo.docx" }, host);
     expect(preview.ok && preview.kind).toBe("docx");
     expect(previewResultText(preview)).toMatch(/^Preview of out\/memo\.docx/);
+    expect(preview.ok && preview.origin).toBe("made");
+    // A file another program saved never gets "call the create tool again".
+    if (preview.ok) {
+      const given = previewResultText({ ...preview, origin: "given", findings: [{ id: "cell-clipped", severity: "info", location: "x", message: "m.", fix: "f." }] });
+      expect(given).toContain("saved by another program");
+      expect(given).not.toContain("create tool again");
+      expect(given).toContain("Note: f.");
+    }
+    const formulas = await runReadFile({ path: "out/memo.docx", changes: "accepted" }, host);
+    expect(formulas.ok).toBe(true);
     const small = await runPreviewFile({ path: "out/memo.docx", images: true }, host, { imageWidth: 400, maxImages: 1 });
     expect(small.ok && small.images.map((i) => i.width)).toEqual([400]);
     const style = await runExtractStyle({ path: "out/memo.docx" }, host);

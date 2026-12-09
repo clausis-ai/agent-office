@@ -59,11 +59,23 @@ export interface DocTable {
   fills?: (string | undefined)[][];
 }
 
-export interface DocModel {
+export interface PageGeometry {
   pageW: number;
   pageH: number;
   margins: { top: number; bottom: number; left: number; right: number };
+}
+
+export interface DocSection extends PageGeometry {
+  /** Starts on the same page as the section before (a continuous section break). */
+  continuous: boolean;
+}
+
+export interface DocModel extends PageGeometry {
   blocks: (DocParagraph | DocTable)[];
+  /** The document's sections in order, each with its own page size and margins; the top-level page fields are the last one's. */
+  sections?: DocSection[];
+  /** Per block, the index of its section in `sections`. */
+  blockSections?: number[];
   fonts: Set<string>;
   embedded: Set<string>;
 }
@@ -185,18 +197,34 @@ export async function parseDocument(bytes: Uint8Array): Promise<DocModel> {
   const body = /<w:body>([\s\S]*)<\/w:body>/.exec(xml)?.[1] ?? "";
   const sect = /<w:sectPr\b[\s\S]*?<\/w:sectPr>/g;
   const sects = [...body.matchAll(sect)].map((m) => m[0]);
-  const last = sects.at(-1) ?? "";
-  const pgSz = /<w:pgSz\b[^>]*>/.exec(last)?.[0] ?? "";
-  const pgMar = /<w:pgMar\b[^>]*>/.exec(last)?.[0] ?? "";
   const tw = (v: string | undefined, d: number) => (v === undefined ? d : Number(v) / TWIP);
+  const geometry = (sectPr: string): DocSection => {
+    const pgSz = /<w:pgSz\b[^>]*>/.exec(sectPr)?.[0] ?? "";
+    const pgMar = /<w:pgMar\b[^>]*>/.exec(sectPr)?.[0] ?? "";
+    return {
+      pageW: tw(attr(pgSz, "w:w"), 612),
+      pageH: tw(attr(pgSz, "w:h"), 792),
+      margins: { top: tw(attr(pgMar, "w:top"), 72), bottom: tw(attr(pgMar, "w:bottom"), 72), left: tw(attr(pgMar, "w:left"), 72), right: tw(attr(pgMar, "w:right"), 72) },
+      continuous: /<w:type w:val="continuous"\/>/.test(sectPr),
+    };
+  };
+  const sections = (sects.length ? sects : [""]).map(geometry);
+  const lastSection = sections.at(-1)!;
   const blocks: DocModel["blocks"] = [];
+  const blockSections: number[] = [];
+  let section = 0;
   // Set right before the synchronous walk, so another parse cannot interleave.
   numbering = numberingOf(numberingXml);
-  for (const m of body.replace(sect, "").matchAll(/<w:(p|tbl)\b[^>]*?(?:\/>|>([\s\S]*?)<\/w:\1>)/g)) {
+  // A section ends with the paragraph that holds its sectPr; the last one sits at the end of the body.
+  for (const m of body.matchAll(/<w:(p|tbl)\b[^>]*?(?:\/>|>([\s\S]*?)<\/w:\1>)/g)) {
     if (m[1] === "p") {
-      blocks.push(paragraph(m[0], base, styles, fonts));
+      const ends = /<w:sectPr\b/.test(m[0]);
+      blocks.push(paragraph(m[0].replace(sect, ""), base, styles, fonts));
+      blockSections.push(Math.min(section, sections.length - 1));
+      if (ends) section++;
       continue;
     }
+    blockSections.push(Math.min(section, sections.length - 1));
     const cols = [...m[0].matchAll(/<w:gridCol w:w="(\d+)"/g)].map((c) => Number(c[1]) / TWIP);
     const rows = [...m[0].matchAll(/<w:tr\b[^>]*>([\s\S]*?)<\/w:tr>/g)].map((r) =>
       [...r[1]!.matchAll(/<w:tc>([\s\S]*?)<\/w:tc>/g)].map((c) => [...c[1]!.matchAll(/<w:p\b[^>]*?(?:\/>|>([\s\S]*?)<\/w:p>)/g)].map((p) => paragraph(p[0], base, styles, fonts))),
@@ -212,10 +240,12 @@ export async function parseDocument(bytes: Uint8Array): Promise<DocModel> {
   const fontTable = (await zip.file("word/fontTable.xml")?.async("string")) ?? "";
   const embedded = new Set([...fontTable.matchAll(/<w:font w:name="([^"]+)">([\s\S]*?)<\/w:font>/g)].filter((f) => /<w:embed(Regular|Bold)/.test(f[2]!)).map((f) => decodeXml(f[1]!)));
   return {
-    pageW: tw(attr(pgSz, "w:w"), 612),
-    pageH: tw(attr(pgSz, "w:h"), 792),
-    margins: { top: tw(attr(pgMar, "w:top"), 72), bottom: tw(attr(pgMar, "w:bottom"), 72), left: tw(attr(pgMar, "w:left"), 72), right: tw(attr(pgMar, "w:right"), 72) },
+    pageW: lastSection.pageW,
+    pageH: lastSection.pageH,
+    margins: lastSection.margins,
     blocks,
+    sections,
+    blockSections,
     fonts,
     embedded,
   };
@@ -259,6 +289,8 @@ export interface PlacedBlock {
   block: DocParagraph | DocTable;
   /** Index in `blocks`. */
   index: number;
+  /** Text width of the block's section, in points. */
+  width: number;
   /** 0-based page of the block's first line, and of its last. */
   first: number;
   last: number;
@@ -268,14 +300,24 @@ export interface Pagination {
   pages: number;
   /** Points used on each page. */
   used: number[];
+  /** Room on each page (page height less margins), which differs between portrait and landscape sections. */
+  rooms: number[];
+  /** Pages that end because a new section starts on the next page. */
+  sectionEnds: Set<number>;
   placed: PlacedBlock[];
 }
 
 /** Sets the blocks on pages: paragraphs split by line, table rows never split, a heading kept with the next block. */
 export function paginate(doc: DocModel): Pagination {
-  const room = doc.pageH - doc.margins.top - doc.margins.bottom;
-  const width = doc.pageW - doc.margins.left - doc.margins.right;
+  const sections: PageGeometry[] = doc.sections?.length ? doc.sections : [doc];
+  const roomOf = (g: PageGeometry) => g.pageH - g.margins.top - g.margins.bottom;
+  const widthOf = (g: PageGeometry) => g.pageW - g.margins.left - g.margins.right;
+  let current = doc.blockSections?.[0] ?? 0;
+  let room = roomOf(sections[current] ?? doc);
+  let width = widthOf(sections[current] ?? doc);
   const used: number[] = [0];
+  const rooms: number[] = [room];
+  const sectionEnds = new Set<number>();
   const placed: PlacedBlock[] = [];
   let page = 0;
   let y = 0;
@@ -284,8 +326,21 @@ export function paginate(doc: DocModel): Pagination {
     page++;
     y = 0;
     used[page] = 0;
+    rooms[page] = room;
   };
   doc.blocks.forEach((block, index) => {
+    const s = doc.blockSections?.[index] ?? current;
+    if (s !== current) {
+      current = s;
+      const g = sections[s] ?? doc;
+      const continuous = (doc.sections?.[s] as DocSection | undefined)?.continuous ?? false;
+      room = roomOf(g);
+      width = widthOf(g);
+      if (!continuous) {
+        sectionEnds.add(page);
+        newPage();
+      } else rooms[page] = Math.min(rooms[page]!, room);
+    }
     if (block.type === "table") {
       const first = page;
       for (const h of rowHeights(block)) {
@@ -293,7 +348,7 @@ export function paginate(doc: DocModel): Pagination {
         y += h;
       }
       y += 6;
-      placed.push({ block, index, first, last: page });
+      placed.push({ block, index, width, first, last: page });
       return;
     }
     if (block.pageBreakBefore && y > 0) newPage();
@@ -308,11 +363,11 @@ export function paginate(doc: DocModel): Pagination {
       newPage();
     }
     y += left;
-    placed.push({ block, index, first, last: page });
+    placed.push({ block, index, width, first, last: page });
     if (block.breakAfter) newPage();
   });
   used[page] = y;
-  return { pages: page + 1, used, placed };
+  return { pages: page + 1, used, rooms, sectionEnds, placed };
 }
 
 const describePage = (blocks: PlacedBlock[]) => {
@@ -349,18 +404,21 @@ export function checkDocument(doc: DocModel): { findings: PreviewFinding[]; outl
   const findings: PreviewFinding[] = [];
   const add = (id: string, severity: PreviewFinding["severity"], location: string, message: string, fix: string) => findings.push({ id, severity, location, message, fix, level: 1 });
   const p = paginate(doc);
-  const room = doc.pageH - doc.margins.top - doc.margins.bottom;
-  const width = doc.pageW - doc.margins.left - doc.margins.right;
+  const roomAt = (i: number) => p.rooms[i] ?? doc.pageH - doc.margins.top - doc.margins.bottom;
   const est = (n: number) => `page ${n} (estimated)`;
-  if (p.pages > 1 && p.used[p.pages - 1]! < room * 0.12) {
+  if (p.pages > 1 && p.used[p.pages - 1]! < roomAt(p.pages - 1) * 0.12) {
     add("lonely-last-page", "warning", est(p.pages), `The last page holds only about ${Math.max(1, Math.round(p.used[p.pages - 1]! / 14))} lines.`, "Cut a few lines, or remove a page break, so the text ends on the page before.");
   }
   for (let i = 0; i < p.pages - 1; i++) {
-    if (p.used[i]! < room * 0.15) add("near-empty", "warning", est(i + 1), "The page is almost empty before a page break.", "Remove the page break block before this point, or move content up.");
+    // A cover (the title page) and the page before a new section are short on purpose.
+    if (p.sectionEnds.has(i)) continue;
+    if (i === 0 && p.placed.some((b) => b.first === 0 && b.block.type === "p" && b.block.title)) continue;
+    if (p.used[i]! < roomAt(i) * 0.15) add("near-empty", "warning", est(i + 1), "The page is almost empty before a page break.", "Remove the page break block before this point, or move content up.");
   }
   for (const pl of p.placed) {
     if (pl.block.type === "table") {
       const total = pl.block.cols.reduce((a, b) => a + b, 0);
+      const width = pl.width;
       if (total > width + 4) add("table-too-wide", "error", est(pl.first + 1), `A table is ${Math.round(total / 72 * 10) / 10} in wide; the text width is ${Math.round(width / 72 * 10) / 10} in.`, "Use fewer columns (about six), or shorter headers.");
       if (pl.last > pl.first && pl.block.rows.length <= 15) add("table-split", "warning", est(pl.first + 1), `A ${pl.block.rows.length}-row table starts at the foot of page ${pl.first + 1} and continues on page ${pl.last + 1}.`, "Put a page break block before the table, or shorten the text above it.");
       pl.block.rows.forEach((cells, ri) =>
