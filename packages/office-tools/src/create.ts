@@ -168,7 +168,7 @@ export async function runCreateWorkbook({ filename, template, spec }: CreateWork
   else if (result.cachedValuesBy === "ironcalc") values = `${plural(result.formulaCount, "formula")}, results filled by IronCalc (formula errors are only checked when LibreOffice is installed).`;
   else values = `${plural(result.formulaCount, "formula")}; results were not computed here, Excel computes them on open.`;
   const spills = spillCells(result.spec);
-  if (spills.length && result.formulaCount > 0) {
+  if (spills.length && result.ok && result.formulaCount > 0) {
     values += ` ${spills.slice(0, 5).join(", ")}${spills.length > 5 ? ` and ${spills.length - 5} more` : ""} ${spills.length === 1 ? "returns" : "return"} several values: Excel fills the cells below or beside when the file opens; the values here show only the first.`;
   }
   return {

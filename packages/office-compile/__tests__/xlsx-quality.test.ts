@@ -223,3 +223,11 @@ describe("lint", () => {
     expect(found).toEqual(["sheets[0].charts[1]"]);
   });
 });
+
+describe("number format presets", () => {
+  it("names the whole-amount currency preset in the schema", async () => {
+    const { NumberFormatSchema, numberFormatPreset } = await import("@vatsonai/office-spec");
+    expect(NumberFormatSchema.description).toContain("currency:USD:0");
+    expect(numberFormatPreset("currency:USD:0", "en-US")).toBe('"$"#,##0');
+  });
+});
