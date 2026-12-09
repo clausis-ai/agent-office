@@ -224,8 +224,10 @@ function numbering(xml: string | null): Numbering {
   return out;
 }
 
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
 function decodeAttr(value: string | undefined): string | undefined {
-  return value === undefined ? undefined : value.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+  return value === undefined ? undefined : value.replace(/&(amp|lt|gt|quot|apos);/g, (_m, e: string) => ENTITIES[e] ?? _m);
 }
 
 /** The number or bullet Word shows before a list paragraph, indented by level; "" outside lists. */
