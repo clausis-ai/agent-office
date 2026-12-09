@@ -100,6 +100,7 @@ export async function editDeck(bytes: Uint8Array, plan: DeckEditPlanInput | unkn
         case "add_slide": {
           const r = await addSlide(deck, op.slide, op.position, op.layout);
           if (op.slide.notes && !r.notes) warnings.push(`Slide ${r.number}: the deck has no notes master, so the notes were not added`);
+          if (r.note) warnings.push(r.note);
           return `added ${op.slide.kind} slide ${q(op.slide.title)} as slide ${r.number} on layout ${q(r.layout)}`;
         }
         case "delete_slide": {

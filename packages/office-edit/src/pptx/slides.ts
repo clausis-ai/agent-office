@@ -1,5 +1,5 @@
 import { compileDeck } from "@vatsonai/office-compile";
-import { DeckSpecSchema, showPlaceholders, type SlideSpec } from "@vatsonai/office-spec";
+import { DeckSpecSchema, PALETTE, showPlaceholders, type SlideSpec } from "@vatsonai/office-spec";
 import { EditError, nearest, norm } from "../errors";
 import { copyTree, OfficePackage } from "../package";
 import { applySplices, attr, descendants, escapeAttr, escapeText, kid, kids, parseXml, path, startTag, withAttr, type Splice, type XmlNode } from "../xml";
@@ -81,6 +81,15 @@ function structuredList(spec: SlideSpec): Para[] | undefined {
   }
 }
 
+/** Slide kinds that look like a cover: they may go on a cover layout, the others never do. */
+const COVER_KINDS = new Set<SlideSpec["kind"]>(["title", "closing", "section"]);
+const COVER_TYPES = new Set(["title", "ctrTitle", "secHead"]);
+
+/** True for a layout a content slide must not take: a cover or section layout, or one with a dark background. */
+function coverLike(deck: Deck, part: string, type: string): boolean {
+  return COVER_TYPES.has(type) || isDark(backgroundRgb(deck.pkg, part)) || /cover|title slide|section/i.test(deck.layoutName(part));
+}
+
 /** Layout chosen by name, else by the slide kind, else the one the most slides use. */
 function chooseLayout(deck: Deck, kind: SlideSpec["kind"], name: string | undefined): string {
   const layouts = deck.layouts();
@@ -102,11 +111,103 @@ function chooseLayout(deck: Deck, kind: SlideSpec["kind"], name: string | undefi
     const named = layouts.find((l) => /section/i.test(l.name));
     if (named) return named.part;
   }
-  const withTitle = used.filter((p) => placeholders(deck.pkg, p).some((ph) => ph.type === "title"));
-  const pool = kind === "title" || kind === "closing" ? used : withTitle.length ? withTitle : used;
+  const typeOf = (part: string) => layouts.find((l) => l.part === part)?.type ?? "cust";
+  // A content slide never takes the cover's layout: the first slide's, a cover type or a dark one.
+  const content = (p: string) => COVER_KINDS.has(kind) || (p !== used[0] && !coverLike(deck, p, typeOf(p)));
+  const withTitle = used.filter((p) => placeholders(deck.pkg, p).some((ph) => ph.type === "title") && content(p));
+  const plain = used.filter(content);
+  const pool = kind === "title" || kind === "closing" ? used : withTitle.length ? withTitle : plain.length ? plain : used;
   const counts = new Map<string, number>();
   for (const p of pool) counts.set(p, (counts.get(p) ?? 0) + 1);
-  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? layouts[0]!.part;
+  const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (best && content(best)) return best;
+  // Nothing used fits: any layout with a title that is not a cover.
+  const fallback = layouts.find((l) => !coverLike(deck, l.part, l.type) && placeholders(deck.pkg, l.part).some((ph) => ph.type === "title")) ?? layouts.find((l) => !coverLike(deck, l.part, l.type));
+  return best && COVER_KINDS.has(kind) ? best : (fallback?.part ?? best ?? layouts[0]!.part);
+}
+
+// Decks this engine made carry its layouts (OFFICE_CONTENT and the rest). A
+// slide added to one is made by the engine itself, in the deck's colours,
+// fonts, footer and slide numbers, and copied in: every slide kind keeps its
+// own look, not a list on a layout.
+
+const OWN_LAYOUT = "OFFICE_CONTENT";
+
+interface OwnDeckLook {
+  theme: { headFont: string; bodyFont: string; colors: { ink: string; paper: string; accent: string; accent2: string; muted: string } };
+  footer?: string;
+  slideNumbers: boolean;
+  aspect: "16:9" | "4:3";
+}
+
+/** The look of a deck this engine made, read back from its layouts and charts; undefined for other decks. */
+function ownDeckLook(deck: Deck): OwnDeckLook | undefined {
+  const layouts = deck.layouts();
+  const content = layouts.find((l) => l.name === OWN_LAYOUT);
+  if (!content) return undefined;
+  const pkg = deck.pkg;
+  const xml = pkg.need(content.part);
+  const hex = (re: RegExp, d: string) => re.exec(xml)?.[1]?.toUpperCase() ?? d;
+  const paper = backgroundRgb(pkg, content.part) ?? "FFFFFF";
+  // The accent rule under the title is the first plain rectangle with a fill.
+  const accent = hex(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?<a:prstGeom prst="rect">(?:(?!<\/p:sp>)[\s\S])*?<a:solidFill><a:srgbClr val="([0-9A-Fa-f]{6})"/, PALETTE.accent);
+  const titleShape = /<p:sp>(?:(?!<\/p:sp>)[\s\S])*?<p:ph[^>]*type="title"[\s\S]*?<\/p:sp>/.exec(xml)?.[0] ?? "";
+  const ink = /<a:srgbClr val="([0-9A-Fa-f]{6})"/.exec(titleShape)?.[1]?.toUpperCase() ?? PALETTE.ink;
+  const headFont = /<a:latin typeface="([^"]+)"/.exec(titleShape)?.[1] ?? "Calibri";
+  // The footer is the text shape that is not a placeholder; the slide number is a sldNum placeholder.
+  const shapes = xml.match(/<p:sp>[\s\S]*?<\/p:sp>/g) ?? [];
+  const footerShape = shapes.find((sp) => !sp.includes("<p:ph") && sp.includes("<a:t>"));
+  const numShape = shapes.find((sp) => /<p:ph[^>]*type="sldNum"/.test(sp));
+  const footer = footerShape ? [...footerShape.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1]).join("") : undefined;
+  const small = footerShape ?? numShape ?? "";
+  const muted = /<a:srgbClr val="([0-9A-Fa-f]{6})"/.exec(small)?.[1]?.toUpperCase() ?? PALETTE.muted;
+  const bodyFont = /<a:latin typeface="([^"]+)"/.exec(small)?.[1] ?? headFont;
+  // The second accent: the second series colour of a chart in the deck.
+  let accent2: string = PALETTE.accent2;
+  for (const name of pkg.names.filter((n) => /^ppt\/charts\/chart[^/]*\.xml$/.test(n))) {
+    const sers = (pkg.text(name) ?? "").match(/<c:ser>[\s\S]*?<\/c:ser>/g) ?? [];
+    const second = sers[1] && /<c:spPr>\s*<a:solidFill>\s*<a:srgbClr val="([0-9A-Fa-f]{6})"/.exec(sers[1])?.[1];
+    if (second) {
+      accent2 = second.toUpperCase();
+      break;
+    }
+  }
+  const { cx, cy } = deck.size();
+  return {
+    theme: { headFont, bodyFont, colors: { ink, paper, accent, accent2, muted } },
+    ...(footer ? { footer: decodeEntities(footer) } : {}),
+    slideNumbers: !!numShape,
+    aspect: Math.abs(cx / cy - 4 / 3) < 0.05 ? "4:3" : "16:9",
+  };
+}
+
+function decodeEntities(s: string): string {
+  return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+}
+
+/** Makes the slide with the engine in the deck's look and copies it, with its charts and pictures, into the deck. */
+async function engineSlide(deck: Deck, spec: SlideSpec, look: OwnDeckLook, slidePart: string): Promise<{ xml: string; rels: { id: string; type: string; target: string }[] }> {
+  const { notes: _notes, ...slide } = spec as SlideSpec & { notes?: string };
+  const parsed = DeckSpecSchema.safeParse({ title: "title" in slide && slide.title ? slide.title : "Slide", lang: deckLang(deck), aspect: look.aspect, theme: look.theme, footer: look.footer, slideNumbers: look.slideNumbers, slides: [slide] });
+  if (!parsed.success) throw new EditError(`The slide spec is not valid: ${parsed.error.issues[0]?.message ?? ""}`);
+  const compiled = new OfficePackage((await compileDeck(parsed.data)).bytes);
+  const src = new Deck(compiled);
+  const first = src.slides()[0]!;
+  const layoutsByName = new Map(deck.layouts().map((l) => [l.name, l.part]));
+  const done = new Map<string, string>();
+  const rels: { id: string; type: string; target: string }[] = [];
+  for (const r of compiled.rels(first.part)) {
+    if (r.external) continue;
+    const target = OfficePackage.resolve(first.part, r.target);
+    if (r.type === REL.notesSlide) continue;
+    if (r.type === REL.slideLayout) {
+      const mine = layoutsByName.get(src.layoutName(target)) ?? layoutsByName.get(OWN_LAYOUT)!;
+      rels.push({ id: r.id, type: r.type, target: OfficePackage.relative(slidePart, mine) });
+      continue;
+    }
+    rels.push({ id: r.id, type: r.type, target: OfficePackage.relative(slidePart, copyTree(compiled, deck.pkg, target, done, (_n, x) => x)) });
+  }
+  return { xml: compiled.need(first.part), rels };
 }
 
 function themeInfo(pkg: OfficePackage, presPart: string): { accent: string; accent2: string; ink: string; head: string; body: string } {
@@ -272,9 +373,29 @@ function phBox(deck: Deck, layoutPart: string, types: string[]): Box | undefined
   return master ? placeholders(deck.pkg, master).find((p) => types.includes(p.type))?.box : undefined;
 }
 
-export async function addSlide(deck: Deck, spec: SlideSpec, position: number | undefined, layoutName: string | undefined): Promise<{ number: number; layout: string; notes: boolean }> {
-  if (spec.kind === "imageText") throw new EditError("add_slide does not take imageText slides yet; use bullets or twoColumn and add the picture in PowerPoint");
+export interface AddedSlide {
+  number: number;
+  layout: string;
+  notes: boolean;
+  /** Set when the slide kind could not keep its own look in this deck. */
+  note?: string;
+}
+
+export async function addSlide(deck: Deck, spec: SlideSpec, position: number | undefined, layoutName: string | undefined): Promise<AddedSlide> {
   const pkg = deck.pkg;
+  const look = layoutName ? undefined : ownDeckLook(deck);
+  if (look) {
+    const slidePart = pkg.freeName("ppt/slides/slide#.xml");
+    const made = await engineSlide(deck, spec, look, slidePart);
+    const notes = addNotes(deck, spec, slidePart, made.rels);
+    pkg.write(slidePart, made.xml);
+    writeSlideRels(slidePart, made.rels, pkg);
+    pkg.addOverride(slidePart, CT.slide);
+    const number = insertInList(deck, slidePart, position);
+    const layoutPart = OfficePackage.resolve(slidePart, made.rels.find((r) => r.type === REL.slideLayout)!.target);
+    return { number, layout: deck.layoutName(layoutPart), notes };
+  }
+  if (spec.kind === "imageText") throw new EditError("add_slide takes imageText slides only in decks made by create_deck; here use bullets or twoColumn and add the picture in PowerPoint");
   const layoutPart = chooseLayout(deck, spec.kind, layoutName);
   const phs = placeholders(pkg, layoutPart);
   const { cx, cy } = deck.size();
@@ -359,10 +480,35 @@ export async function addSlide(deck: Deck, spec: SlideSpec, position: number | u
     }
   }
 
-  // Notes, when the deck has a notes master.
-  let notes = false;
+  const relList = rels.map((r, i) => ({ id: `rId${i + 1}`, ...r }));
+  const notes = addNotes(deck, spec, slidePart, relList);
+  pkg.write(slidePart, b.xml());
+  writeSlideRels(slidePart, relList, pkg);
+  pkg.addOverride(slidePart, CT.slide);
+  const number = insertInList(deck, slidePart, position);
+  const flattened = structuredList(spec) !== undefined || spec.kind === "timeline";
+  return {
+    number,
+    layout: deck.layoutName(layoutPart),
+    notes,
+    ...(flattened ? { note: `Slide ${number}: a ${spec.kind} slide keeps its own look only in decks made by create_deck; in this deck it went in as a list on the deck's own layout` } : {}),
+  };
+}
+
+function writeSlideRels(slidePart: string, rels: { id: string; type: string; target: string }[], pkg: OfficePackage): void {
+  pkg.write(
+    OfficePackage.relsName(slidePart),
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.map((r) => `<Relationship Id="${escapeAttr(r.id)}" Type="${r.type}" Target="${escapeAttr(r.target)}"/>`).join("")}</Relationships>`,
+  );
+}
+
+/** Speaker notes for a new slide, when the deck has a notes master; adds the relationship to `rels`. */
+function addNotes(deck: Deck, spec: SlideSpec, slidePart: string, rels: { id: string; type: string; target: string }[]): boolean {
+  const pkg = deck.pkg;
+  const lang = deckLang(deck);
   const notesMaster = pkg.related(deck.presPart, "notesMaster")[0]?.name;
-  if (spec.notes && notesMaster) {
+  if (!spec.notes || !notesMaster) return false;
+  {
     const notesPart = pkg.freeName("ppt/notesSlides/notesSlide#.xml");
     pkg.write(
       notesPart,
@@ -376,17 +522,17 @@ export async function addSlide(deck: Deck, spec: SlideSpec, position: number | u
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL.notesMaster}" Target="${OfficePackage.relative(notesPart, notesMaster)}"/><Relationship Id="rId2" Type="${REL.slide}" Target="${OfficePackage.relative(notesPart, slidePart)}"/></Relationships>`,
     );
     pkg.addOverride(notesPart, CT.notesSlide);
-    rels.push({ type: REL.notesSlide, target: OfficePackage.relative(slidePart, notesPart) });
-    notes = true;
+    const used = new Set(rels.map((r) => r.id));
+    let n = rels.length + 1;
+    while (used.has(`rId${n}`)) n++;
+    rels.push({ id: `rId${n}`, type: REL.notesSlide, target: OfficePackage.relative(slidePart, notesPart) });
   }
+  return true;
+}
 
-  pkg.write(slidePart, b.xml());
-  pkg.write(
-    OfficePackage.relsName(slidePart),
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.map((r, i) => `<Relationship Id="rId${i + 1}" Type="${r.type}" Target="${escapeAttr(r.target)}"/>`).join("")}</Relationships>`,
-  );
-  pkg.addOverride(slidePart, CT.slide);
-
+/** Adds the slide to the deck's slide list at `position` (default last); returns its number. */
+function insertInList(deck: Deck, slidePart: string, position: number | undefined): number {
+  const pkg = deck.pkg;
   // The slide list: a new id and relationship, at the position asked for.
   const rid = pkg.addRel(deck.presPart, REL.slide, OfficePackage.relative(deck.presPart, slidePart));
   const xml = deck.presXml;
@@ -408,7 +554,7 @@ export async function addSlide(deck: Deck, spec: SlideSpec, position: number | u
   }
   pkg.write(deck.presPart, addToSection(next, id, index > 0 ? ids[index - 1] : undefined));
   updateSlideCount(deck);
-  return { number: index + 1, layout: deck.layoutName(layoutPart), notes };
+  return index + 1;
 }
 
 /** Keeps PowerPoint sections in step: a new or moved slide joins the section of the slide before it. */
