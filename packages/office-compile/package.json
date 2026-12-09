@@ -54,7 +54,7 @@
     "wasm-xlsxwriter": "0.13.2"
   },
   "devDependencies": {
-    "@types/node": "^22.15.0",
+    "@types/node": "^26.6.11",
     "tsup": "^9.0.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
