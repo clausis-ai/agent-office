@@ -9,9 +9,9 @@ import { Mark } from "@/components/logo";
 import { githubUrl, npmUrl } from "@/lib/shared";
 
 const DESK = [
-  { src: "/media/samples/q3-update-2.png", w: 2561, h: 1440, tab: "q3-update.pptx", alt: "A deck slide titled Service revenue passed bike sales in September, with a native column chart of two series", className: "vo-page-deck" },
-  { src: "/media/samples/cash-flow-1.png", w: 1690, h: 1240, tab: "cash-flow.xlsx", alt: "A cash flow workbook with input cells, monthly formulas, totals and a column chart of closing cash", className: "vo-page-sheet" },
-  { src: "/media/samples/expense-policy-1.png", w: 1632, h: 2112, tab: "expense-policy.docx", alt: "An expense policy document with headings, a table of spending limits and a numbered list", className: "vo-page-doc" },
+  { src: "/media/samples/q3-update-3.png", w: 1600, h: 900, tab: "q3-update.pptx", alt: "A deck slide titled Service revenue passed bike sales in September, with a native column chart of two series and two key figures", className: "vo-page-deck" },
+  { src: "/media/samples/cash-flow-1.png", w: 1345, h: 964, tab: "cash-flow.xlsx", alt: "A cash flow workbook with input cells, monthly formulas, totals and a column chart of closing cash", className: "vo-page-sheet" },
+  { src: "/media/samples/expense-policy-1.png", w: 1051, h: 1307, tab: "expense-policy.docx", alt: "An expense policy document with headings, a table of spending limits and a numbered list", className: "vo-page-doc" },
 ];
 
 const STATIONS = [
@@ -47,25 +47,25 @@ const GALLERY = [
 
 const PATHS = [
   {
-    name: "MCP server",
-    pkg: "@vatsonai/office-mcp",
-    body: "For coding agents and desktop chat apps. Runs on your machine over stdio, or over HTTP with a token.",
-    code: "claude mcp add office -- npx -y @vatsonai/office-mcp",
-    href: "/docs/getting-started#mcp",
-  },
-  {
     name: "AI SDK tools",
     pkg: "@vatsonai/ai-sdk-office",
-    body: "For your own app. Give the tools to streamText or an agent; your onFile callback gets the bytes.",
+    body: "For your own app. Give the tools to generateText, streamText or an agent; your onFile callback gets the bytes.",
     code: 'import { officeTools } from "@vatsonai/ai-sdk-office";\n\nstreamText({ model, tools: officeTools({ onFile }) });',
     href: "/docs/getting-started#ai-sdk",
   },
   {
-    name: "eve extension",
-    pkg: "@vatsonai/eve-office",
-    body: "For eve agents. Eleven tools and one skill. Files land in the session sandbox, ready for the channel.",
-    code: "eve registry add '@vatsonai=https://office.vatson.ai/r/{name}.json'\neve add @vatsonai/office",
-    href: "/docs/getting-started#eve",
+    name: "Engines",
+    pkg: "@vatsonai/office-compile",
+    body: "Build, edit and read files from your own code, with or without a model. Plain TypeScript libraries.",
+    code: 'import { buildWorkbook } from "@vatsonai/office-compile";\n\nconst { bytes } = await buildWorkbook(spec);',
+    href: "/docs/getting-started#use-the-engines-directly",
+  },
+  {
+    name: "MCP server",
+    pkg: "@vatsonai/office-mcp",
+    body: "One service for every agent and language: Streamable HTTP with a bearer token, or stdio.",
+    code: "npx -y @vatsonai/office-mcp --http --token-env OFFICE_MCP_TOKEN",
+    href: "/docs/getting-started#mcp-server",
   },
 ];
 

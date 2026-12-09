@@ -19,9 +19,9 @@
       },
       {
         "kind": "table",
-        "title": "Results to the end of October",
+        "title": "Ahead of plan on revenue and cash, margin one point short",
         "columns": [
-          "Measure",
+          "Measure, January to October",
           "Plan",
           "Actual",
           "Difference"
@@ -46,10 +46,22 @@
             "-0.2"
           ],
           [
+            "Operating profit (USD m)",
+            2.1,
+            2.3,
+            "+0.2"
+          ],
+          [
             "Cash at month end (USD m)",
             3.1,
             3.6,
             "+0.5"
+          ],
+          [
+            "Orders on hand (weeks)",
+            "6",
+            "8",
+            "+2"
           ]
         ],
         "align": [
@@ -57,56 +69,134 @@
           "right",
           "right",
           "right"
-        ]
+        ],
+        "note": "Margin is down because packaging cost 9% more than planned; prices rise 3% on 1 January."
       },
       {
         "kind": "timeline",
-        "title": "Second plant: the road to first production",
+        "title": "Second plant: nine months from lease to first production",
         "steps": [
           {
             "label": "Dec 2026",
             "title": "Lease signed",
-            "body": "Ten-year lease, option to buy"
+            "body": "Ten-year lease on 6,000 m² in Riverside, with an option to buy in year five",
+            "icon": "file"
           },
           {
             "label": "Feb 2027",
             "title": "Fit-out",
-            "body": "Cold store and two lines"
+            "body": "Cold store and two packing lines; contractor chosen, USD 2.4 m budget",
+            "icon": "wrench"
           },
           {
             "label": "Apr 2027",
             "title": "Hiring",
-            "body": "24 operators, 2 shift leads"
+            "body": "24 operators and 2 shift leads, trained at the first plant",
+            "icon": "users"
           },
           {
             "label": "Jun 2027",
             "title": "Trial runs",
-            "body": "Customer samples signed off"
+            "body": "Customer samples signed off by our three largest buyers",
+            "icon": "check"
           },
           {
             "label": "Aug 2027",
             "title": "First production",
-            "body": "One shift, five days"
+            "body": "One shift, five days a week; second shift from November",
+            "icon": "rocket"
           }
         ]
       },
       {
-        "kind": "bullets",
-        "title": "Risks we are watching",
-        "bullets": [
-          "Packaging prices rise again in the first quarter",
+        "kind": "cards",
+        "title": "Three risks to the plant date, each with a plan",
+        "layout": "list",
+        "numbered": false,
+        "cards": [
           {
-            "text": "Two suppliers asked for new contracts",
-            "level": 1
+            "title": "Packaging prices rise again in the first quarter",
+            "tone": "caution",
+            "fields": [
+              {
+                "label": "Impact",
+                "value": "Margin -1 pt"
+              },
+              {
+                "label": "Likelihood",
+                "value": "High"
+              },
+              {
+                "label": "Mitigation",
+                "value": "Fixed-price contract with a second supplier"
+              }
+            ]
           },
-          "The fit-out contractor has a full order book",
-          "Hiring operators in the area takes about ten weeks"
+          {
+            "title": "The fit-out contractor has a full order book",
+            "tone": "negative",
+            "fields": [
+              {
+                "label": "Impact",
+                "value": "Start slips 6 weeks"
+              },
+              {
+                "label": "Likelihood",
+                "value": "Medium"
+              },
+              {
+                "label": "Mitigation",
+                "value": "Sign by 15 Dec to hold the February slot"
+              }
+            ]
+          },
+          {
+            "title": "Hiring operators in the area takes about ten weeks",
+            "tone": "caution",
+            "fields": [
+              {
+                "label": "Impact",
+                "value": "Trial runs later"
+              },
+              {
+                "label": "Likelihood",
+                "value": "Medium"
+              },
+              {
+                "label": "Mitigation",
+                "value": "Start hiring in March, train at plant one"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "decision",
+        "title": "Decision for the board",
+        "ask": "Approve the second plant lease and a fit-out budget of USD 2.4 million.",
+        "fields": [
+          {
+            "label": "Cost",
+            "value": "USD 2.4 m fit-out, USD 410k rent a year"
+          },
+          {
+            "label": "Payback",
+            "value": "Three years at one shift, two at two shifts"
+          },
+          {
+            "label": "Funding",
+            "value": "Cash on hand and the existing credit line"
+          },
+          {
+            "label": "Recommendation",
+            "value": "Approve today so the lease can be signed in December"
+          }
         ]
       },
       {
         "kind": "closing",
-        "title": "Decision for the board",
-        "subtitle": "Approve the second plant lease and a fit-out budget of USD 2.4 million."
+        "title": "Questions",
+        "subtitle": "Next board meeting: 12 February 2027, with plant progress and the Q4 results."
       }
     ]
   }

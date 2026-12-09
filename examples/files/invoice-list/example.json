@@ -7,7 +7,7 @@
   "look": [
     "UTF-8 with a byte order mark, so Excel reads it correctly.",
     "Numbers stay numbers; dates are ISO text.",
-    "The customer name that starts with '=' is written as text, so a spreadsheet does not run it as a formula."
+    "Text that starts with =, +, - or @ would be written with a leading apostrophe, so a spreadsheet does not run it as a formula."
   ],
   "source": "spec",
   "file": "invoice-list.csv",

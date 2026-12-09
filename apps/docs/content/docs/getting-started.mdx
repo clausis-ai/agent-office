@@ -1,110 +1,10 @@
 ---
 title: Getting started
-description: Add the tools to an MCP client in one line, to an AI SDK app, or to an eve agent.
+description: Give your model the tools with the AI SDK, call the engines from your code, or run the MCP server as a service.
 icon: Rocket
 ---
 
-No API key, no account. The tools run where your agent runs and make no network requests.
-
-## MCP
-
-`@vatsonai/office-mcp` is an MCP server with the eleven tools and the `office-files` prompt. It writes files to a folder (`./office-output` by default) and returns their paths. Node 22 or newer.
-
-<Tabs items={["Claude Code", "Codex", "VS Code", "Cursor", "Claude Desktop"]}>
-  <Tab value="Claude Code">
-
-```bash
-claude mcp add office -- npx -y @vatsonai/office-mcp
-```
-
-Load the guidance in a session with `/mcp__office__office-files`. The tools show as `mcp__office__create_workbook` and so on.
-
-  </Tab>
-  <Tab value="Codex">
-
-```bash
-codex mcp add office -- npx -y @vatsonai/office-mcp
-```
-
-  </Tab>
-  <Tab value="VS Code">
-
-```bash
-code --add-mcp '{"name":"office","command":"npx","args":["-y","@vatsonai/office-mcp"]}'
-```
-
-Or [install it with one click](https://insiders.vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522office%2522%252C%2522command%2522%253A%2522npx%2522%252C%2522args%2522%253A%255B%2522-y%2522%252C%2522%2540vatsonai%252Foffice-mcp%2522%255D%257D).
-
-  </Tab>
-  <Tab value="Cursor">
-
-[Add to Cursor](https://cursor.com/en/install-mcp?name=office&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB2YXRzb25haS9vZmZpY2UtbWNwIl19), or put this in `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
-
-```json title=".cursor/mcp.json"
-{
-  "mcpServers": {
-    "office": {
-      "command": "npx",
-      "args": ["-y", "@vatsonai/office-mcp", "--out", "/home/you/Documents/office-output"]
-    }
-  }
-}
-```
-
-  </Tab>
-  <Tab value="Claude Desktop">
-
-In `claude_desktop_config.json` (Settings, Developer, Edit Config):
-
-```json title="claude_desktop_config.json"
-{
-  "mcpServers": {
-    "office": {
-      "command": "npx",
-      "args": ["-y", "@vatsonai/office-mcp", "--out", "/home/you/Documents/office-output", "--allow-dir", "/home/you/Documents"]
-    }
-  }
-}
-```
-
-Use absolute paths: a desktop app may start the server in a working directory you do not expect.
-
-  </Tab>
-</Tabs>
-
-Any other MCP client takes the same `"office": { "command": "npx", "args": ["-y", "@vatsonai/office-mcp"] }` entry under `mcpServers`. Or paste this to your agent and let it set itself up:
-
-```text
-Add the MCP server "office" (command: npx -y @vatsonai/office-mcp) to your MCP settings.
-Use it whenever I ask for an Excel, Word, PowerPoint or CSV file, or to read one.
-```
-
-Then ask for a file: *"Make me a 12-month cash-flow plan as an Excel workbook with a chart."*
-
-### Server options
-
-| Flag | Default | What it does |
-|---|---|---|
-| `--out <dir>` | `./office-output` | Folder for created files; made when needed |
-| `--allow-dir <dir>` | working directory | Folder the tools may read files from; repeat for more. The out folder is always allowed |
-| `--embed-max-bytes <n>` | `0` (never) | Also embed created files up to n bytes (at most 5 MiB) in the tool result |
-| `--locale <tag>` | `en-US` | BCP 47 tag used when a spec names none |
-| `--max-read-chars <n>` | `100000` | Longest text `read_text` returns (1000 to 1000000) |
-| `--no-mark-hidden` | off | Leave hidden content out of `read_text` |
-| `--recalc <auto\|never>` | `auto` | Fill formula results with LibreOffice or IronCalc, or leave them for Excel |
-| `--http` | off | Serve Streamable HTTP instead of stdio |
-| `--host <addr>` | `127.0.0.1` | HTTP address |
-| `--port <n>` | `8765` | HTTP port |
-| `--token-env <NAME>` | none | Require `Authorization: Bearer <token>`, read from the environment variable `NAME` |
-
-Over HTTP, a non-loopback address needs `--token-env`; the server refuses to start without it. See [Security and limits](/docs/security#mcp-over-http).
-
-```bash
-export OFFICE_MCP_TOKEN="$(openssl rand -hex 32)"
-npx -y @vatsonai/office-mcp --http --token-env OFFICE_MCP_TOKEN --out ./office-output
-```
-
-Clients that show MCP Apps get a preview of each made file in the chat: the first pages as images, with buttons to see more, export a PDF and save the file. Other clients get exactly the same tools and results.
+No API key, no account. Everything runs in your Node backend and makes no network requests. Node 22 or newer.
 
 ## AI SDK
 
@@ -153,6 +53,86 @@ The tools run on the server: they need Node for file building, zip and an IronCa
 
 `onFile` or `outDir` is required. `officeSystemPrompt` is the guidance text (about 1 500 tokens): which tool to pick and how to write a good spec.
 
+## Use the engines directly
+
+The engines are plain TypeScript libraries and need no agent framework.
+
+```bash
+npm i @vatsonai/office-compile @vatsonai/office-spec
+```
+
+```ts title="build-workbook.ts"
+import { writeFile } from "node:fs/promises";
+import { buildWorkbook } from "@vatsonai/office-compile";
+import type { WorkbookSpecInput } from "@vatsonai/office-spec";
+
+const spec: WorkbookSpecInput = {
+  locale: "en-US",
+  sheets: [
+    {
+      name: "Plan",
+      cells: [
+        { ref: "A1", value: "Unit price" }, { ref: "B1", value: 120, role: "input" },
+        { ref: "A2", value: "Units" }, { ref: "B2", value: 40, role: "input" },
+        { ref: "A3", value: "Revenue" }, { ref: "B3", formula: "=B1*B2" },
+      ],
+    },
+  ],
+};
+
+const result = await buildWorkbook(spec);
+if (result.ok) await writeFile("plan.xlsx", result.bytes);
+else console.error(result.feedback); // what to fix, one line per issue
+```
+
+`buildDeck` and `buildDocument` work the same way with a `DeckSpec` and a `DocumentSpec`; `writeCsv` takes rows.
+
+## MCP server
+
+`@vatsonai/office-mcp` is an MCP server with the eleven tools and the `office-files` prompt. It writes files to a folder (`./office-output` by default) and returns their paths. Node 22 or newer.
+
+Run it over Streamable HTTP as a service your backend, or any language with an MCP client, calls:
+
+```bash
+export OFFICE_MCP_TOKEN="$(openssl rand -hex 32)"
+npx -y @vatsonai/office-mcp --http --token-env OFFICE_MCP_TOKEN --out /srv/office-output
+```
+
+Or start it over stdio from an MCP client with this entry under `mcpServers`:
+
+```json
+{
+  "mcpServers": {
+    "office": {
+      "command": "npx",
+      "args": ["-y", "@vatsonai/office-mcp", "--out", "/srv/office-output"]
+    }
+  }
+}
+```
+
+Use absolute paths: a client may start the server in a working directory you do not expect.
+
+### Server options
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--out <dir>` | `./office-output` | Folder for created files; made when needed |
+| `--allow-dir <dir>` | working directory | Folder the tools may read files from; repeat for more. The out folder is always allowed |
+| `--embed-max-bytes <n>` | `0` (never) | Also embed created files up to n bytes (at most 5 MiB) in the tool result |
+| `--locale <tag>` | `en-US` | BCP 47 tag used when a spec names none |
+| `--max-read-chars <n>` | `100000` | Longest text `read_text` returns (1000 to 1000000) |
+| `--no-mark-hidden` | off | Leave hidden content out of `read_text` |
+| `--recalc <auto\|never>` | `auto` | Fill formula results with LibreOffice or IronCalc, or leave them for Excel |
+| `--http` | off | Serve Streamable HTTP instead of stdio |
+| `--host <addr>` | `127.0.0.1` | HTTP address |
+| `--port <n>` | `8765` | HTTP port |
+| `--token-env <NAME>` | none | Require `Authorization: Bearer <token>`, read from the environment variable `NAME` |
+
+Over HTTP, a non-loopback address needs `--token-env`; the server refuses to start without it. See [Security and limits](/docs/security#mcp-over-http).
+
+Clients that show MCP Apps get a preview of each made file in the chat: the first pages as images, with buttons to see more, export a PDF and save the file. Other clients get exactly the same tools and results.
+
 ## eve
 
 `@vatsonai/eve-office` is an eve extension: eleven tools and the `office-files` skill. Add this project's registry once, then add the extension:
@@ -191,40 +171,6 @@ The file name is the mount prefix, so the tools appear as `office__create_workbo
 Each create tool writes the file into the session sandbox under `office/<filename>` and returns its path. The tool result that channels and hooks receive also carries `file: { path, filename, mediaType, size }`, so a channel can post the file.
 
 <img src="/media/diagrams/03-inside-an-eve-agent.svg" alt="Inside an eve agent: the agent calls office__create_*, the file lands in /workspace/office/, the channel posts it; attachments in .eve/attachments/ go through office__read_text" className="rounded-xl" />
-
-## Use the engines directly
-
-The engines are plain TypeScript libraries and need no agent framework.
-
-```bash
-npm i @vatsonai/office-compile @vatsonai/office-spec
-```
-
-```ts title="build-workbook.ts"
-import { writeFile } from "node:fs/promises";
-import { buildWorkbook } from "@vatsonai/office-compile";
-import type { WorkbookSpecInput } from "@vatsonai/office-spec";
-
-const spec: WorkbookSpecInput = {
-  locale: "en-US",
-  sheets: [
-    {
-      name: "Plan",
-      cells: [
-        { ref: "A1", value: "Unit price" }, { ref: "B1", value: 120, role: "input" },
-        { ref: "A2", value: "Units" }, { ref: "B2", value: 40, role: "input" },
-        { ref: "A3", value: "Revenue" }, { ref: "B3", formula: "=B1*B2" },
-      ],
-    },
-  ],
-};
-
-const result = await buildWorkbook(spec);
-if (result.ok) await writeFile("plan.xlsx", result.bytes);
-else console.error(result.feedback); // what to fix, one line per issue
-```
-
-`buildDeck` and `buildDocument` work the same way with a `DeckSpec` and a `DocumentSpec`; `writeCsv` takes rows.
 
 ## LibreOffice (optional)
 

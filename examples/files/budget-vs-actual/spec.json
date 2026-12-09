@@ -457,7 +457,7 @@
             "type": "bar",
             "title": "Budget and actual by cost line",
             "anchor": "A17",
-            "widthCols": 6,
+            "widthCols": 9,
             "heightRows": 18,
             "categories": "'Q3 2026'!$A$7:$A$13",
             "series": [

@@ -56,8 +56,8 @@ const cashFlowPlan = {
           type: "column",
           title: "Closing cash by month",
           anchor: "A15",
-          widthCols: 8,
-          heightRows: 16,
+          widthCols: 12,
+          heightRows: 15,
           categories: "'Cash flow'!$B$8:$G$8",
           series: [{ name: "Closing cash", values: "'Cash flow'!$B$13:$G$13", color: "1F4E79" }],
           yAxis: { numFmt: usd },
@@ -143,7 +143,7 @@ const budgetVsActual = {
           type: "bar",
           title: "Budget and actual by cost line",
           anchor: `A${totalRow + 3}`,
-          widthCols: 6,
+          widthCols: 9,
           heightRows: 18,
           categories: `'Q3 2026'!$A$${firstLine}:$A$${lastLine}`,
           series: [
@@ -158,7 +158,7 @@ const budgetVsActual = {
   ],
 };
 
-/** Quarterly update: title, stat slide, chart, two columns, next steps. */
+/** Quarterly update: title, KPIs, chart with key figures, what worked, next steps. */
 const quarterlyUpdate = {
   lang: "en-US",
   title: "Q3 2026 update",
@@ -168,12 +168,13 @@ const quarterlyUpdate = {
   slides: [
     { kind: "title", title: "Q3 2026 update", subtitle: "Sales, service and the plan to spring" },
     {
-      kind: "stat",
-      title: "The quarter in three numbers",
-      stats: [
-        { value: "$242k", caption: "Revenue in Q3, up 9% on Q3 2025" },
-        { value: "47%", caption: "Share of revenue from service and repairs" },
-        { value: "4.8", caption: "Average customer rating out of 5" },
+      kind: "kpis",
+      title: "A better quarter, carried by service",
+      items: [
+        { value: "$242k", label: "Revenue in Q3", delta: "+9%", trend: "up" },
+        { value: "47%", label: "Share of revenue from service", delta: "+11 pt", trend: "up" },
+        { value: "31%", label: "Gross margin", delta: "-2 pt", trend: "down" },
+        { value: "4.8", label: "Average customer rating out of 5", delta: "+0.2", trend: "up" },
       ],
     },
     {
@@ -189,26 +190,50 @@ const quarterlyUpdate = {
         ],
         unit: "USD thousands",
       },
+      stats: [
+        { value: "+35%", caption: "Service, Sep vs Jul" },
+        { value: "-19%", caption: "Bike sales, Sep vs Jul" },
+      ],
     },
     {
       kind: "twoColumn",
       title: "What worked and what did not",
-      left: { heading: "Worked", bullets: ["Same-day repair slots", "Fitting sessions booked online", "Loyalty card for service"] },
-      right: { heading: "Did not work", bullets: ["Discounts on last year's models", "Saturday opening until 8 pm", "Paper flyers"] },
+      left: {
+        heading: "Worked",
+        tone: "positive",
+        bullets: [
+          "Same-day repair slots: 60% of repairs booked this way",
+          "Fitting sessions booked online, 140 in the quarter",
+          "Loyalty card for service: 380 cards, a third used twice",
+          "Winter storage offer sold out in two weeks",
+        ],
+      },
+      right: {
+        heading: "Did not work",
+        tone: "negative",
+        bullets: [
+          "Discounts on last year's models cut margin, sold slowly",
+          "Saturday opening until 8 pm: under ten customers an evening",
+          "Paper flyers: no sales we could trace to them",
+          "Waiting time for repairs reached nine days in August",
+        ],
+      },
     },
     {
-      kind: "bullets",
+      kind: "cards",
       title: "Next steps",
-      bullets: [
-        "Hire a second mechanic before November",
-        "Move the service desk to the front of the store",
-        "Agree the spring order with two suppliers by January",
+      layout: "list",
+      cards: [
+        { title: "Hire a second mechanic", body: "Brings repair waiting time back under three days.", fields: [{ label: "Owner", value: "Maya (store lead)" }, { label: "Due", value: "1 Nov 2026" }] },
+        { title: "Move the service desk to the front of the store", body: "Customers find it without asking; frees the back room for stock.", fields: [{ label: "Owner", value: "Leo (operations)" }, { label: "Due", value: "15 Dec 2026" }] },
+        { title: "Agree the spring order with two suppliers", body: "Order 20% fewer bikes and more parts than last spring.", fields: [{ label: "Owner", value: "Sam (owner)" }, { label: "Due", value: "31 Jan 2027" }] },
       ],
     },
+    { kind: "closing", title: "Questions and ideas", subtitle: "Send ideas for the spring plan to Sam by 30 November." },
   ],
 };
 
-/** Board update: agenda, results table, timeline, risks, the decision asked for. */
+/** Board update: results table, timeline, risks, the decision asked for. */
 const boardUpdate = {
   lang: "en-US",
   title: "Board update, November 2026",
@@ -219,42 +244,53 @@ const boardUpdate = {
     { kind: "title", title: "Board update", subtitle: "November 2026 · Results, second plant and one decision" },
     {
       kind: "table",
-      title: "Results to the end of October",
-      columns: ["Measure", "Plan", "Actual", "Difference"],
+      title: "Ahead of plan on revenue and cash, margin one point short",
+      columns: ["Measure, January to October", "Plan", "Actual", "Difference"],
       rows: [
         ["Revenue (USD m)", 18.4, 19.1, "+0.7"],
         ["Gross margin", "34%", "33%", "-1 pt"],
         ["Operating costs (USD m)", 4.2, 4.0, "-0.2"],
+        ["Operating profit (USD m)", 2.1, 2.3, "+0.2"],
         ["Cash at month end (USD m)", 3.1, 3.6, "+0.5"],
+        ["Orders on hand (weeks)", "6", "8", "+2"],
       ],
       align: ["left", "right", "right", "right"],
+      note: "Margin is down because packaging cost 9% more than planned; prices rise 3% on 1 January.",
     },
     {
       kind: "timeline",
-      title: "Second plant: the road to first production",
+      title: "Second plant: nine months from lease to first production",
       steps: [
-        { label: "Dec 2026", title: "Lease signed", body: "Ten-year lease, option to buy" },
-        { label: "Feb 2027", title: "Fit-out", body: "Cold store and two lines" },
-        { label: "Apr 2027", title: "Hiring", body: "24 operators, 2 shift leads" },
-        { label: "Jun 2027", title: "Trial runs", body: "Customer samples signed off" },
-        { label: "Aug 2027", title: "First production", body: "One shift, five days" },
+        { label: "Dec 2026", title: "Lease signed", body: "Ten-year lease on 6,000 m² in Riverside, with an option to buy in year five", icon: "file" },
+        { label: "Feb 2027", title: "Fit-out", body: "Cold store and two packing lines; contractor chosen, USD 2.4 m budget", icon: "wrench" },
+        { label: "Apr 2027", title: "Hiring", body: "24 operators and 2 shift leads, trained at the first plant", icon: "users" },
+        { label: "Jun 2027", title: "Trial runs", body: "Customer samples signed off by our three largest buyers", icon: "check" },
+        { label: "Aug 2027", title: "First production", body: "One shift, five days a week; second shift from November", icon: "rocket" },
       ],
     },
     {
-      kind: "bullets",
-      title: "Risks we are watching",
-      bullets: [
-        "Packaging prices rise again in the first quarter",
-        { text: "Two suppliers asked for new contracts", level: 1 },
-        "The fit-out contractor has a full order book",
-        "Hiring operators in the area takes about ten weeks",
+      kind: "cards",
+      title: "Three risks to the plant date, each with a plan",
+      layout: "list",
+      numbered: false,
+      cards: [
+        { title: "Packaging prices rise again in the first quarter", tone: "caution", fields: [{ label: "Impact", value: "Margin -1 pt" }, { label: "Likelihood", value: "High" }, { label: "Mitigation", value: "Fixed-price contract with a second supplier" }] },
+        { title: "The fit-out contractor has a full order book", tone: "negative", fields: [{ label: "Impact", value: "Start slips 6 weeks" }, { label: "Likelihood", value: "Medium" }, { label: "Mitigation", value: "Sign by 15 Dec to hold the February slot" }] },
+        { title: "Hiring operators in the area takes about ten weeks", tone: "caution", fields: [{ label: "Impact", value: "Trial runs later" }, { label: "Likelihood", value: "Medium" }, { label: "Mitigation", value: "Start hiring in March, train at plant one" }] },
       ],
     },
     {
-      kind: "closing",
+      kind: "decision",
       title: "Decision for the board",
-      subtitle: "Approve the second plant lease and a fit-out budget of USD 2.4 million.",
+      ask: "Approve the second plant lease and a fit-out budget of USD 2.4 million.",
+      fields: [
+        { label: "Cost", value: "USD 2.4 m fit-out, USD 410k rent a year" },
+        { label: "Payback", value: "Three years at one shift, two at two shifts" },
+        { label: "Funding", value: "Cash on hand and the existing credit line" },
+        { label: "Recommendation", value: "Approve today so the lease can be signed in December" },
+      ],
     },
+    { kind: "closing", title: "Questions", subtitle: "Next board meeting: 12 February 2027, with plant progress and the Q4 results." },
   ],
 };
 
@@ -395,7 +431,7 @@ const invoiceList = {
     ["INV-2026-0437", "Evergreen Cafe", "2026-10-30", "2026-11-29", 312.8, "USD", "Open"],
     ["INV-2026-0442", "Fjord Logistics", "2026-11-05", "2026-12-05", 9850, "USD", "Open"],
     ["INV-2026-0447", "Granite Studios", "2026-11-12", "2026-12-12", 1500, "USD", "Open"],
-    ["INV-2026-0451", "=Harbor Marine", "2026-11-16", "2026-12-16", 760, "USD", "Open"],
+    ["INV-2026-0451", "Harbor Marine", "2026-11-16", "2026-12-16", 760, "USD", "Open"],
   ],
   bom: true,
 };
@@ -441,26 +477,26 @@ export const deterministicExamples = [
     title: "Quarterly update, Q3 2026",
     tool: "create_deck",
     brief:
-      "The owner of a bike shop presents Q3 2026 to the staff: three headline numbers, monthly bike sales against service revenue, what worked and what did not, and the next steps.",
+      "The owner of a bike shop presents Q3 2026 to the staff: the headline numbers against last year, monthly bike sales against service revenue, what worked and what did not, and the next steps.",
     look: [
-      "A stat slide with three large numbers and their captions.",
-      "A native column chart that stays editable in PowerPoint.",
-      "A two-column slide and a short bullet slide on the theme colours.",
+      "A KPI slide: four figures with their change against Q3 2025, coloured by whether the change is good news.",
+      "A native column chart that stays editable in PowerPoint, with two key figures beside it.",
+      "What worked and what did not, with a marker on each side, and next steps with an owner and a due date.",
     ],
     spec: quarterlyUpdate,
   },
   {
     slug: "board-update",
     type: "pptx",
-    cover: 3,
+    cover: 4,
     title: "Board update, November 2026",
     tool: "create_deck",
     brief:
       "A food producer reports to its board: results to the end of October against plan, the timeline to first production at a second plant, the main risks, and one decision the board is asked to make.",
     look: [
-      "A results table with right-aligned figures.",
-      "A five-step timeline from lease to first production.",
-      "Bullets with one nested point, and a closing slide that states the decision.",
+      "A results table with right-aligned figures and a one-line note on the gap.",
+      "A five-step timeline from lease to first production, with an icon per step.",
+      "Risk cards with impact, likelihood and mitigation, and a decision slide with cost, payback and the recommendation.",
     ],
     spec: boardUpdate,
   },
@@ -501,7 +537,7 @@ export const deterministicExamples = [
     look: [
       "UTF-8 with a byte order mark, so Excel reads it correctly.",
       "Numbers stay numbers; dates are ISO text.",
-      "The customer name that starts with '=' is written as text, so a spreadsheet does not run it as a formula.",
+      "Text that starts with =, +, - or @ would be written with a leading apostrophe, so a spreadsheet does not run it as a formula.",
     ],
     spec: invoiceList,
   },
@@ -524,55 +560,21 @@ export const liveBriefs = [
  * example's README under "Known issues". The files stay unedited.
  */
 export const exampleNotes = {
-  "budget-vs-actual": [
-    "The label in A3 (\"Flag threshold (variance % above this is flagged)\") is cut off at the edge of column A, because B3 holds a value. Label cells outside tables do not widen their column or wrap.",
-    "The chart title is set large for the chart's width and wraps to two lines.",
-    "In the LibreOffice render the legend lists Actual before Budget, the reverse of the series order.",
-  ],
-  "quarterly-update": [
-    "The short accent bar under each slide title sits on the title's baseline and touches letters that go below it (the \"q\" in \"quarter\").",
-    "On the two-column and bullet slides the content fills only the top half of the slide.",
-  ],
-  "board-update": [
-    "The short accent bar under each slide title touches letters that go below the baseline.",
-    "The table and bullet slides leave the lower half of the slide empty.",
-  ],
-  "meeting-minutes": [
-    "The action table gives every column the same width, so the Action column wraps while the Due column has space left.",
-    "The action table breaks after four rows and puts the last row on page 2 (the header row repeats there).",
-  ],
-  "bakery-cash-plan-gpt-5-4-mini": [
-    "The two assumption cells use a euro format, so a 3% growth rate shows as \"€0\" and a 60% cost share as \"€1\".",
-    "The monthly formulas type 1.03 and 0.6 instead of reading the assumption cells, so changing an assumption changes nothing. The tool flagged this (see the findings above); the model did not fix it.",
-    "Labels in column A are cut off (\"Variable costs (60% of rev\", \"Revenue growth per mont\"): label cells outside tables do not widen their column.",
-  ],
-  "bike-shop-q3-deck-gpt-5-4-mini": [
-    "Three plain bullet slides in a row; the tool warned about it and the model kept them.",
-    "\"Strong margin held at 31%\" says the margin was held, which the brief does not say.",
-    "The accent bar under each slide title touches letters that go below the baseline; bullet slides fill only the top third.",
-  ],
-  "open-invoices-gpt-5-4-mini": [
-    "The amount 1200.50 from the brief is written as 1200.5 (sent as a number, so the trailing zero is lost).",
-    "\"=Cobalt GmbH\" shows with a leading apostrophe: the formula-injection guard working as designed.",
-  ],
-  "bakery-cash-plan-claude-sonnet-4-6": [
+  "bakery-cash-plan": [
     "The opening cash formulas for February to June are green, the colour for links to other sheets, though they point to the same sheet.",
     "The model's first call was rejected by the spec checks; the second call made this file.",
   ],
-  "bike-shop-q3-deck-claude-sonnet-4-6": [
+  "bike-shop-q3-deck": [
     "The model dated the deck 2024 (\"Q3 2024 Results\", \"October 2024\"); the brief names no year.",
     "Several facts are not in the brief: two mechanics left in Q3, supplier lead times of 4 to 8 weeks, a pay review, an apprenticeship plan, footfall on target, the point-of-sale integration. Last year's 375,000 is computed from the brief (420,000 / 1.12).",
     "\"4–8 weeks\" breaks across two lines at the dash.",
     "The second accent colour is light orange with 2.1:1 contrast on white; the tool warned about it and the model kept it.",
   ],
-  "supplier-payment-policy-claude-sonnet-4-6": [
+  "supplier-payment-policy": [
     "The policy adds rules the brief did not ask for: net 30 payment terms, a 5-day submission deadline, turnaround targets per approver, and limits on the gross amount including VAT. Review them before use.",
   ],
-  "open-invoices-claude-sonnet-4-6": [
+  "open-invoices": [
     "The amount 1200.50 from the brief is written as 1200.5 (sent as a number, so the trailing zero is lost).",
     "\"=Cobalt GmbH\" shows with a leading apostrophe: the formula-injection guard working as designed.",
-  ],
-  "invoice-list": [
-    "The customer \"=Harbor Marine\" shows with a leading apostrophe: that is the formula-injection guard working as designed, not a typo.",
   ],
 };

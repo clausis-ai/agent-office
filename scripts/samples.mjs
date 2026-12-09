@@ -1,7 +1,10 @@
-// Sample files for the README: three English example specs, compiled with the
-// built packages and rendered to PNG with LibreOffice and Poppler.
+// Sample files for the README and the docs: a workbook, a deck, a document and
+// a contract with its redline, compiled with the built packages and rendered
+// to PNG with LibreOffice and Poppler, then framed by scripts/preview-image.py
+// (python3 with Pillow). hero.png and redline.png are composed from them.
 // Usage: pnpm build && pnpm samples
-// Writes docs/assets/samples/<name>-<page>.png and docs/assets/samples/files/<name>.<ext>.
+// Writes docs/assets/samples/<name>-<page>.png, hero.png, redline.png and
+// docs/assets/samples/files/<name>.<ext>.
 // The specs are fixed; the Office files carry the build time in their
 // properties, so their bytes change from run to run, the pictures do not.
 
@@ -12,6 +15,8 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const { buildDeck, buildDocument, buildWorkbook } = await import(`${root}packages/office-compile/dist/index.js`);
 const { findOfficeTools, renderToPngs } = await import(`${root}packages/office-render/dist/index.js`);
+const { editDocument } = await import(`${root}packages/office-edit/dist/index.js`);
+const { officePlaybooks } = await import(`${root}packages/office-tools/dist/index.js`);
 
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
 const cols = ["B", "C", "D", "E", "F", "G"];
@@ -68,8 +73,8 @@ const cashFlow = {
           type: "column",
           title: "Closing cash by month",
           anchor: "A14",
-          widthCols: 8,
-          heightRows: 16,
+          widthCols: 12,
+          heightRows: 15,
           categories: "'Cash flow'!$B$7:$G$7",
           series: [{ name: "Closing cash", values: "'Cash flow'!$B$12:$G$12", color: "1F4E79" }],
           yAxis: { numFmt: money },
@@ -80,14 +85,25 @@ const cashFlow = {
   ],
 };
 
-/** A four-slide quarterly update: title, chart, timeline, next steps. */
+/** A five-slide quarterly update: title, KPIs, chart with key figures, next steps, close. */
 const deck = {
   lang: "en-US",
   title: "Q3 update",
   company: "Harbor Bikes",
+  theme: { colors: { accent: "1F4E79", accent2: "D97706" } },
   footer: "Harbor Bikes · Q3 update",
   slides: [
     { kind: "title", title: "Q3 update", subtitle: "Sales, service and the plan to spring" },
+    {
+      kind: "kpis",
+      title: "A better quarter, carried by service",
+      items: [
+        { value: "$242k", label: "Revenue in Q3", delta: "+9%", trend: "up" },
+        { value: "47%", label: "Share of revenue from service", delta: "+11 pt", trend: "up" },
+        { value: "31%", label: "Gross margin", delta: "-2 pt", trend: "down" },
+        { value: "4.8", label: "Average customer rating out of 5", delta: "+0.2", trend: "up" },
+      ],
+    },
     {
       kind: "chart",
       title: "Service revenue passed bike sales in September",
@@ -102,26 +118,22 @@ const deck = {
         unit: "USD thousands",
         showValues: true,
       },
-    },
-    {
-      kind: "timeline",
-      title: "From now to the spring season",
-      steps: [
-        { label: "Oct 2026", title: "Winter service", body: "Fixed-price tune-up offer" },
-        { label: "Dec 2026", title: "Gift cards", body: "Sold in store and online" },
-        { label: "Feb 2027", title: "New stock", body: "Order the spring range" },
-        { label: "Apr 2027", title: "Season start", body: "Weekend test rides" },
+      stats: [
+        { value: "+35%", caption: "Service, Sep vs Jul" },
+        { value: "-19%", caption: "Bike sales, Sep vs Jul" },
       ],
     },
     {
-      kind: "bullets",
+      kind: "cards",
       title: "Next steps",
-      bullets: [
-        "Hire a second mechanic before November",
-        "Move the service desk to the front of the store",
-        "Agree the spring order with two suppliers by January",
+      layout: "list",
+      cards: [
+        { title: "Hire a second mechanic", body: "Brings repair waiting time back under three days.", fields: [{ label: "Owner", value: "Maya (store lead)" }, { label: "Due", value: "1 Nov 2026" }] },
+        { title: "Move the service desk to the front of the store", body: "Customers find it without asking; frees the back room for stock.", fields: [{ label: "Owner", value: "Leo (operations)" }, { label: "Due", value: "15 Dec 2026" }] },
+        { title: "Agree the spring order with two suppliers", body: "Order 20% fewer bikes and more parts than last spring.", fields: [{ label: "Owner", value: "Sam (owner)" }, { label: "Due", value: "31 Jan 2027" }] },
       ],
     },
+    { kind: "closing", title: "Questions and ideas", subtitle: "Send ideas for the spring plan to Sam by 30 November." },
   ],
 };
 
@@ -183,11 +195,25 @@ const policy = {
   ],
 };
 
-/** Crops the white margin around a picture's content, keeping a 48 px border (Pillow). */
-function trim(path) {
-  const code = "import sys\nfrom PIL import Image, ImageChops\nim = Image.open(sys.argv[1]).convert('RGB')\nbox = ImageChops.difference(im, Image.new('RGB', im.size, 'white')).getbbox()\nif box:\n    p = 48\n    im.crop((max(0, box[0] - p), max(0, box[1] - p), min(im.width, box[2] + p), min(im.height, box[3] + p))).save(sys.argv[1], optimize=True)";
-  execFileSync("python3", ["-c", code, path]);
-}
+/** The contract playbook's example and its redline, with the placeholders filled in. */
+const contractPlaybook = officePlaybooks().find((p) => p.name === "contract-redline");
+const FILL = {
+  "[[Client name]]": "Harbor Bikes LLC",
+  "[[Supplier name]]": "Ledger & Co",
+  "[[Date]]": "1 December 2026",
+  "[[Start date]]": "1 January 2027",
+  "[[Monthly fee, USD]]": "USD 1,200",
+};
+const fill = (value) => JSON.parse(JSON.stringify(value).replace(/\[\[[^\]]+\]\]/g, (m) => FILL[m] ?? m));
+const contract = fill(contractPlaybook.example.spec);
+// The new clause 5 moves "Ending the agreement" to clause 6; the redline
+// also fixes the reference to it in clause 1.
+const redlinePlan = fill(contractPlaybook.edit.plan);
+redlinePlan.ops.push({ op: "replace_text", find: "ends it under clause 5", replace: "ends it under clause 6" });
+
+const DPI = 150;
+const MAX_WIDTH = 1600;
+const image = (...args) => execFileSync("python3", [`${root}scripts/preview-image.py`, ...args]);
 
 const outDir = `${root}docs/assets/samples`;
 const fileDir = `${outDir}/files`;
@@ -202,24 +228,44 @@ await mkdir(fileDir, { recursive: true });
 for (const name of await readdir(outDir)) if (name.endsWith(".png")) await rm(`${outDir}/${name}`);
 
 const jobs = [
-  { name: "cash-flow", ext: "xlsx", build: () => buildWorkbook(cashFlow) },
-  { name: "q3-update", ext: "pptx", build: () => buildDeck(deck, { render: "never" }) },
-  { name: "expense-policy", ext: "docx", build: () => buildDocument(policy) },
+  { name: "cash-flow", ext: "xlsx", frame: "sheet", build: () => buildWorkbook(cashFlow) },
+  { name: "q3-update", ext: "pptx", frame: "slide", build: () => buildDeck(deck, { render: "never" }) },
+  { name: "expense-policy", ext: "docx", frame: "page", build: () => buildDocument(policy) },
+  { name: "services-agreement", ext: "docx", frame: "page", build: () => buildDocument(contract) },
+  {
+    name: "services-agreement-redline",
+    ext: "docx",
+    frame: "page",
+    build: async () => {
+      const base = await buildDocument(contract);
+      return base.ok ? editDocument(base.bytes, redlinePlan) : base;
+    },
+  },
 ];
 
 let failed = false;
 for (const job of jobs) {
   const result = await job.build();
   if (!result.ok) {
-    console.error(`${job.name}: ${result.feedback}`);
+    console.error(`${job.name}: ${result.feedback ?? JSON.stringify(result)}`);
     failed = true;
     continue;
   }
   await writeFile(`${fileDir}/${job.name}.${job.ext}`, result.bytes);
-  const { pages } = await renderToPngs(result.bytes, job.ext, { tools, dpi: 192 });
-  for (const [i, png] of pages.entries()) await writeFile(`${outDir}/${job.name}-${i + 1}.png`, png);
-  // A sheet prints on a whole page; crop the white page around the content.
-  if (job.ext === "xlsx") for (const i of pages.keys()) trim(`${outDir}/${job.name}-${i + 1}.png`);
+  const { pages } = await renderToPngs(result.bytes, job.ext, { tools, dpi: DPI });
+  const paths = [];
+  for (const [i, png] of pages.entries()) {
+    paths.push(`${outDir}/${job.name}-${i + 1}.png`);
+    await writeFile(paths.at(-1), png);
+  }
+  // A sheet or page is cropped to its content; every picture gets a thin border.
+  image("frame", job.frame, String(MAX_WIDTH), ...paths);
   console.log(`${job.name}.${job.ext}: ${pages.length} page(s)${result.feedback ? `\n  findings: ${result.feedback.replaceAll("\n", "\n  ")}` : ""}`);
 }
-process.exit(failed ? 1 : 0);
+if (failed) process.exit(1);
+
+// The README picture: a sheet, a slide and the top of a document page, side by side.
+image("strip", `${outDir}/hero.png`, "900", `${outDir}/cash-flow-1.png`, `${outDir}/q3-update-3.png`, `${outDir}/expense-policy-1.png@1.15`);
+// An edit: the agreement before and after the redline, tracked changes visible.
+image("strip", `${outDir}/redline.png`, "900", `${outDir}/services-agreement-1.png`, `${outDir}/services-agreement-redline-1.png`);
+console.log("hero.png, redline.png");

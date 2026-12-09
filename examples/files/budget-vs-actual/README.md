@@ -18,14 +18,8 @@ Made from a hand-written spec ([scripts/example-specs.mjs](../../../scripts/exam
 
 1 sheet (Q3 2026), 1 chart. 26 formulas, recalculated with LibreOffice; no formula errors.
 
-## Known issues
-
-- The label in A3 ("Flag threshold (variance % above this is flagged)") is cut off at the edge of column A, because B3 holds a value. Label cells outside tables do not widen their column or wrap.
-- The chart title is set large for the chart's width and wraps to two lines.
-- In the LibreOffice render the legend lists Actual before Budget, the reverse of the series order.
-
 ## Preview
 
-Rendered with LibreOffice at 100 dpi, every page. Excel, PowerPoint and Word may lay text out slightly differently.
+Rendered with LibreOffice at 150 dpi, cropped to the content, every page. Excel, PowerPoint and Word may lay text out slightly differently.
 
 ![Budget vs actual, Q3 2026, preview 1](preview-1.png)

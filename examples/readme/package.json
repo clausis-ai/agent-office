@@ -14,6 +14,7 @@
     "@vatsonai/ai-sdk-office": "workspace:*",
     "@vatsonai/eve-office": "workspace:*",
     "@vatsonai/office-compile": "workspace:*",
+    "@vatsonai/office-edit": "workspace:*",
     "@vatsonai/office-mcp": "workspace:*",
     "@vatsonai/office-read": "workspace:*",
     "@vatsonai/office-spec": "workspace:*",

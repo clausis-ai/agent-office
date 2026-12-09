@@ -18,20 +18,32 @@
         "subtitle": "Sales, service and the plan to spring"
       },
       {
-        "kind": "stat",
-        "title": "The quarter in three numbers",
-        "stats": [
+        "kind": "kpis",
+        "title": "A better quarter, carried by service",
+        "items": [
           {
             "value": "$242k",
-            "caption": "Revenue in Q3, up 9% on Q3 2025"
+            "label": "Revenue in Q3",
+            "delta": "+9%",
+            "trend": "up"
           },
           {
             "value": "47%",
-            "caption": "Share of revenue from service and repairs"
+            "label": "Share of revenue from service",
+            "delta": "+11 pt",
+            "trend": "up"
+          },
+          {
+            "value": "31%",
+            "label": "Gross margin",
+            "delta": "-2 pt",
+            "trend": "down"
           },
           {
             "value": "4.8",
-            "caption": "Average customer rating out of 5"
+            "label": "Average customer rating out of 5",
+            "delta": "+0.2",
+            "trend": "up"
           }
         ]
       },
@@ -65,36 +77,95 @@
             }
           ],
           "unit": "USD thousands"
-        }
+        },
+        "stats": [
+          {
+            "value": "+35%",
+            "caption": "Service, Sep vs Jul"
+          },
+          {
+            "value": "-19%",
+            "caption": "Bike sales, Sep vs Jul"
+          }
+        ]
       },
       {
         "kind": "twoColumn",
         "title": "What worked and what did not",
         "left": {
           "heading": "Worked",
+          "tone": "positive",
           "bullets": [
-            "Same-day repair slots",
-            "Fitting sessions booked online",
-            "Loyalty card for service"
+            "Same-day repair slots: 60% of repairs booked this way",
+            "Fitting sessions booked online, 140 in the quarter",
+            "Loyalty card for service: 380 cards, a third used twice",
+            "Winter storage offer sold out in two weeks"
           ]
         },
         "right": {
           "heading": "Did not work",
+          "tone": "negative",
           "bullets": [
-            "Discounts on last year's models",
-            "Saturday opening until 8 pm",
-            "Paper flyers"
+            "Discounts on last year's models cut margin, sold slowly",
+            "Saturday opening until 8 pm: under ten customers an evening",
+            "Paper flyers: no sales we could trace to them",
+            "Waiting time for repairs reached nine days in August"
           ]
         }
       },
       {
-        "kind": "bullets",
+        "kind": "cards",
         "title": "Next steps",
-        "bullets": [
-          "Hire a second mechanic before November",
-          "Move the service desk to the front of the store",
-          "Agree the spring order with two suppliers by January"
+        "layout": "list",
+        "cards": [
+          {
+            "title": "Hire a second mechanic",
+            "body": "Brings repair waiting time back under three days.",
+            "fields": [
+              {
+                "label": "Owner",
+                "value": "Maya (store lead)"
+              },
+              {
+                "label": "Due",
+                "value": "1 Nov 2026"
+              }
+            ]
+          },
+          {
+            "title": "Move the service desk to the front of the store",
+            "body": "Customers find it without asking; frees the back room for stock.",
+            "fields": [
+              {
+                "label": "Owner",
+                "value": "Leo (operations)"
+              },
+              {
+                "label": "Due",
+                "value": "15 Dec 2026"
+              }
+            ]
+          },
+          {
+            "title": "Agree the spring order with two suppliers",
+            "body": "Order 20% fewer bikes and more parts than last spring.",
+            "fields": [
+              {
+                "label": "Owner",
+                "value": "Sam (owner)"
+              },
+              {
+                "label": "Due",
+                "value": "31 Jan 2027"
+              }
+            ]
+          }
         ]
+      },
+      {
+        "kind": "closing",
+        "title": "Questions and ideas",
+        "subtitle": "Send ideas for the spring plan to Sam by 30 November."
       }
     ]
   }

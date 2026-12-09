@@ -18,13 +18,8 @@ Made from a hand-written spec ([scripts/example-specs.mjs](../../../scripts/exam
 
 A4 portrait, en-GB: 8 headings, 7 paragraphs, 1 list, 1 table.
 
-## Known issues
-
-- The action table gives every column the same width, so the Action column wraps while the Due column has space left.
-- The action table breaks after four rows and puts the last row on page 2 (the header row repeats there).
-
 ## Preview
 
-Rendered with LibreOffice at 100 dpi, every page. Excel, PowerPoint and Word may lay text out slightly differently.
+Rendered with LibreOffice at 150 dpi, cropped to the content, every page. Excel, PowerPoint and Word may lay text out slightly differently.
 
 ![Management meeting minutes, preview 1](preview-1.png)
