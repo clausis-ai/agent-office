@@ -99,7 +99,28 @@ const UpdateWorkbookChart = z
   })
   .strict();
 
-export const WorkbookEditOpSchema = z.discriminatedUnion("op", [SetCell, InsertRows, DeleteRows, AddSheet, RenameSheet, UpdateWorkbookChart]);
+const SetRange = z
+  .object({
+    op: z.literal("set_range"),
+    sheet: z.string().min(1).max(31),
+    ref: z.string().regex(/^\$?[A-Za-z]{1,3}\$?\d+$/).describe("Top-left cell, e.g. B4"),
+    values: z.array(RowCells).min(1).max(1000).describe("Rows of cells from ref rightwards and down: values, null to skip a cell, or { formula }"),
+    style: CellStylePatchSchema.optional().describe("Applied to every cell written"),
+  })
+  .strict();
+
+const SetColumnWidth = z
+  .object({
+    op: z.literal("set_column_width"),
+    sheet: z.string().min(1).max(31),
+    columns: z.string().regex(/^\$?[A-Za-z]{1,3}(?::\$?[A-Za-z]{1,3})?$/).describe('A column or a range of columns: "B" or "B:D"'),
+    width: z.number().min(0.5).max(255).describe("Width in characters, as Excel shows it (default columns are about 8.4)"),
+  })
+  .strict();
+
+const DeleteSheet = z.object({ op: z.literal("delete_sheet"), sheet: z.string().min(1).max(31) }).strict();
+
+export const WorkbookEditOpSchema = z.discriminatedUnion("op", [SetCell, SetRange, InsertRows, DeleteRows, AddSheet, RenameSheet, DeleteSheet, SetColumnWidth, UpdateWorkbookChart]);
 export type WorkbookEditOp = z.output<typeof WorkbookEditOpSchema>;
 
 export const WorkbookEditPlanSchema = z
@@ -163,7 +184,27 @@ const ReplaceParagraph = z
   .object({ op: z.literal("replace_paragraph"), anchor: ParagraphAnchorSchema, text: InlineSchema.describe("New text; keeps the paragraph's style and its first run's formatting") })
   .strict();
 
-export const DocumentEditOpSchema = z.discriminatedUnion("op", [ReplaceText, FillPlaceholders, InsertBlocks, DeleteSection, DeleteParagraph, ReplaceParagraph]);
+const AddTableRow = z
+  .object({
+    op: z.literal("add_table_row"),
+    after: z.string().min(1).max(500).describe("Text of the first cell of the row the new row goes under"),
+    table: z.string().min(1).max(500).optional().describe("Text in the table, when several tables have such a row"),
+    values: z.array(z.union([z.string().max(2000), z.number(), z.null()])).min(1).max(30).describe("Cell texts from the left; the row takes the look of the row above"),
+  })
+  .strict();
+
+const AddComment = z
+  .object({
+    op: z.literal("add_comment"),
+    on: z.string().min(1).max(500).describe("Text the comment is about, as it appears in a paragraph"),
+    text: z.string().min(1).max(4000).describe("The comment"),
+    author: z.string().min(1).max(100).optional().describe("Default: the track author"),
+    initials: z.string().min(1).max(9).optional(),
+    occurrence: z.number().int().min(1).default(1).describe("Which occurrence of the text, when it appears more than once"),
+  })
+  .strict();
+
+export const DocumentEditOpSchema = z.discriminatedUnion("op", [ReplaceText, FillPlaceholders, InsertBlocks, DeleteSection, DeleteParagraph, ReplaceParagraph, AddTableRow, AddComment]);
 export type DocumentEditOp = z.output<typeof DocumentEditOpSchema>;
 
 export const TrackChangesSchema = z
@@ -241,7 +282,26 @@ const UpdateChart = z
   })
   .strict();
 
-export const DeckEditOpSchema = z.discriminatedUnion("op", [DeckReplaceText, SetShapeText, AddSlide, DeleteSlide, MoveSlide, UpdateChart]);
+const SetNotes = z
+  .object({
+    op: z.literal("set_notes"),
+    slide: SlideRef,
+    text: z.string().max(10_000).describe("Speaker notes, replacing the slide's; one paragraph per line"),
+  })
+  .strict();
+
+const SetTableCell = z
+  .object({
+    op: z.literal("set_table_cell"),
+    slide: SlideRef,
+    table: z.number().int().min(1).default(1).describe("1-based table on the slide"),
+    row: z.union([z.number().int().min(1), z.string().min(1).max(500)]).describe("1-based row (1 = header row) or the text of the row's first cell"),
+    column: z.union([z.number().int().min(1), z.string().min(1).max(500)]).describe("1-based column or the header text of the column"),
+    text: z.string().max(2000).describe("New cell text; keeps the cell's formatting"),
+  })
+  .strict();
+
+export const DeckEditOpSchema = z.discriminatedUnion("op", [DeckReplaceText, SetShapeText, AddSlide, DeleteSlide, MoveSlide, UpdateChart, SetNotes, SetTableCell]);
 export type DeckEditOp = z.output<typeof DeckEditOpSchema>;
 
 export const DeckEditPlanSchema = z.object({ ops: z.array(DeckEditOpSchema).min(1).max(500) }).strict();

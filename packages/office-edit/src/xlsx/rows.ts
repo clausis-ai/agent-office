@@ -1,6 +1,6 @@
 import { EditError } from "../errors";
 import { OfficePackage } from "../package";
-import { formatRef, mapRow, parseRef, shiftFormula, shiftRange, shiftSqref, splitSheetRef, type RowOp } from "../refs";
+import { formatRef, mapRow, noGrow, parseRef, shiftFormula, shiftRange, shiftSqref, splitSheetRef, type RowOp } from "../refs";
 import { applySplices, attr, decodeXml, descendants, escapeText, inner, kid, kids, parseXml, path, startTag, withAttr, type Splice, type XmlNode } from "../xml";
 import { type Book, rowNumber, type SheetInfo } from "./book";
 import { unshare } from "./cells";
@@ -24,10 +24,10 @@ function rewriteSheet(xml: string, sheetName: string, target: string, op: RowOp,
   const isTarget = sheetName.toLowerCase() === target.toLowerCase();
   const root = parseXml(xml);
   const splices: Splice[] = [];
-  const formula = (n: XmlNode) => {
+  const formula = (n: XmlNode, row?: number) => {
     if (n.selfClosing) return;
     const text = decodeXml(inner(xml, n));
-    const next = shiftFormula(text, { sheet: sheetName }, target, op);
+    const next = shiftFormula(text, { sheet: sheetName, row }, target, op);
     if (next !== text) {
       splices.push({ start: n.openEnd, end: n.closeStart, text: escapeText(next) });
       report.formulas++;
@@ -53,10 +53,12 @@ function rewriteSheet(xml: string, sheetName: string, target: string, op: RowOp,
         let tag = startTag(xml, c);
         const before = tag;
         let gone = false;
+        // A merged block keeps its size: new rows under it are not part of the merge.
+        const own = c.local === "mergeCell" ? noGrow(op) : op;
         for (const a of ["ref", "sqref"]) {
           const v = attr(xml, c, a);
           if (v === undefined) continue;
-          const next = shiftSqref(v, op);
+          const next = shiftSqref(v, own);
           if (!next) {
             gone = true;
             if (!REMOVABLE.has(c.local)) tag = withAttr(tag, a, "A1");
@@ -100,10 +102,11 @@ function rewriteSheet(xml: string, sheetName: string, target: string, op: RowOp,
         if (!f) continue;
         const ref = attr(xml, f, "ref");
         if (ref !== undefined) {
-          const next = shiftRange(ref, op) ?? formatRef({ col: p?.col ?? 1, row: nr });
+          const next = shiftRange(ref, noGrow(op)) ?? formatRef({ col: p?.col ?? 1, row: nr });
           if (next !== ref) splices.push({ start: f.start, end: f.openEnd, text: withAttr(startTag(xml, f), "ref", next) });
         }
-        formula(f);
+        // The row the cell had before the op: a running sum over rows up to it stays a running sum.
+        formula(f, r);
       }
     }
   };

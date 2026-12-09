@@ -38,9 +38,12 @@ Parts changed: xl/worksheets/sheet1.xml, xl/sharedStrings.xml, xl/drawings/drawi
 | Op | What it does |
 |---|---|
 | `set_cell` | A value, formula or style patch, by `ref` or by `column` header and `row` label. `YYYY-MM-DD` text becomes a date |
-| `insert_rows`, `delete_rows` | Formulas on every sheet, shared formulas, ranges, merged cells, defined names, tables, conditional formats, validations, charts, comments and drawings follow. New rows take the formats and formulas of the row above. References to deleted rows become `#REF!` and are reported |
+| `set_range` | A block of values and formulas from a top-left `ref`, in one op |
+| `insert_rows`, `delete_rows` | Formulas on every sheet, shared formulas, ranges, merged cells, defined names, tables, conditional formats, validations, charts, comments and drawings follow. New rows take the formats and formulas of the row above. Rows added under the last line of a block, or above its total row, join the block: the total, table and charts take them in; without a total, the result names the formulas that leave them out. References to deleted rows become `#REF!` and are reported |
 | `add_sheet` | A sheet spec, with its styles, strings, tables and charts merged into the workbook |
 | `rename_sheet` | Every formula, name, chart and hyperlink that names the sheet follows |
+| `delete_sheet` | The sheet and the parts only it used go; formulas elsewhere that read it become `#REF!` and names that pointed at it are removed, both reported |
+| `set_column_width` | Width in characters for a column or a range of columns |
 
 After the ops, formulas are recalculated with LibreOffice when it is installed and only the cached values are copied back; otherwise the file asks Excel to recalculate on open. Chart caches over edited sheets are refreshed.
 
@@ -48,19 +51,23 @@ After the ops, formulas are recalculated with LibreOffice when it is installed a
 
 | Op | What it does |
 |---|---|
-| `replace_text` | Across split runs, keeping each run's formatting; `all`, `matchCase`, `within` a section |
+| `replace_text` | Across split runs; only the part that differs changes, so the rest keeps its formatting; `all`, `matchCase`, `within` a section |
 | `fill_placeholders` | `{{Name}}` and `[[Name]]` in the body, tables, headers and footers |
-| `insert_blocks` | Document spec blocks (headings, paragraphs, lists, tables, page breaks) before or after a paragraph or at the end of a section, in the document's own heading styles, numbering and table style |
-| `delete_section`, `delete_paragraph`, `replace_paragraph` | Remove or replace by heading or paragraph text |
+| `insert_blocks` | Document spec blocks (headings, paragraphs, lists, tables, page breaks) before or after a paragraph or at the end of a section, in the document's own heading styles, numbering and table style; a list next to a list of the same kind continues its numbering |
+| `delete_section`, `delete_paragraph`, `replace_paragraph` | Remove or replace by heading or paragraph text; with plain text, `replace_paragraph` changes only the words that differ |
+| `add_table_row` | A row under the row whose first cell has the given text, in that row's look |
+| `add_comment` | A comment on a piece of text, with author, initials and date |
 
-`track: { author }` records every op as Word tracked changes.
+`track: { author }` records every op as Word tracked changes; a replacement is marked word by word.
 
 ## Decks
 
 | Op | What it does |
 |---|---|
 | `replace_text`, `set_text` | On a placeholder or shape, keeping formatting and paragraph levels |
-| `add_slide` | A deck spec slide (title, bullets, two columns, table, chart, stat, section, closing) on the deck's own layouts; charts take the theme's colours |
+| `add_slide` | A deck spec slide. In a deck made by `create_deck`, every slide kind is drawn as in a new deck, in the deck's colours, fonts, footer and slide numbers. In other decks it goes on the deck's own layouts (never a cover layout for content); kinds that become a list there are reported; charts take the theme's colours |
+| `set_table_cell` | One table cell by row (number or first-cell text) and column (number or header), keeping its formatting |
+| `set_notes` | The slide's speaker notes, replaced or added |
 | `delete_slide`, `move_slide` | Relationships, notes, sections and unused parts follow |
 | `update_chart` | Categories and series, with the chart caches and the embedded workbook |
 

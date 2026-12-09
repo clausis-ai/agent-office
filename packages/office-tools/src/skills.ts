@@ -1,11 +1,13 @@
 // Agent Skills (a folder with a SKILL.md) for agents that reach the eleven
 // tools through the MCP server: one skill for every Office file, and one per
-// format that keeps only the parts of the guide that format needs. They are
-// cut from officeGuide(), so a skill never says something the guide does not.
-// scripts/skills-write.mjs writes them to skills/; __tests__/skills.test.ts
-// checks the files are up to date.
+// format that keeps only the parts of the guide that format needs. The rules
+// are cut from officeGuide(), so a skill never contradicts the guide; each
+// skill also links to its playbooks (src/playbooks), shipped as files in its
+// references/ folder. scripts/skills-write.mjs writes them to skills/;
+// __tests__/skills.test.ts checks the files are up to date.
 
 import { GENERIC_GUIDE_HOST, officeGuide } from "./guide";
+import { officePlaybooks, type Playbook, playbookMarkdown, type PlaybookSkill } from "./playbooks";
 
 export interface OfficeSkill {
   /** Folder name and the `name` in the front matter. */
@@ -14,6 +16,8 @@ export interface OfficeSkill {
   description: string;
   /** The whole SKILL.md, front matter included. */
   content: string;
+  /** Other files of the skill folder, by path inside it: the playbooks in references/. */
+  files: { path: string; content: string }[];
 }
 
 const COMMON = ["Always the tools", "How it works", "Edit, don't rebuild", "Check before you deliver", "Dates", "Facts", "Missing facts"];
@@ -83,6 +87,28 @@ function sectionsOf(guide: string): { intro: string; sections: Map<string, strin
   return { intro, sections };
 }
 
+/** The "Playbooks" section of a SKILL.md: one row per job, linked to its reference file. */
+function playbookSection(playbooks: Playbook[]): string {
+  if (playbooks.length === 0) return "";
+  const rows = playbooks.map((p) => `| ${p.when} | [${p.title}](references/${p.name}.md) |`);
+  return [
+    "## Playbooks",
+    "",
+    "Before you start one of these jobs, read its playbook: what the finished file",
+    "holds, the steps, the checks, and a complete example call.",
+    "",
+    "| The job | Read |",
+    "|---|---|",
+    ...rows,
+    "",
+  ].join("\n");
+}
+
+function playbookFiles(playbooks: Playbook[]): { path: string; content: string }[] {
+  const all = officePlaybooks();
+  return playbooks.map((p) => ({ path: `references/${p.name}.md`, content: playbookMarkdown(p, all) }));
+}
+
 function skillFile(name: string, description: string, body: string): string {
   return `---\nname: ${name}\ndescription: ${description}\n---\n\n${body.replace(/\n+$/, "")}\n`;
 }
@@ -94,8 +120,15 @@ export function officeSkills(): OfficeSkill[] {
   const all: OfficeSkill[] = [];
   const allDescription =
     "Use when the person asks for an Excel workbook, a PowerPoint deck, a Word document, a CSV or a PDF, attaches a .docx, .xlsx, .pptx or .csv file and wants it read, checked or changed, or gives an example file whose look or writing a new file should match.";
-  all.push({ name: "office-files", description: allDescription, content: skillFile("office-files", allDescription, `${guide.replace(/\n+$/, "")}\n\n${SETUP}`) });
+  const every = officePlaybooks();
+  all.push({
+    name: "office-files",
+    description: allDescription,
+    content: skillFile("office-files", allDescription, `${guide.replace(/\n+$/, "")}\n\n${playbookSection(every)}\n${SETUP}`),
+    files: playbookFiles(every),
+  });
   for (const format of FORMATS) {
+    const playbooks = officePlaybooks().filter((p) => p.skill === (format.name as PlaybookSkill));
     const body = [
       `# ${format.title}`,
       "",
@@ -106,9 +139,10 @@ export function officeSkills(): OfficeSkill[] {
         if (!text) throw new Error(`The guide has no section "${title}".`);
         return text;
       }),
+      ...(playbooks.length ? [playbookSection(playbooks)] : []),
       SETUP,
     ].join("\n");
-    all.push({ name: format.name, description: format.description, content: skillFile(format.name, format.description, body) });
+    all.push({ name: format.name, description: format.description, content: skillFile(format.name, format.description, body), files: playbookFiles(playbooks) });
   }
   return all;
 }

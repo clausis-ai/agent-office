@@ -125,15 +125,119 @@ export function findAll(text: string, find: string | RegExp, replace: (m: RegExp
 
 const attrsW = (t: TrackInfo) => `w:id="${t.nextId()}" w:author="${escapeText(t.author).replace(/"/g, "&quot;")}" w:date="${t.date}"`;
 
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
+
+/**
+ * A match cut down to the part that changes: text the match and its
+ * replacement share at the start and the end stays as it is, in its own
+ * formatting ("8:00 am" to "5:00 am" changes only the "8"). With `words`, the
+ * changed part grows to whole words, as a reviewer expects in a redline.
+ * Null when the replacement is the same text.
+ */
+export function narrowMatch(text: string, m: Match, words: boolean): Match | null {
+  const old = text.slice(m.start, m.end);
+  const rep = m.replacement;
+  if (old === rep) return null;
+  let p = 0;
+  const max = Math.min(old.length, rep.length);
+  while (p < max && old[p] === rep[p]) p++;
+  let q = 0;
+  while (q < max - p && old[old.length - 1 - q] === rep[rep.length - 1 - q]) q++;
+  if (words) {
+    while (p > 0 && (WORD_CHAR.test(old[p - 1]!) && (WORD_CHAR.test(old[p] ?? "") || WORD_CHAR.test(rep[p] ?? "")))) p--;
+    while (q > 0 && (WORD_CHAR.test(old[old.length - q]!) && (WORD_CHAR.test(old[old.length - q - 1] ?? "") || WORD_CHAR.test(rep[rep.length - q - 1] ?? "")))) q--;
+  }
+  return { start: m.start + p, end: m.end - q, replacement: rep.slice(p, rep.length - q) };
+}
+
+/**
+ * The changes that turn `old` into `next`, word by word, as matches on `old`:
+ * kept words are not touched, so a redline marks only what changed. Null when
+ * the texts share too little for that to read better than one replacement.
+ */
+export function wordChanges(old: string, next: string): Match[] | null {
+  const tokens = (s: string) => s.match(/\s+|[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]/gu) ?? [];
+  const a = tokens(old);
+  const b = tokens(next);
+  if (!a.length || a.length * b.length > 4_000_000) return null;
+  // Longest common subsequence of tokens.
+  const n = a.length;
+  const m = b.length;
+  const lcs: Uint32Array[] = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) lcs[i]![j] = a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
+  const keptWords = (() => {
+    let k = 0;
+    for (let i = 0, j = 0; i < n && j < m; ) {
+      if (a[i] === b[j]) {
+        if (/\S/.test(a[i]!)) k++;
+        i++;
+        j++;
+      } else if (lcs[i + 1]![j]! >= lcs[i]![j + 1]!) i++;
+      else j++;
+    }
+    return k;
+  })();
+  const words = a.filter((t) => /\S/.test(t)).length;
+  if (words && keptWords / words < 0.4) return null;
+  const out: Match[] = [];
+  let pos = 0;
+  let cur: Match | null = null;
+  let i = 0;
+  let j = 0;
+  const flush = () => {
+    if (cur) out.push(cur);
+    cur = null;
+  };
+  while (i < n || j < m) {
+    if (i < n && j < m && a[i] === b[j]) {
+      // A space between two changes joins them, so "a b" to "x y" is one change, not two.
+      const joinable = cur && /^\s+$/.test(a[i]!) && i + 1 < n && j + 1 < m && a[i + 1] !== b[j + 1];
+      if (joinable) {
+        cur!.end += a[i]!.length;
+        cur!.replacement += b[j]!;
+      } else flush();
+      pos += a[i]!.length;
+      i++;
+      j++;
+    } else if (j < m && (i >= n || lcs[i]![j + 1]! >= lcs[i + 1]![j]!)) {
+      cur ??= { start: pos, end: pos, replacement: "" };
+      cur.replacement += b[j]!;
+      j++;
+    } else {
+      cur ??= { start: pos, end: pos, replacement: "" };
+      cur.end += a[i]!.length;
+      pos += a[i]!.length;
+      i++;
+    }
+  }
+  flush();
+  return out;
+}
+
 /** Splices for the matches (sorted, not overlapping) in one paragraph. */
 export function replaceInParagraph(xml: string, para: ParagraphText, matches: readonly Match[], d: Dialect, opts: ReplaceOptions = {}): Splice[] {
-  if (!matches.length) return [];
   const track = d.kind === "w" ? opts.track : undefined;
+  // Text shared by a match and its replacement stays in place with its own formatting (not for placeholders, which change look).
+  if (!opts.restyle) matches = matches.map((m) => narrowMatch(para.text, m, !!track)).filter((m): m is Match => m !== null);
+  if (!matches.length) return [];
   // Per character: deleted? Per run: insertions at a character offset.
   const deleted = new Uint8Array(para.text.length);
   const inserts = new Map<number, { item: number; offset: number; text: string; first: number }[]>();
   for (const m of matches) {
     for (let i = m.start; i < m.end; i++) deleted[i] = 1;
+    if (!m.replacement) continue;
+    // A pure insertion goes after the character before it (at the start: before the first one).
+    if (m.start === m.end) {
+      if (!para.text.length) continue;
+      const after = m.start > 0;
+      const ch = para.at[after ? m.start - 1 : 0]!;
+      const host = para.runs[ch.run]!.standalone ? findHostRun(para, { start: after ? m.start - 1 : 0, end: after ? m.start : 1, replacement: "" }) : ch;
+      if (!host) continue;
+      const list = inserts.get(host.run) ?? [];
+      list.push({ item: host.item, offset: after && host === ch ? host.offset + 1 : host.offset, text: m.replacement, first: host.run });
+      inserts.set(host.run, list);
+      continue;
+    }
     // Untracked: the new text goes where the match starts. Tracked: after the deleted text.
     const ch = track ? para.at[m.end - 1]! : para.at[m.start]!;
     const host = para.runs[ch.run]!.standalone ? findHostRun(para, m) : ch;

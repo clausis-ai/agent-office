@@ -271,6 +271,18 @@ write anything in the file that says how it was made. Leave `author` and
 `company` out unless the person gave them; never put a model, a program or
 "AI" there.
 
+## Playbooks
+
+Before you start one of these jobs, read its playbook: what the finished file
+holds, the steps, the checks, and a complete example call.
+
+| The job | Read |
+|---|---|
+| A report, proposal, business case, plan, white paper, study or any document of more than a page that someone reads to decide or understand. | [A report or proposal](references/report.md) |
+| A business letter, a cover letter, a notice to a customer or employee, an internal memo or a short announcement. | [A letter or memo](references/letter-memo.md) |
+| An agreement, terms, a policy with numbered rules, or a request to review, mark up or redline a contract. | [A contract draft or a redline](references/contract-redline.md) |
+| The person attached a .docx and asks to update text, fill in a template, add or remove sections, or rewrite parts of it. | [Changing a document the person gave you](references/editing-documents.md) |
+
 ## Setup
 
 These tools come from the Vatson Office MCP server. If your client does not

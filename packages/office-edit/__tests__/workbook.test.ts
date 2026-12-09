@@ -104,6 +104,89 @@ describe("editWorkbook on a hand-written workbook", () => {
     expect((await validatePackage(r.bytes, "xlsx")).issues).toEqual([]);
   });
 
+  it("a line added after the last line joins the block: the total, table, chart and names take it in", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "insert_rows", sheet: "Data", after: "West", values: [["Central", 50, 30]] }], recalc: "never" }, { tools: null }));
+    const s1 = part(r.bytes, "xl/worksheets/sheet1.xml");
+    // The total moved to row 8 and adds up rows 3-7.
+    expect(s1).toContain('<c r="B8" s="2"><f>SUM(B3:B7)</f>');
+    expect(s1).toContain('<c r="D8" s="2"><f>SUM(D3:D7)</f>');
+    expect(s1).toContain('<c r="D7" s="2"><f>B7-C7</f>');
+    expect(s1).toContain('sqref="D3:D7"');
+    // The merged title does not grow.
+    expect(s1).toContain('<mergeCell ref="A1:C1"/>');
+    expect(part(r.bytes, "xl/worksheets/sheet2.xml")).toContain("<f>SUM(Data!B3:B7)</f>");
+    // A single-cell ref to the old last line stays on it.
+    expect(part(r.bytes, "xl/worksheets/sheet2.xml")).toContain("<f>Data!B6</f>");
+    expect(part(r.bytes, "xl/workbook.xml")).toContain('<definedName name="Sales">Data!$B$3:$B$7</definedName>');
+    expect(part(r.bytes, "xl/tables/table1.xml")).toContain('ref="A2:D7"');
+    expect(part(r.bytes, "xl/charts/chart1.xml")).toContain("<c:f>Data!$B$3:$B$7</c:f>");
+    expect(r.changes[0]).toContain("now take in the new rows");
+    expect(r.warnings.join(" ")).not.toContain("leave the new rows out");
+    expect((await validatePackage(r.bytes, "xlsx")).issues).toEqual([]);
+  });
+
+  it("a line added before the total row joins the block too", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "insert_rows", sheet: "Data", before: 7, count: 2 }], recalc: "never" }, { tools: null }));
+    expect(part(r.bytes, "xl/worksheets/sheet1.xml")).toContain("<f>SUM(B3:B8)</f>");
+  });
+
+  it("a running sum keeps to its own rows when the block grows", async () => {
+    const pkg = new OfficePackage(src);
+    const xml = pkg.need("xl/worksheets/sheet1.xml");
+    pkg.write("xl/worksheets/sheet1.xml", xml.replace('<c r="D6" s="2"><f t="shared" si="0"/><v>10</v></c>', '<c r="D6" s="2"><f t="shared" si="0"/><v>10</v></c><c r="E6"><f>SUM($B$3:B6)</f><v>370</v></c>'));
+    const withRunning = pkg.save().bytes;
+    const r = ok(await editWorkbook(withRunning, { ops: [{ op: "insert_rows", sheet: "Data", after: "West" }], recalc: "never" }, { tools: null }));
+    const s1 = part(r.bytes, "xl/worksheets/sheet1.xml");
+    expect(s1).toContain('<c r="E6"><f>SUM($B$3:B6)</f>');
+    // Filled down into the new row, it reads up to its own row.
+    expect(s1).toContain("<f>SUM($B$3:B7)</f><");
+    expect(s1).toContain("<f>SUM(B3:B7)</f>");
+  });
+
+  it("without a total under the new rows, names the formulas that leave them out", async () => {
+    const pkg = new OfficePackage(src);
+    // No total row: row 7 holds only a note.
+    pkg.write("xl/worksheets/sheet1.xml", pkg.need("xl/worksheets/sheet1.xml").replace(/<row r="7"[\s\S]*?<\/row>/, '<row r="7" spans="1:5"><c r="A7" t="inlineStr"><is><t>Note</t></is></c></row>'));
+    pkg.write("xl/tables/table1.xml", pkg.need("xl/tables/table1.xml").replace('totalsRowShown="0"', 'totalsRowShown="1" totalsRowCount="1"'));
+    const r = ok(await editWorkbook(pkg.save().bytes, { ops: [{ op: "insert_rows", sheet: "Data", after: "West" }], recalc: "never" }, { tools: null }));
+    expect(part(r.bytes, "xl/worksheets/sheet2.xml")).toContain("<f>SUM(Data!B3:B6)</f>");
+    expect(r.warnings.join(" ")).toContain("'Summary'!B1 =SUM(Data!B3:B6)");
+    expect(r.warnings.join(" ")).toContain("set_cell");
+  });
+
+  it("set_range writes a block of values and formulas from a top-left cell", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "set_range", sheet: "Summary", ref: "D1", values: [["Plan", 400], ["Gap", { formula: "=E1-B1" }]] }], recalc: "never" }, { tools: null }));
+    const s2 = part(r.bytes, "xl/worksheets/sheet2.xml");
+    expect(s2).toContain('<c r="E1"><v>400</v></c>');
+    expect(s2).toContain('<c r="E2"><f>E1-B1</f></c>');
+    expect(r.changes[0]).toContain("'Summary'!D1:E2: 4 cells written");
+  });
+
+  it("set_column_width splits a column range and adds the columns it did not cover", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "set_column_width", sheet: "Data", columns: "A:C", width: 20 }], recalc: "never" }, { tools: null }));
+    const s1 = part(r.bytes, "xl/worksheets/sheet1.xml");
+    expect(s1).toContain('<cols><col min="1" max="1" width="20" customWidth="1"/><col min="2" max="3" width="20" customWidth="1"/></cols>');
+    const one = ok(await editWorkbook(src, { ops: [{ op: "set_column_width", sheet: "Summary", columns: "B", width: 12.5 }], recalc: "never" }, { tools: null }));
+    expect(part(one.bytes, "xl/worksheets/sheet2.xml")).toMatch(/<dimension ref="A1:B3"\/><cols><col min="2" max="2" width="12.5" customWidth="1"\/><\/cols><sheetData>/);
+    expect((await validatePackage(one.bytes, "xlsx")).issues).toEqual([]);
+  });
+
+  it("delete_sheet removes the sheet and its parts; formulas and names that read it are named", async () => {
+    const r = ok(await editWorkbook(src, { ops: [{ op: "delete_sheet", sheet: "Data" }], recalc: "never" }, { tools: null }));
+    const pkg = new OfficePackage(r.bytes);
+    expect(pkg.need("xl/workbook.xml")).not.toContain('name="Data"');
+    expect(pkg.has("xl/worksheets/sheet1.xml")).toBe(false);
+    expect(pkg.has("xl/tables/table1.xml")).toBe(false);
+    expect(pkg.has("xl/charts/chart1.xml")).toBe(false);
+    expect(pkg.need("xl/workbook.xml")).not.toContain("definedName");
+    expect(pkg.need("xl/worksheets/sheet2.xml")).toContain("<f>SUM(#REF!)</f>");
+    expect(r.warnings.join(" ")).toContain("Names that pointed at sheet 'Data' were removed: Rate, Sales");
+    expect(r.warnings.join(" ")).toContain("now show #REF!");
+    expect((await validatePackage(r.bytes, "xlsx")).issues).toEqual([]);
+    const last = await editWorkbook(r.bytes, { ops: [{ op: "delete_sheet", sheet: "Summary" }], recalc: "never" }, { tools: null });
+    expect(last).toMatchObject({ ok: false, error: expect.stringContaining("at least one visible sheet") });
+  });
+
   it("inserting below the data leaves the comment on the row above in place but moves one below", async () => {
     const r = ok(await editWorkbook(src, { ops: [{ op: "insert_rows", sheet: "Data", before: 4, count: 2 }], recalc: "never" }, { tools: null }));
     expect(part(r.bytes, "xl/comments1.xml")).toContain('ref="B7"');

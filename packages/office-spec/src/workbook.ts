@@ -30,7 +30,13 @@ export const QualifiedRangeSchema = z
  * locale's currency) or `currency:EUR`, `thousands` (12.3k), `millions`
  * (1.2M), `percent` or `percent:1`, `integer`, `decimal:2`, `date`.
  */
-export const NumberFormatSchema = z.string().min(1).max(255);
+export const NumberFormatSchema = z
+  .string()
+  .min(1)
+  .max(255)
+  .describe(
+    "Excel format code (#,##0, 0.0%, mmm yy) or a preset: currency:USD (2 decimals), currency:USD:0 (whole amounts, best for plans, budgets and P&L lines), thousands, millions, percent:1, integer, decimal:2, date",
+  );
 
 /**
  * What a cell is for. Drives the colour convention the design rules ask for
