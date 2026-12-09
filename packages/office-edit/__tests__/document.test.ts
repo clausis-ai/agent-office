@@ -101,6 +101,20 @@ describe("editDocument on a hand-written document", () => {
     expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
   });
 
+  it("an item inserted next to a numbered list continues it instead of starting at 1", async () => {
+    const r = ok(await editDocument(src, { ops: [{ op: "insert_blocks", anchor: { text: "Second item" }, position: "after", blocks: [{ kind: "list", style: "number", items: ["Third item"] }] }] }));
+    const xml = doc(r.bytes);
+    expect(xml).toMatch(/<w:pStyle w:val="ListParagraph"\/><w:numPr><w:ilvl w:val="0"\/><w:numId w:val="1"\/><\/w:numPr><\/w:pPr><w:r><w:t xml:space="preserve">Third item/);
+    // No new list was made.
+    expect(new OfficePackage(r.bytes).need("word/numbering.xml")).not.toContain('w:numId="2"');
+    // Inserted before the first item, it takes the list's numbering too; restart: true starts a new list.
+    const before = ok(await editDocument(src, { ops: [{ op: "insert_blocks", anchor: { text: "First item" }, position: "before", blocks: [{ kind: "list", style: "number", items: ["Zeroth item"] }] }] }));
+    expect(doc(before.bytes)).toMatch(/<w:numId w:val="1"\/><\/w:numPr><\/w:pPr><w:r><w:t xml:space="preserve">Zeroth item/);
+    // A bullet list next to a numbered one is its own list.
+    const bullets = ok(await editDocument(src, { ops: [{ op: "insert_blocks", anchor: { text: "Second item" }, position: "after", blocks: [{ kind: "list", style: "bullet", items: ["Aside"] }] }] }));
+    expect(doc(bullets.bytes)).not.toMatch(/<w:numId w:val="1"\/><\/w:numPr><\/w:pPr><w:r><w:t xml:space="preserve">Aside/);
+  });
+
   it("deletes a section and its subsections", async () => {
     const r = ok(await editDocument(src, { ops: [{ op: "delete_section", heading: "fees" }] }));
     const t = await text(r.bytes);
@@ -147,6 +161,27 @@ describe("editDocument on a compiled document", () => {
     expect(cmp.changed).toEqual(["word/document.xml", "word/numbering.xml"].filter((n) => cmp.changed.includes(n)));
     expect(cmp.recompressed).toEqual([]);
     expect(await text(r.bytes)).toContain("Contacts");
+    expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
+  });
+});
+
+describe("inserting a clause into a made contract", () => {
+  it("continues the clause numbering at the neighbour's level (3.3 is followed by 3.4)", async () => {
+    const built = await buildDocument(
+      {
+        title: "Service agreement",
+        blocks: [
+          { kind: "list", style: "clauses", items: [{ text: "Scope", level: 0 }, { text: "Services", level: 1 }, { text: "Support", level: 1 }, { text: "Fees", level: 0 }, { text: "Monthly fee", level: 1 }] },
+        ],
+      },
+      { render: "never" },
+    );
+    if (!built.ok) throw new Error(built.feedback);
+    const before = doc(built.bytes);
+    const numOf = (xml: string, t: string) => new RegExp(`<w:ilvl w:val="(\\d)"/><w:numId w:val="(\\d+)"/>(?:(?!</w:p>).)*?${t}`, "s").exec(xml)?.slice(1, 3);
+    const [lvl, id] = numOf(before, "Support")!;
+    const r = ok(await editDocument(built.bytes, { ops: [{ op: "insert_blocks", anchor: { text: "Support" }, position: "after", blocks: [{ kind: "list", style: "clauses", items: ["Response times"] }] }] }));
+    expect(numOf(doc(r.bytes), "Response times")).toEqual([lvl, id]);
     expect((await validatePackage(r.bytes, "docx")).issues).toEqual([]);
   });
 });

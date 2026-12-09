@@ -4,7 +4,7 @@ import { DocumentEditPlanSchema, type DocumentEditOp, type DocumentEditPlanInput
 import { findAll, paragraphText, replaceInParagraph, unmarkPlaceholder, WORD, type Match, type TrackInfo } from "../runs";
 import { parsePlan, q, runOps, type EditOptions, type EditResult } from "../result";
 import { applySplices, descendants, kid, parseXml, path, startTag, type Splice, type XmlNode } from "../xml";
-import { blocksXml, documentLang, textWidth, type BlockContext } from "./blocks";
+import { blocksXml, documentLang, listOf, textWidth, type BlockContext } from "./blocks";
 import { findBlock, outline, readBody, sectionRange, type Body } from "./model";
 
 // Document edits: find paragraphs by heading, text or number; replace text
@@ -218,21 +218,31 @@ export async function editDocument(bytes: Uint8Array, plan: DocumentEditPlanInpu
           const b = readBody(pkg, doc);
           let at: number;
           let where: string;
+          // The paragraphs on either side of the insert, nearest first: a list there is continued.
+          let near: number[];
           if (!op.anchor) {
             at = b.sectPr ? b.sectPr.start : b.body.closeStart;
             where = "at the end";
+            near = [b.blocks.length - 1];
           } else {
             const i = findBlock(b, op.anchor);
             const node = b.blocks[i]!.node;
-            if (op.position === "before") at = node.start;
-            else if (op.position === "after") at = node.end;
-            else {
+            if (op.position === "before") {
+              at = node.start;
+              near = [i, i - 1];
+            } else if (op.position === "after") {
+              at = node.end;
+              near = [i, i + 1];
+            } else {
               if (b.blocks[i]!.level === undefined) throw new EditError("position section_end needs a heading anchor");
-              at = b.blocks[sectionRange(b, i)[1] - 1]!.node.end;
+              const end = sectionRange(b, i)[1] - 1;
+              at = b.blocks[end]!.node.end;
+              near = [end];
             }
             where = `${op.position.replace("_", " ")} ${q(b.blocks[i]!.text)}`;
           }
-          let xml = blocksXml(ctx(), op.blocks);
+          const listNeighbour = near.map((k) => b.blocks[k]).flatMap((blk) => (blk ? [listOf(pkg, doc, b.xml, blk.node)] : [])).find((l) => l !== undefined);
+          let xml = blocksXml({ ...ctx(), listNeighbour }, op.blocks);
           const last = op.blocks[op.blocks.length - 1]!;
           if (last.kind === "table" && b.sectPr && at === b.sectPr.start) xml += "<w:p/>";
           const docXml = pkg.need(doc);
