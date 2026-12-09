@@ -282,7 +282,26 @@ const UpdateChart = z
   })
   .strict();
 
-export const DeckEditOpSchema = z.discriminatedUnion("op", [DeckReplaceText, SetShapeText, AddSlide, DeleteSlide, MoveSlide, UpdateChart]);
+const SetNotes = z
+  .object({
+    op: z.literal("set_notes"),
+    slide: SlideRef,
+    text: z.string().max(10_000).describe("Speaker notes, replacing the slide's; one paragraph per line"),
+  })
+  .strict();
+
+const SetTableCell = z
+  .object({
+    op: z.literal("set_table_cell"),
+    slide: SlideRef,
+    table: z.number().int().min(1).default(1).describe("1-based table on the slide"),
+    row: z.union([z.number().int().min(1), z.string().min(1).max(500)]).describe("1-based row (1 = header row) or the text of the row's first cell"),
+    column: z.union([z.number().int().min(1), z.string().min(1).max(500)]).describe("1-based column or the header text of the column"),
+    text: z.string().max(2000).describe("New cell text; keeps the cell's formatting"),
+  })
+  .strict();
+
+export const DeckEditOpSchema = z.discriminatedUnion("op", [DeckReplaceText, SetShapeText, AddSlide, DeleteSlide, MoveSlide, UpdateChart, SetNotes, SetTableCell]);
 export type DeckEditOp = z.output<typeof DeckEditOpSchema>;
 
 export const DeckEditPlanSchema = z.object({ ops: z.array(DeckEditOpSchema).min(1).max(500) }).strict();

@@ -196,6 +196,36 @@ describe("add_slide keeps the look of each slide kind", () => {
   });
 });
 
+describe("speaker notes and table cells", () => {
+  it("set_notes replaces a slide's notes, or adds notes to a slide without them", async () => {
+    const built = await buildDeck({ title: "Plan", slides: [{ kind: "bullets", title: "Today", bullets: ["One"], notes: "Old note" }, { kind: "bullets", title: "Next", bullets: ["Two"] }] }, { render: "never" });
+    if (!built.ok) throw new Error(built.feedback);
+    const r = ok(await editDeck(built.bytes, { ops: [{ op: "set_notes", slide: 1, text: "Say the number first.\nThen the ask." }, { op: "set_notes", slide: "Next", text: "Pause here." }] }));
+    const pkg = new OfficePackage(r.bytes);
+    const d = new Deck(pkg);
+    const [one, two] = d.slides();
+    const notesOf = (part: string) => pkg.need(pkg.related(part, "notesSlide")[0]!.name);
+    expect(notesOf(one!.part)).toContain("Say the number first.");
+    expect(notesOf(one!.part)).toContain("Then the ask.");
+    expect(notesOf(one!.part)).not.toContain("Old note");
+    expect(notesOf(two!.part)).toContain("Pause here.");
+    expect((await validatePackage(r.bytes, "pptx")).issues).toEqual([]);
+  });
+
+  it("set_table_cell sets one cell by row label and column header, keeping its formatting", async () => {
+    const built = await buildDeck({ title: "Plan", slides: [{ kind: "table", title: "Prices", columns: ["Supplier", "Price"], rows: [["Acme", 120], ["Beta", 95]] }] }, { render: "never" });
+    if (!built.ok) throw new Error(built.feedback);
+    const before = part(built.bytes, "ppt/slides/slide1.xml");
+    const r = ok(await editDeck(built.bytes, { ops: [{ op: "set_table_cell", slide: "Prices", row: "Beta", column: "Price", text: "90" }] }));
+    const xml = part(r.bytes, "ppt/slides/slide1.xml");
+    expect(r.changes[0]).toContain('row 3, column 2: "95" -> "90"');
+    const runOf = (x: string, t: string) => new RegExp(`<a:r>(?:(?!</a:r>).)*?<a:t>${t}</a:t></a:r>`, "s").exec(x)?.[0].replace(/<a:t>.*<\/a:t>/, "");
+    expect(runOf(xml, "90")).toBe(runOf(before, "95"));
+    const bad = await editDeck(built.bytes, { ops: [{ op: "set_table_cell", slide: 1, row: "Gamma", column: 2, text: "1" }] });
+    expect(bad).toMatchObject({ ok: false, error: expect.stringContaining('No row "Gamma"') });
+  });
+});
+
 describe("replacing a placeholder in a made deck", () => {
   it("gives the new text the look of the text around it, not the placeholder's dark red and bold", async () => {
     const built = await buildDeck({ title: "Launch", slides: [{ kind: "bullets", title: "Budget", bullets: ["Total budget: [[Budget, EUR]] for Q1"] }] }, { render: "never" });

@@ -502,6 +502,16 @@ function writeSlideRels(slidePart: string, rels: { id: string; type: string; tar
   );
 }
 
+/** Speaker notes for a slide that has none yet: a notes part linked from the slide's rels. False when the deck has no notes master. */
+export function createNotes(deck: Deck, slidePart: string, text: string): boolean {
+  const rels = deck.pkg.rels(slidePart).map((r) => ({ id: r.id, type: r.type, target: r.target }));
+  const made = addNotes(deck, { kind: "bullets", title: "", bullets: [], notes: text } as unknown as SlideSpec, slidePart, rels);
+  if (!made) return false;
+  const added = rels[rels.length - 1]!;
+  deck.pkg.addRel(slidePart, added.type, added.target);
+  return true;
+}
+
 /** Speaker notes for a new slide, when the deck has a notes master; adds the relationship to `rels`. */
 function addNotes(deck: Deck, spec: SlideSpec, slidePart: string, rels: { id: string; type: string; target: string }[]): boolean {
   const pkg = deck.pkg;

@@ -6,7 +6,7 @@ import { parsePlan, q, runOps, type EditOptions, type EditResult } from "../resu
 import { applySplices, descendants, escapeText, kid, kids, parseXml, startTag, withAttr, type Splice, type XmlNode } from "../xml";
 import { updateChart } from "./chart";
 import { Deck, findShape, type SlideInfo } from "./deck";
-import { addSlide, deleteSlide, moveSlide } from "./slides";
+import { addSlide, createNotes, deleteSlide, moveSlide } from "./slides";
 
 // Deck edits: text in placeholders and shapes (formatting kept), slides added
 // on the deck's own layouts, deleted or moved, and new data for native charts.
@@ -102,6 +102,50 @@ export async function editDeck(bytes: Uint8Array, plan: DeckEditPlanInput | unkn
           if (op.slide.notes && !r.notes) warnings.push(`Slide ${r.number}: the deck has no notes master, so the notes were not added`);
           if (r.note) warnings.push(r.note);
           return `added ${op.slide.kind} slide ${q(op.slide.title)} as slide ${r.number} on layout ${q(r.layout)}`;
+        }
+        case "set_notes": {
+          const slide = deck.slide(op.slide);
+          const paras: NewPara[] = op.text.split("\n").map((t) => ({ text: t, level: 0 }));
+          const existing = notesPart(deck, slide);
+          if (existing) {
+            const xml = pkg.need(existing);
+            const body = descendants(parseXml(xml), "sp").find((sp) => /<p:ph\b[^>]*type="body"/.test(xml.slice(sp.start, sp.end)));
+            const txBody = body ? kid(body, "txBody") : undefined;
+            if (txBody) {
+              pkg.write(existing, applySplices(xml, [setShapeText(xml, txBody, paras)]));
+              return `slide ${slide.number}: speaker notes set`;
+            }
+          }
+          if (!createNotes(deck, slide.part, op.text)) throw new EditError("The deck has no notes master, so speaker notes cannot be added");
+          return `slide ${slide.number}: speaker notes added`;
+        }
+        case "set_table_cell": {
+          const slide = deck.slide(op.slide);
+          const xml = pkg.need(slide.part);
+          const tables = descendants(parseXml(xml), "tbl");
+          const tbl = tables[op.table - 1];
+          if (!tbl) throw new EditError(`Slide ${slide.number} has ${tables.length} table${tables.length === 1 ? "" : "s"}; no table ${op.table}`);
+          const rows = kids(tbl, "tr");
+          const cellText = (tc: XmlNode) => descendants(tc, "t").map((t) => xml.slice(t.openEnd, t.closeStart)).join("").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+          const norm2 = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+          const pick = <T,>(list: T[], key: number | string, text: (x: T) => string, what: string): number => {
+            if (typeof key === "number") {
+              if (key > list.length) throw new EditError(`The table has ${list.length} ${what}s; no ${what} ${key}`);
+              return key - 1;
+            }
+            const i = list.findIndex((x) => norm2(text(x)) === norm2(key));
+            if (i < 0) throw new EditError(`No ${what} ${q(key)} in the table`, nearest(key, list.map(text).filter(Boolean)));
+            return i;
+          };
+          const r = pick(rows, op.row, (tr) => { const c = kids(tr, "tc")[0]; return c ? cellText(c) : ""; }, "row");
+          const header = kids(rows[0]!, "tc");
+          const c = pick(header, op.column, cellText, "column");
+          const tc = kids(rows[r]!, "tc")[c];
+          const txBody = tc ? kid(tc, "txBody") : undefined;
+          if (!tc || !txBody) throw new EditError(`Row ${r + 1} has no cell ${c + 1} (a merged cell?)`);
+          const before = cellText(tc);
+          pkg.write(slide.part, applySplices(xml, [setShapeText(xml, txBody, [{ text: op.text, level: 0 }])]));
+          return `slide ${slide.number}, table ${op.table}, row ${r + 1}, column ${c + 1}: ${q(before || "(empty)")} -> ${q(op.text)}`;
         }
         case "delete_slide": {
           const slide = deck.slide(op.slide);
