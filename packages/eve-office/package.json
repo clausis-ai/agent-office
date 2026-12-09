@@ -64,7 +64,7 @@
     "prepack": "eve extension build && node ../../scripts/copy-legal.mjs"
   },
   "dependencies": {
-    "@ironcalc/nodejs": "^0.7.1",
+    "@ironcalc/nodejs": "^0.9.1",
     "@resvg/resvg-wasm": "2.6.2",
     "@vatsonai/office-compile": "workspace:^",
     "@vatsonai/office-edit": "workspace:^",
@@ -74,15 +74,15 @@
     "@vatsonai/office-style": "workspace:^",
     "@vatsonai/office-tools": "workspace:^",
     "roboto-fontface": "0.10.0",
-    "wasm-xlsxwriter": "0.13.1",
+    "wasm-xlsxwriter": "0.13.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@vatsonai/office-render": "workspace:^",
-    "ai": "^7.0.172",
+    "ai": "^7.1.3",
     "eve": "1.0.0",
-    "jszip": "3.10.1",
+    "jszip": "3.10.2",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
   },

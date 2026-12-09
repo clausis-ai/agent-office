@@ -15,7 +15,7 @@
     "@vatsonai/office-compile": "workspace:*",
     "@vatsonai/office-render": "workspace:*",
     "@vatsonai/office-spec": "workspace:*",
-    "jszip": "^3.10.1"
+    "jszip": "^3.10.2"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

@@ -43,7 +43,7 @@
     "prepack": "node ../../scripts/copy-legal.mjs"
   },
   "dependencies": {
-    "@ironcalc/nodejs": "^0.7.1",
+    "@ironcalc/nodejs": "^0.9.1",
     "@vatsonai/office-compile": "workspace:^",
     "@vatsonai/office-edit": "workspace:^",
     "@vatsonai/office-read": "workspace:^",
