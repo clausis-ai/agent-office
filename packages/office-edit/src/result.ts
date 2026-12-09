@@ -32,10 +32,10 @@ export interface EditFailure {
 export type EditResult = EditSuccess | EditFailure;
 
 /** Parses a plan with zod; issues come back as one failure. */
-export function parsePlan<T>(schema: ZodType<T, any, any>, plan: unknown): { ok: true; plan: T } | EditFailure {
+export function parsePlan<T>(schema: ZodType<T>, plan: unknown): { ok: true; plan: T } | EditFailure {
   const parsed = schema.safeParse(plan);
   if (parsed.success) return { ok: true, plan: parsed.data };
-  const lines = parsed.error.issues.slice(0, 8).map((i) => `${i.path.join(".") || "plan"}: ${i.message}`);
+  const lines = parsed.error.issues.slice(0, 8).map((i) => `${i.path.map(String).join(".") || "plan"}: ${i.message}`);
   return { ok: false, error: `The edit plan is not valid: ${lines.join("; ")}`, candidates: [] };
 }
 

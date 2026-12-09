@@ -2,7 +2,7 @@ import { isoDateSerial } from "@vatsonai/office-spec";
 import { EditError, matchText, nearest } from "../errors";
 import { formatRef, numToCol, parseRef, rewriteFormula, type CellPos } from "../refs";
 import { applySplices, attr, decodeXml, escapeText, inner, kid, kids, parseXml, path, startTag, withAttr, type Splice, type XmlNode } from "../xml";
-import { Book, cellXml, keptCellAttrs, rowNumber, type CellInput, type SheetInfo } from "./book";
+import { type Book, cellXml, keptCellAttrs, rowNumber, type CellInput, type SheetInfo } from "./book";
 import { Styles, stylesPart, type StylePatch } from "./styles";
 
 // Cell writes: find the cell by ref or by header and row label, write its

@@ -1,0 +1,14 @@
+# deps
+/node_modules
+
+# generated
+.source
+/public/media
+/public/r
+next-env.d.ts
+
+# build
+/.next/
+/out/
+*.tsbuildinfo
+.vercel

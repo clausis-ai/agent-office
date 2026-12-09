@@ -1,6 +1,6 @@
 // AI SDK tools for Office files: officeTools() returns the eleven tools for
 // generateText / streamText, officeSystemPrompt is the guidance text. The
-// schemas are zod 3; zodSchema() turns them into the AI SDK's schema type,
+// schemas are zod 4; zodSchema() turns them into the AI SDK's schema type,
 // which both ai 6 and ai 7 accept.
 
 import { resolve } from "node:path";
@@ -84,6 +84,7 @@ export interface OfficeToolsOptions {
    * to the chat. Its `location` is shown to the model. Either this or `outDir`
    * is required.
    */
+  // biome-ignore lint/suspicious/noConfusingVoidType: a callback that returns nothing must stay assignable
   onFile?: (file: OfficeFile, context: OnFileContext) => SavedFile | void | Promise<SavedFile | void>;
   /**
    * Folder to write made files to. Also the only folder the tools may read
@@ -134,6 +135,7 @@ const readInput = z.object({
  * zod schema's type differently (parsed versus raw input); the tools still
  * validate every call against the full schema.
  */
+// biome-ignore lint/suspicious/noExplicitAny: see above, ai 6 and ai 7 infer different input types
 type AnyInput = any;
 export type OfficeTools = {
   create_workbook: Tool<AnyInput, CreateToolOutput>;
@@ -176,7 +178,7 @@ export function officeTools(options: OfficeToolsOptions): OfficeTools {
       let location = folder ? await folder.save(filename, bytes, kind) : undefined;
       if (onFile) {
         const saved = await onFile({ kind, filename, mediaType: MEDIA_TYPES[kind], size: bytes.length, bytes, ...(location ? { path: location } : {}) }, context);
-        if (saved && saved.location) location = saved.location;
+        if (saved?.location) location = saved.location;
       }
       return location ?? "";
     },

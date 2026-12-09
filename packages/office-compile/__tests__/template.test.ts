@@ -1,5 +1,5 @@
 import { readText } from "@vatsonai/office-read";
-import { findOfficeTools, renderToPngs, validatePackage } from "@vatsonai/office-render";
+import { findOfficeTools, renderToPngs } from "@vatsonai/office-render";
 import { type DeckSpecInput, EXAMPLE_DECK_SPEC, EXAMPLE_DOCUMENT_SPEC, EXAMPLE_WORKBOOK_SPEC, parseDeckSpec } from "@vatsonai/office-spec";
 import { extractStyle, readMaster } from "@vatsonai/office-style";
 import { openZip } from "@vatsonai/office-read";

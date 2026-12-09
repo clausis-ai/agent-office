@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -48,6 +48,9 @@ describe("listing", () => {
     for (const t of tools) expect(t.description).not.toMatch(/sandbox/i);
     const book = tools.find((t) => t.name === "create_workbook")!;
     expect(book.inputSchema.properties).toHaveProperty("spec");
+    // Closed objects, inlined: the shape tools/list had before zod 4.
+    expect(book.inputSchema).toMatchObject({ $schema: "http://json-schema.org/draft-07/schema#", additionalProperties: false });
+    expect(JSON.stringify(book.inputSchema)).not.toContain("$ref");
     expect(book.annotations).toMatchObject({ readOnlyHint: false, openWorldHint: false });
     const { prompts } = await client.listPrompts();
     expect(prompts.map((p) => p.name)).toEqual(["office-files"]);
@@ -64,7 +67,7 @@ describe("create tools", () => {
     const r = await call("create_workbook", { filename: "Cash plan", spec: EXAMPLE_WORKBOOK_SPEC });
     expect(r.isError).toBeFalsy();
     const path = join(out, "Cash-plan.xlsx");
-    expect(text(r)).toMatch(new RegExp(`^Created Cash-plan\\.xlsx \\(.+\\) at .*Cash-plan\\.xlsx\\.\\n2 sheets`));
+    expect(text(r)).toMatch(/^Created Cash-plan\.xlsx \(.+\) at .*Cash-plan\.xlsx\.\n2 sheets/);
     expect((await validatePackage(readFileSync(path), "xlsx")).issues).toEqual([]);
     expect(r.content[1]).toMatchObject({ type: "resource_link", uri: "office://output/Cash-plan.xlsx", mimeType: expect.stringContaining("spreadsheetml") });
     expect(r.content).toHaveLength(2);
@@ -72,6 +75,14 @@ describe("create tools", () => {
     expect(Buffer.from((read.contents[0] as { blob: string }).blob, "base64").equals(readFileSync(path))).toBe(true);
     const { resources } = await client.listResources();
     expect(resources.map((x) => x.name)).toEqual(["Cash-plan.xlsx"]);
+  });
+
+  it("refuses to read an output file over 50 MiB as a resource", async () => {
+    mkdirSync(out, { recursive: true });
+    const big = join(out, "big.xlsx");
+    writeFileSync(big, "");
+    truncateSync(big, 50 * 1024 * 1024 + 1);
+    await expect(client.readResource({ uri: "office://output/big.xlsx" })).rejects.toThrow(/larger than 50 MiB/);
   });
 
   it("create_deck and create_document save valid files", async () => {

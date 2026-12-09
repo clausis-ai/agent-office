@@ -2,7 +2,7 @@
 // made files as resources and, for clients that show apps, a preview view.
 // Transport-free; see stdio in cli.ts and HTTP in http.ts.
 
-import { readdir, stat } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { type CallToolResult, McpServer, PROTOCOL_VERSION_META_KEY, ResourceTemplate, type ServerContext, type Transport } from "@modelcontextprotocol/server";
@@ -25,6 +25,7 @@ import {
   extractStyleInput,
   extractStyleResultText,
   folderHost,
+  MAX_READ_BYTES,
   MEDIA_TYPES,
   officeGuide,
   type OutputKind,
@@ -335,8 +336,8 @@ export function createOfficeServer(options: OfficeMcpOptions = {}): McpServer {
       const name = decodeURIComponent(String(filename));
       const path = await resolveAllowedFile(join(o.outDir, name), [o.outDir]);
       const kind = name.split(".").pop() as keyof typeof MEDIA_TYPES;
-      const bytes = await readFileCapped(path, (await stat(path)).size);
-      if (bytes === "too_large") throw new Error("File changed while reading.");
+      const bytes = await readFileCapped(path, MAX_READ_BYTES);
+      if (bytes === "too_large") throw new Error(`The file is larger than ${MAX_READ_BYTES / 1048576} MiB.`);
       return { contents: [{ uri: uri.href, mimeType: MEDIA_TYPES[kind] ?? "application/octet-stream", blob: Buffer.from(bytes).toString("base64") }] };
     },
   );

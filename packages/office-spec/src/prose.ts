@@ -64,11 +64,11 @@ export interface ProseStats {
 }
 
 const SAMPLES_MAX = 5;
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function phrasePattern(phrase: string): RegExp {
   const tail = phrase.length >= 5 ? "" : "(?!\\p{L})";
-  return new RegExp(`(?<!\\p{L})${escape(phrase)}${tail}`, "giu");
+  return new RegExp(`(?<!\\p{L})${escapeRegExp(phrase)}${tail}`, "giu");
 }
 
 const wordsIn = (text: string) => text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));

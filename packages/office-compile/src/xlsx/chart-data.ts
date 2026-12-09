@@ -130,7 +130,7 @@ export function reviewChartData(spec: WorkbookSpec): ReviewFinding[] {
     (sheet.charts ?? []).forEach((chart, ki) => {
       const path = `sheets[${si}].charts[${ki}]`;
       const series = chart.series.map((s) => cellsIn(s.values, sheet.name));
-      if (series.every((cells) => cells !== null && cells.every((c) => !c.formula && (c.value === undefined || c.value === null || c.value === "" || c.value === 0)))) {
+      if (series.every((cells) => cells?.every((c) => !c.formula && (c.value === undefined || c.value === null || c.value === "" || c.value === 0)))) {
         if (pending.has(path)) return;
         out.push({ rule: "W8", path, severity: "error", message: noDataMessage(chart.title), source: "machine", fixable: true });
         return;

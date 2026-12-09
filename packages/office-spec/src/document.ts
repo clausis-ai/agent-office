@@ -233,7 +233,7 @@ export const DocumentSpecSchema = z
     title: z.string().min(1).max(200).describe("Document title in sentence case: the first line and the file's title property"),
     subtitle: z.string().max(300).optional(),
     font: z.string().min(1).max(64).optional().describe("One font for body and headings; default Calibri"),
-    page: PageSetupSchema.default({}),
+    page: PageSetupSchema.prefault({}),
     header: z.string().max(200).optional().describe("Text at the top of every page"),
     footer: z.string().max(200).optional().describe("Text at the bottom of every page"),
     pageNumbers: z

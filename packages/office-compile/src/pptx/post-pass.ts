@@ -98,7 +98,7 @@ export async function svgFallbacks(zip: JSZip, parts: readonly string[]): Promis
  */
 export function waterfallBase(xml: string): string {
   const first = /<c:ser>[\s\S]*?<\/c:ser>/.exec(xml)?.[0];
-  if (!first || !first.includes("<c:v>\u2063</c:v>")) return xml;
+  if (!first?.includes("<c:v>\u2063</c:v>")) return xml;
   const hidden = first.replace(/<c:spPr>[\s\S]*?<\/c:spPr>/, "<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>");
   let out = xml.replace(first, hidden);
   if (!/<c:legendEntry>/.test(out)) out = out.replace(/(<c:legend>\s*<c:legendPos [^>]*\/>)/, "$1<c:legendEntry><c:idx val=\"0\"/><c:delete val=\"1\"/></c:legendEntry>");

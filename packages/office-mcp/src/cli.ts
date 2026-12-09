@@ -54,27 +54,31 @@ function int(value: string | undefined, name: string): number | undefined {
   return n;
 }
 
+function parseCli() {
+  return parseArgs({
+    options: {
+      out: { type: "string" },
+      "allow-dir": { type: "string", multiple: true },
+      "embed-max-bytes": { type: "string" },
+      locale: { type: "string" },
+      "max-read-chars": { type: "string" },
+      "no-mark-hidden": { type: "boolean" },
+      recalc: { type: "string" },
+      http: { type: "boolean" },
+      host: { type: "string" },
+      port: { type: "string" },
+      "token-env": { type: "string" },
+      help: { type: "boolean", short: "h" },
+      version: { type: "boolean", short: "v" },
+    },
+    strict: true,
+  }).values;
+}
+
 async function main(): Promise<void> {
-  let values;
+  let values: ReturnType<typeof parseCli>;
   try {
-    ({ values } = parseArgs({
-      options: {
-        out: { type: "string" },
-        "allow-dir": { type: "string", multiple: true },
-        "embed-max-bytes": { type: "string" },
-        locale: { type: "string" },
-        "max-read-chars": { type: "string" },
-        "no-mark-hidden": { type: "boolean" },
-        recalc: { type: "string" },
-        http: { type: "boolean" },
-        host: { type: "string" },
-        port: { type: "string" },
-        "token-env": { type: "string" },
-        help: { type: "boolean", short: "h" },
-        version: { type: "boolean", short: "v" },
-      },
-      strict: true,
-    }));
+    values = parseCli();
   } catch (error) {
     fail(`${(error as Error).message}\n\n${HELP}`);
   }

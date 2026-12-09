@@ -1,0 +1,58 @@
+---
+title: FAQ
+description: Short answers to the questions people ask first.
+icon: CircleQuestionMark
+---
+
+<Accordions type="multiple">
+<Accordion title="Do I need an API key or an account?">
+
+No. The tools run on your machine or in your app, make no network requests and send no telemetry. The model you already use writes the specs.
+
+</Accordion>
+<Accordion title="Why does the model write a spec instead of code?">
+
+A spec is small, typed and checked before anything is built, so a wrong reference or a sheet that does not exist comes back as a one-line finding instead of a broken file. The compiler owns what models get wrong: cell styles, number formats, layout and fitting text into boxes. The model never writes XML or picks coordinates.
+
+</Accordion>
+<Accordion title="Do the files open in Excel, Word and PowerPoint?">
+
+Yes. They are ordinary `.xlsx`, `.docx` and `.pptx` files with native charts, live formulas, real heading styles and Word numbering. CI checks generated files against the ECMA-376 schemas and renders them with LibreOffice. Decks have not been opened in PowerPoint itself in CI, and a file that looks wrong in Office is a bug we want to hear about.
+
+</Accordion>
+<Accordion title="Do I need LibreOffice?">
+
+No. Without it, IronCalc fills the formula results and `preview_file` measures the file itself. With LibreOffice and Poppler installed where the tools run, you also get formula-error reports and PDF export, and in an eve sandbox real page renders. See [Getting started](/docs/getting-started#libreoffice-optional).
+
+</Accordion>
+<Accordion title="Can it fill in a template my company already uses?">
+
+Yes, two ways. Pass the template as `template` to a create tool and the new file takes its theme, styles and layouts ([Templates](/docs/templates)). Or edit the template itself with `edit_document`: `fill_placeholders` replaces `{{Name}}` and `[[Name]]` everywhere, headers and footers included ([Editing](/docs/editing)).
+
+</Accordion>
+<Accordion title="What happens when the model does not know a figure?">
+
+The guidance tells it to ask once, or to mark the gap: a label such as `[[Cost line 1]]` and an empty input cell, never a typed guess. Placeholders are bold dark red text, and every result counts how many are left, so the model can tell the person what to fill.
+
+</Accordion>
+<Accordion title="Which languages and locales work?">
+
+A language tag such as `en-US` or `de` sets the language of the file, its spelling language and its number and date formats. Some locales also have conventions built in (date format, default money format, the word for "Total"), for example `hu-HU`, `cs-CZ`, `pl-PL`, `de-DE`, `ro-RO`, `en-GB` and `en-US`. Paper size follows the locale. A workbook prints on Letter for a US or Canadian region (`en-US`, `en-CA`, `fr-CA`) and on A4 elsewhere. A document uses Letter only for `en-US` and A4 for every other locale, `en-CA` included, so set `page.size: "Letter"` for a Canadian document. A locale never implies a country's law or tax rules. The tag is two or three lowercase letters for the language, optionally followed by a hyphen and a two-letter uppercase region (`hu`, `hu-HU`); longer BCP 47 tags such as `zh-Hant` or `sr-Latn-RS` are refused.
+
+</Accordion>
+<Accordion title="Can it read PDFs or old .doc and .xls files?">
+
+Not yet. `read_text` reads `.docx`, `.xlsx`, `.pptx` and `.csv`, and returns an error result for `.doc`, `.xls`, `.ppt`, ODF, PDF and encrypted files. Charts in Word documents and images from URLs are also not in scope yet.
+
+</Accordion>
+<Accordion title="Where do the files go?">
+
+MCP: the out folder (`./office-output` by default), and the result gives the path. AI SDK: your `onFile` callback gets the bytes and returns a location. eve: the session sandbox under `office/`, and channels get the file in the tool result.
+
+</Accordion>
+<Accordion title="Is it open source?">
+
+Yes, Apache-2.0. The source, the issue tracker and the contribution guide are on [GitHub](https://github.com/clausis-ai/agent-office).
+
+</Accordion>
+</Accordions>

@@ -180,7 +180,7 @@ export default defineEval({
     run("mkdir", ["-p", join(dir, path, "..")]);
     writeFileSync(join(dir, path), text);
   }
-  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error", ...tarballs, `eve@${EVE_VERSION}`, "ai@^7.0.172", "zod@^3.25.76", "just-bash@^3.6.1"], dir);
+  run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error", ...tarballs, `eve@${EVE_VERSION}`, "ai@^7.0.172", "zod@^4.6.7", "just-bash@^3.6.1"], dir);
   const env = { ...process.env, EVE_TELEMETRY_DISABLED: "1" };
   delete env.NODE_ENV;
   const eve = join(dir, "node_modules", ".bin", "eve");

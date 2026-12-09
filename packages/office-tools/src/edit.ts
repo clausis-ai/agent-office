@@ -10,7 +10,7 @@ import { readInput, saveFile, type ToolHost } from "./host";
 
 export type EditKind = "xlsx" | "docx" | "pptx";
 
-export const editInput = <T extends z.ZodTypeAny>(plan: T, kind: EditKind) =>
+export const editInput = <T extends z.ZodType>(plan: T, kind: EditKind) =>
   z.object({
     path: z.string().min(1).max(1024).describe(`Path of the .${kind} to change: an attachment path or a path a tool returned`),
     plan: plan.describe("The edits, applied in order; the first that fails stops the plan and nothing is written"),

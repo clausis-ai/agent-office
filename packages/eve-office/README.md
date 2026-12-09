@@ -19,6 +19,14 @@ import office from "@vatsonai/eve-office";
 export default office({ locale: "en-US" });
 ```
 
+Or install it from this project's eve registry, which runs the install and writes that
+mount file for you:
+
+```bash
+eve registry add '@vatsonai=https://office.vatson.ai/r/{name}.json'
+eve add @vatsonai/office
+```
+
 The file name is the mount prefix: the tools appear as `office__create_workbook`
 and so on. With the defaults you can also mount it as
 `export { default } from "@vatsonai/eve-office";`.

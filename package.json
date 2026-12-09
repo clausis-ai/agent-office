@@ -4,13 +4,14 @@
   "type": "module",
   "packageManager": "pnpm@9.12.3",
   "engines": {
-    "node": ">=22"
+    "node": "^22.18.0 || ^24.11.0 || >=26"
   },
   "scripts": {
     "build": "pnpm -r --filter \"./packages/*\" run build",
     "test": "pnpm -r --filter \"./packages/*\" run test",
     "typecheck": "pnpm -r --filter \"./packages/*\" run typecheck",
     "lint": "pnpm -r --filter \"./packages/*\" run lint",
+    "check:code": "biome check --error-on-warnings",
     "pack:check": "node scripts/pack-check.mjs",
     "name:check": "node scripts/name-check.mjs",
     "readme:check": "node scripts/readme-check.mjs",
@@ -32,12 +33,19 @@
     "repo:set": "node scripts/repo-url.mjs --write"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@changesets/cli": "^2.29.0",
     "@types/node": "^22.15.0",
     "fast-check": "^4",
     "publint": "^0.3.12",
-    "tsup": "^8.5.1",
+    "tsup": "^9.0.0",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
+  },
+  "pnpm": {
+    "overrides": {
+      "pptxgenjs>image-size": "^2.0.3",
+      "cross-spawn@<7.1.0": "^7.1.2"
+    }
   }
 }
