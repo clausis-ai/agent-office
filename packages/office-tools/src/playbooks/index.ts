@@ -38,7 +38,7 @@ export function editTarget(playbook: Playbook, all: Playbook[] = officePlaybooks
 
 /** The playbook as references/<name>.md. */
 export function playbookMarkdown(playbook: Playbook, all: Playbook[] = officePlaybooks()): string {
-  const parts = [`# ${playbook.title}`, "", `Use this when: ${playbook.when}`, "", playbook.body.replace(/\n+$/, "")];
+  const parts = [`# ${playbook.title}`, "", `Use this when: ${playbook.when}`, "", trimNewlines(playbook.body)];
   const { example, edit } = playbook;
   if (example) {
     parts.push(
@@ -57,4 +57,11 @@ export function playbookMarkdown(playbook: Playbook, all: Playbook[] = officePla
     parts.push("", "## Example edit", "", `${edit.note} The \`${edit.tool}\` call:`, "", "```json", compactJson({ path: target, plan: edit.plan }), "```");
   }
   return `${parts.join("\n")}\n`;
+}
+
+/** The text without its trailing newlines. */
+function trimNewlines(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "\n") end--;
+  return text.slice(0, end);
 }
