@@ -140,7 +140,7 @@ export function addComment(pkg: OfficePackage, doc: string, op: AddCommentOp, da
         .map((line) => `<w:p><w:r><w:t xml:space="preserve">${escapeText(line)}</w:t></w:r></w:p>`)
         .join("");
       const comment = `<w:comment w:id="${id}" w:author="${escapeAttr(op.author)}" w:date="${date}" w:initials="${escapeAttr(initials)}">${paras}</w:comment>`;
-      pkg.write(part, cx.replace(/<\/w:comments>\s*$/, `${comment}</w:comments>`).replace(/<w:comments([^>]*)\/>\s*$/, `<w:comments$1>${comment}</w:comments>`));
+      pkg.write(part, appendComment(cx, comment));
       const splices: Splice[] = [
         { start: a.start, end: a.start, text: `<w:commentRangeStart w:id="${id}"/>` },
         { start: z.end, end: z.end, text: `<w:commentRangeEnd w:id="${id}"/><w:r><w:commentReference w:id="${id}"/></w:r>` },
@@ -153,3 +153,12 @@ export function addComment(pkg: OfficePackage, doc: string, op: AddCommentOp, da
 }
 
 export { attr };
+
+/** comments.xml with one more comment at its end; an empty `<w:comments/>` is opened for it. */
+function appendComment(xml: string, comment: string): string {
+  const body = xml.trimEnd();
+  if (body.endsWith("</w:comments>")) return `${body.slice(0, -"</w:comments>".length)}${comment}</w:comments>`;
+  const at = body.lastIndexOf("<w:comments");
+  if (at >= 0 && body.endsWith("/>") && body.indexOf(">", at) === body.length - 1) return `${body.slice(0, -2)}>${comment}</w:comments>`;
+  return xml;
+}

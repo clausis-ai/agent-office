@@ -126,7 +126,7 @@ export async function editDeck(bytes: Uint8Array, plan: DeckEditPlanInput | unkn
           const tbl = tables[op.table - 1];
           if (!tbl) throw new EditError(`Slide ${slide.number} has ${tables.length} table${tables.length === 1 ? "" : "s"}; no table ${op.table}`);
           const rows = kids(tbl, "tr");
-          const cellText = (tc: XmlNode) => descendants(tc, "t").map((t) => xml.slice(t.openEnd, t.closeStart)).join("").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+          const cellText = (tc: XmlNode) => descendants(tc, "t").map((t) => xml.slice(t.openEnd, t.closeStart)).join("").replace(/&(amp|lt|gt);/g, (_m, e: string) => (e === "amp" ? "&" : e === "lt" ? "<" : ">"));
           const norm2 = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
           const pick = <T,>(list: T[], key: number | string, text: (x: T) => string, what: string): number => {
             if (typeof key === "number") {

@@ -132,7 +132,7 @@ describe("editWorkbook on a hand-written workbook", () => {
 
   it("a running sum keeps to its own rows when the block grows", async () => {
     const pkg = new OfficePackage(src);
-    const xml = pkg.need("xl/worksheets/sheet1.xml").replace('<c r="E1"><v>0.1</v></c></row>', '<c r="E1"><v>0.1</v></c></row>').replace("</row>\n<row r=\"7\"", "</row>\n<row r=\"7\"");
+    const xml = pkg.need("xl/worksheets/sheet1.xml");
     pkg.write("xl/worksheets/sheet1.xml", xml.replace('<c r="D6" s="2"><f t="shared" si="0"/><v>10</v></c>', '<c r="D6" s="2"><f t="shared" si="0"/><v>10</v></c><c r="E6"><f>SUM($B$3:B6)</f><v>370</v></c>'));
     const withRunning = pkg.save().bytes;
     const r = ok(await editWorkbook(withRunning, { ops: [{ op: "insert_rows", sheet: "Data", after: "West" }], recalc: "never" }, { tools: null }));
