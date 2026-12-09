@@ -27,6 +27,7 @@ export {
   runReadFile,
   type ReadTextOutput,
 } from "./inspect";
+export { compactJson, officePlaybooks, type Playbook, type PlaybookEdit, type PlaybookExample, playbookMarkdown, type PlaybookSkill } from "./playbooks";
 export { type OfficeSkill, officeSkills } from "./skills";
 export { type CreateOutput, createResultText, placeholdersIn, todayLine, withoutBracketFindings } from "./result";
 export { type ReadKind, type ReadOptions, readResultText, type ReadTextResult, runReadText } from "./run";
