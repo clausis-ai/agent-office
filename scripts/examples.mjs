@@ -5,19 +5,22 @@
 // Usage (after `pnpm build`; needs LibreOffice and Poppler for the previews):
 //   pnpm examples            deterministic examples from scripts/example-specs.mjs
 //   pnpm examples --live     model-made examples: runs the fixture agent's live
-//                            eval (live/files) on each model in MODELS. Needs
+//                            eval (live/files) on the model named in
+//                            EXAMPLES_MODEL (a gateway model id). Needs
 //                            AI_GATEWAY_API_KEY in the environment, or
 //                            EXAMPLES_ENV_FILE=<path of a .env file holding it>;
 //                            the key is read into the child process env only.
 //   pnpm examples --respec   rebuild the model-made examples from their committed
 //                            spec.json (the model's tool input) with the current
-//                            engine, keeping the model, date and brief
+//                            engine, keeping the date and brief
 //   pnpm examples --docs     rewrite the READMEs only, from the committed files
 //
-// The previews are rendered at 100 dpi and reduced to a 256-colour palette
-// with Pillow when python3 has it.
+// Slides are rendered at 100 dpi; sheets and pages at 150 dpi, cropped to
+// their content and scaled to at most 1400 pixels wide. Every preview gets a
+// thin grey border and a 256-colour palette (scripts/preview-image.py, which
+// needs python3 with Pillow).
 
-import { execFile, execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -30,8 +33,9 @@ const run = promisify(execFile);
 const root = fileURLToPath(new URL("..", import.meta.url));
 const filesDir = join(root, "examples/files");
 const agentDir = join(root, "examples/fixture-agent");
-const MODELS = ["openai/gpt-5.4-mini", "anthropic/claude-sonnet-4.6"];
-const DPI = 100;
+const DPI = { pptx: 100, xlsx: 150, docx: 150, csv: 150 };
+const MAX_WIDTH = 1400;
+const FRAME = { pptx: "slide", xlsx: "sheet", csv: "sheet", docx: "page" };
 const MAX_PAGES = { xlsx: 2, docx: 2, csv: 1, pptx: Infinity };
 const TYPE_NAME = { xlsx: "Excel workbook", pptx: "PowerPoint deck", docx: "Word document", csv: "CSV file" };
 
@@ -85,13 +89,14 @@ async function render(bytes, type, locale) {
     if (!found) throw new Error("LibreOffice (soffice) and Poppler (pdftoppm) are needed to render the previews");
     renderer = { renderToPngs: mod.renderToPngs, tools: found };
   }
+  const dpi = DPI[type];
   if (type === "csv") {
     // LibreOffice prints a raw CSV with its own page header and footer, so the
     // preview is the same rows laid out as a plain sheet.
     bytes = await csvPreviewWorkbook(bytes);
     type = "xlsx";
   }
-  const { pages } = await renderer.renderToPngs(bytes, type, { tools: renderer.tools, dpi: DPI, locale });
+  const { pages } = await renderer.renderToPngs(bytes, type, { tools: renderer.tools, dpi, locale });
   return pages.slice(0, MAX_PAGES[type]);
 }
 
@@ -143,39 +148,18 @@ async function csvPreviewWorkbook(bytes) {
   return result.bytes;
 }
 
-function hasPillow() {
-  try {
-    execFileSync("python3", ["-c", "import PIL"], { stdio: "ignore", cwd: tmpdir() });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
- * Reduces PNGs to a 256-colour palette in place (sharp for text and flat
- * charts). With `trim`, crops the white page around the content first.
+ * Frames the previews in place (scripts/preview-image.py): a sheet or page is
+ * cropped to its content and scaled down; every picture gets a thin border
+ * and a 256-colour palette.
  */
-async function optimise(paths, { trim = false } = {}) {
+async function optimise(paths, type) {
   if (paths.length === 0) return;
-  if (!hasPillow()) {
-    console.warn("examples: python3 with Pillow not found, previews are not optimised");
-    return;
+  try {
+    await run("python3", [join(root, "scripts/preview-image.py"), "frame", FRAME[type], String(MAX_WIDTH), ...paths], { cwd: tmpdir() });
+  } catch (e) {
+    throw new Error(`examples: python3 with Pillow is needed to frame the previews (pip install pillow)\n${e.stderr ?? e.message}`);
   }
-  const code = [
-    "import sys",
-    "from PIL import Image, ImageChops",
-    "trim = sys.argv[1] == '1'",
-    "for p in sys.argv[2:]:",
-    "    im = Image.open(p).convert('RGB')",
-    "    if trim:",
-    "        box = ImageChops.difference(im, Image.new('RGB', im.size, 'white')).getbbox()",
-    "        if box:",
-    "            pad = 30",
-    "            im = im.crop((max(0, box[0] - pad), max(0, box[1] - pad), min(im.width, box[2] + pad), min(im.height, box[3] + pad)))",
-    "    im.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(p, optimize=True)",
-  ].join("\n");
-  await run("python3", ["-c", code, trim ? "1" : "0", ...paths], { cwd: tmpdir() });
 }
 
 const extOf = (type) => type;
@@ -197,7 +181,7 @@ async function writeExample(meta, input, output, bytes) {
     await writeFile(join(dir, name), png);
     previews.push(name);
   }
-  await optimise(previews.map((p) => join(dir, p)), { trim: meta.type === "csv" });
+  await optimise(previews.map((p) => join(dir, p)), meta.type);
   const record = {
     ...meta,
     file,
@@ -241,58 +225,55 @@ async function envValue(path, name) {
   return undefined;
 }
 
-const modelSlug = (model) => model.split("/").pop().replaceAll(".", "-");
-
 async function buildLive() {
   let key = process.env.AI_GATEWAY_API_KEY;
   if (!key && process.env.EXAMPLES_ENV_FILE) key = await envValue(process.env.EXAMPLES_ENV_FILE, "AI_GATEWAY_API_KEY");
   if (!key) throw new Error("examples --live: set AI_GATEWAY_API_KEY or EXAMPLES_ENV_FILE");
+  const model = process.env.EXAMPLES_MODEL;
+  if (!model) throw new Error("examples --live: set EXAMPLES_MODEL to the gateway model id to run");
   const { NODE_ENV: _drop, ...parentEnv } = process.env;
   const date = new Date().toISOString().slice(0, 10);
   const eve = join(agentDir, "node_modules/.bin/eve");
 
-  for (const model of MODELS) {
-    console.log(`examples: live run on ${model}`);
-    const env = { ...parentEnv, AI_GATEWAY_API_KEY: key, FIXTURE_MODEL: model, EVE_TELEMETRY_DISABLED: "1" };
-    let stdout;
-    try {
-      ({ stdout } = await run(eve, ["eval", "--json", "live/files"], { cwd: agentDir, env, maxBuffer: 512 * 1024 * 1024, timeout: 1_800_000 }));
-    } catch (e) {
-      // A failed eval still prints its JSON report; keep what the model made.
-      stdout = e.stdout ?? "";
-      if (!stdout.includes("\n{")) throw new Error(`eve eval failed on ${model} with no report`);
+  console.log(`examples: live run on ${model}`);
+  const env = { ...parentEnv, AI_GATEWAY_API_KEY: key, FIXTURE_MODEL: model, EVE_TELEMETRY_DISABLED: "1" };
+  let stdout;
+  try {
+    ({ stdout } = await run(eve, ["eval", "--json", "live/files"], { cwd: agentDir, env, maxBuffer: 512 * 1024 * 1024, timeout: 1_800_000 }));
+  } catch (e) {
+    // A failed eval still prints its JSON report; keep what the model made.
+    stdout = e.stdout ?? "";
+    if (!stdout.includes("\n{")) throw new Error(`eve eval failed on ${model} with no report`);
+  }
+  const report = JSON.parse(stdout.slice(stdout.indexOf("\n{") + 1));
+  for (const brief of liveBriefs) {
+    const result = report.results.find((r) => r.id === brief.id)?.result;
+    const calls = (result?.derived?.toolCalls ?? []).filter((c) => c.name === `office__${brief.tool}`);
+    const made = calls.filter((c) => c.output?.ok === true);
+    const { slug } = brief;
+    if (made.length === 0) {
+      console.warn(`${slug}: ${model} made no file (${calls.length} call(s) of ${brief.tool})`);
+      continue;
     }
-    const report = JSON.parse(stdout.slice(stdout.indexOf("\n{") + 1));
-    for (const brief of liveBriefs) {
-      const result = report.results.find((r) => r.id === brief.id)?.result;
-      const calls = (result?.derived?.toolCalls ?? []).filter((c) => c.name === `office__${brief.tool}`);
-      const made = calls.filter((c) => c.output?.ok === true);
-      const slug = `${brief.slug}-${modelSlug(model)}`;
-      if (made.length === 0) {
-        console.warn(`${slug}: ${model} made no file (${calls.length} call(s) of ${brief.tool})`);
-        continue;
-      }
-      const call = made.at(-1);
-      const { output, bytes } = await runTool(brief.tool, call.input);
-      if (!output.ok) throw new Error(`${slug}: the recorded tool input no longer makes a file`);
-      await writeExample(
-        {
-          slug,
-          type: brief.type,
-          title: brief.title,
-          tool: brief.tool,
-          brief: (await liveBrief(brief.id)) ?? brief.title,
-          source: "model",
-          model,
-          date,
-          attempts: calls.length,
-          rejected: calls.length - made.length,
-        },
-        call.input,
-        output,
-        bytes,
-      );
-    }
+    const call = made.at(-1);
+    const { output, bytes } = await runTool(brief.tool, call.input);
+    if (!output.ok) throw new Error(`${slug}: the recorded tool input no longer makes a file`);
+    await writeExample(
+      {
+        slug,
+        type: brief.type,
+        title: brief.title,
+        tool: brief.tool,
+        brief: (await liveBrief(brief.id)) ?? brief.title,
+        source: "model",
+        date,
+        attempts: calls.length,
+        rejected: calls.length - made.length,
+      },
+      call.input,
+      output,
+      bytes,
+    );
   }
 }
 
@@ -312,7 +293,7 @@ function findingLines(findings) {
 function exampleReadme(ex) {
   const made =
     ex.source === "model"
-      ? `Made by \`${ex.model}\` through the extension on ${ex.date}; ${ex.edited ? `one change to its spec: ${ex.edited}` : "unedited"}. The model got the brief below as its only user message (in the fixture agent, examples/fixture-agent) and called \`office__${ex.tool}\`${ex.attempts > 1 ? ` ${ex.attempts} times (${ex.rejected} call(s) rejected by the spec checks, then fixed by the model)` : " once"}. [spec.json](spec.json) is the tool input it sent; the file is that input run through the same tool again, because the eval sandbox is not kept.`
+      ? `Made by a model through the extension on ${ex.date}; ${ex.edited ? `one change to its spec: ${ex.edited}` : "unedited"}. The model got the brief below as its only user message (in the fixture agent, examples/fixture-agent) and called \`office__${ex.tool}\`${ex.attempts > 1 ? ` ${ex.attempts} times (${ex.rejected} call(s) rejected by the spec checks, then fixed by the model)` : " once"}. [spec.json](spec.json) is the tool input it sent; the file is that input run through the same tool again, because the eval sandbox is not kept.`
       : `Made from a hand-written spec ([scripts/example-specs.mjs](../../../scripts/example-specs.mjs)) with \`office__${ex.tool}\`. [spec.json](spec.json) is the tool input. CI re-runs it and checks the committed file still matches.`;
   const notes = exampleNotes[ex.slug] ?? [];
   const lines = [
@@ -333,7 +314,8 @@ function exampleReadme(ex) {
   if (notes.length) lines.push("## Known issues", "", ...notes.map((n) => `- ${n}`), "");
   const which =
     ex.type === "pptx" ? "every slide" : ex.type === "csv" ? "the rows as a spreadsheet shows them on open" : ex.previews.length < MAX_PAGES[ex.type] ? "every page" : `the first ${ex.previews.length} pages`;
-  lines.push("## Preview", "", `Rendered with LibreOffice at ${DPI} dpi, ${which}. Excel, PowerPoint and Word may lay text out slightly differently.`, "");
+  const framing = ex.type === "pptx" ? "" : ", cropped to the content";
+  lines.push("## Preview", "", `Rendered with LibreOffice at ${DPI[ex.type]} dpi${framing}, ${which}. Excel, PowerPoint and Word may lay text out slightly differently.`, "");
   for (const p of ex.previews) lines.push(`![${ex.title}, ${p.replace(".png", "").replace("-", " ")}](${p})`, "");
   return lines.join("\n");
 }
@@ -366,7 +348,7 @@ const cover = (ex) => ex.previews[Math.min(ex.previews.length, ex.cover ?? (ex.t
 
 function galleryReadme(examples) {
   const row = (ex) =>
-    `| [<img src="${ex.slug}/${cover(ex)}" alt="${ex.title}" width="220">](${ex.slug}/README.md) | ${ex.type} | ${ex.title} | ${ex.source === "model" ? `\`${ex.model}\`, ${ex.date}` : "spec"} | [${ex.file}](${ex.slug}/${ex.file}) · [folder](${ex.slug}) |`;
+    `| [<img src="${ex.slug}/${cover(ex)}" alt="${ex.title}" width="220">](${ex.slug}/README.md) | ${ex.type} | ${ex.title} | ${ex.source === "model" ? `a model, ${ex.date}` : "spec"} | [${ex.file}](${ex.slug}/${ex.file}) · [folder](${ex.slug}) |`;
   const table = (list) => ["| Preview | Type | Title | Made by | Files |", "|---|---|---|---|---|", ...list.map(row)];
   const spec = examples.filter((e) => e.source === "spec");
   const model = examples.filter((e) => e.source === "model");

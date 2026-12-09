@@ -6,7 +6,7 @@ icon: Sheet
 
 A `WorkbookSpec` lists sheets of cells. Every derived number is a `formula` in English function names; inputs are plain values with `role: "input"`, which the compiler colours blue on pale yellow. Tables, named ranges, conditional formats, validations and native charts are declared on the sheet; the compiler writes the XML, the styles and the number formats.
 
-<Figure src="/media/samples/cash-flow-1.png" alt="Cash-flow workbook: inputs in labelled cells, monthly formulas, totals and a column chart" width={1690} height={1240} caption="A cash-flow plan from a WorkbookSpec, as LibreOffice renders it" />
+<Figure src="/media/samples/cash-flow-1.png" alt="Cash-flow workbook: inputs in labelled cells, monthly formulas, totals and a column chart" width={1345} height={964} caption="A cash-flow plan from a WorkbookSpec, as LibreOffice renders it" />
 
 ## Smallest example
 
@@ -459,8 +459,8 @@ The spec behind the cash-flow plan in the [example files](https://github.com/vat
             "type": "column",
             "title": "Closing cash by month",
             "anchor": "A15",
-            "widthCols": 8,
-            "heightRows": 16,
+            "widthCols": 12,
+            "heightRows": 15,
             "categories": "'Cash flow'!$B$8:$G$8",
             "series": [
               {

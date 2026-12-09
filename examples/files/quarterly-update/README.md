@@ -6,22 +6,17 @@ Made from a hand-written spec ([scripts/example-specs.mjs](../../../scripts/exam
 
 ## Brief
 
-> The owner of a bike shop presents Q3 2026 to the staff: three headline numbers, monthly bike sales against service revenue, what worked and what did not, and the next steps.
+> The owner of a bike shop presents Q3 2026 to the staff: the headline numbers against last year, monthly bike sales against service revenue, what worked and what did not, and the next steps.
 
 ## What to look at
 
-- A stat slide with three large numbers and their captions.
-- A native column chart that stays editable in PowerPoint.
-- A two-column slide and a short bullet slide on the theme colours.
+- A KPI slide: four figures with their change against Q3 2025, coloured by whether the change is good news.
+- A native column chart that stays editable in PowerPoint, with two key figures beside it.
+- What worked and what did not, with a marker on each side, and next steps with an owner and a due date.
 
 ## Tool result
 
-5 slides, 16:9 (title, stat, chart, twoColumn, bullets).
-
-## Known issues
-
-- The short accent bar under each slide title sits on the title's baseline and touches letters that go below it (the "q" in "quarter").
-- On the two-column and bullet slides the content fills only the top half of the slide.
+6 slides, 16:9 (title, kpis, chart, twoColumn, cards, closing).
 
 ## Preview
 
@@ -36,3 +31,5 @@ Rendered with LibreOffice at 100 dpi, every slide. Excel, PowerPoint and Word ma
 ![Quarterly update, Q3 2026, preview 4](preview-4.png)
 
 ![Quarterly update, Q3 2026, preview 5](preview-5.png)
+
+![Quarterly update, Q3 2026, preview 6](preview-6.png)

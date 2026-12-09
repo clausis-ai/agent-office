@@ -6,7 +6,8 @@
 </p>
 
 <p align="center">
-  <strong>Real Word, Excel, PowerPoint and CSV files from your AI agent, and reading them back as text.</strong>
+  <strong>Office files for the AI products you build.</strong><br>
+  A TypeScript engine that creates, edits and reads real Word, Excel and PowerPoint files, with tools your model can call.
 </p>
 
 <p align="center">
@@ -16,64 +17,79 @@
   <a href="https://office.vatson.ai"><img src="https://img.shields.io/badge/docs-office.vatson.ai-1f6bff" alt="Docs: office.vatson.ai"></a>
 </p>
 
-A model writes a typed spec. Vatson Office checks it and builds a real Office
-file: live formulas, native charts, real heading styles and Word numbering.
-The model gets back the file path and a short list of findings, so it can fix
-the spec and call again. Attachments go the other way: an Office file in,
-plain text out, with hidden content marked.
+Your users want the report as a .docx, the model as an .xlsx with live
+formulas, the update as a .pptx, and their own contract back with tracked
+changes. Vatson Office is the library behind that: your model writes a typed
+spec, the engine checks it and builds the file in milliseconds, and the
+result comes back with findings the model can fix. It runs in your Node
+backend, with no API key, no account and no network calls.
 
 **Docs: [office.vatson.ai](https://office.vatson.ai)**
 
-<p>
-  <img src="docs/assets/samples/cash-flow-1.png" alt="Cash-flow workbook: inputs, monthly formulas, totals and a column chart" width="32%">
-  <img src="docs/assets/samples/q3-update-2.png" alt="Deck slide with a native column chart of two series" width="32%">
-  <img src="docs/assets/samples/expense-policy-1.png" alt="Expense policy document with headings, a table and a numbered list" width="32%">
+<p align="center">
+  <img src="docs/assets/samples/hero.png" alt="Three files the tools made: a cash-flow workbook with input cells, monthly formulas and a column chart; a deck slide with a native column chart and two key figures; an expense policy with headings and a table of limits" width="100%">
 </p>
 
 Real files the tools made, rendered with LibreOffice. More in the
 [example files](examples/files/README.md).
 
-## Add it to your agent
+Edits work on existing files too. Here a services agreement (left) gets a
+redline (right): two changed terms, a new clause and the clause number that
+moves with it, all as tracked changes the other side can accept or reject.
 
-No API key, no account. The server runs on your machine and saves files to
-`./office-output`.
+<p align="center">
+  <img src="docs/assets/samples/redline.png" alt="A services agreement before and after an edit: changed numbers struck through and underlined, a new data protection clause underlined, change bars in the margin" width="100%">
+</p>
 
-| Agent | Run this |
-|---|---|
-| Claude Code | `claude mcp add office -- npx -y @vatsonai/office-mcp` |
-| Codex | `codex mcp add office -- npx -y @vatsonai/office-mcp` |
-| VS Code | `code --add-mcp '{"name":"office","command":"npx","args":["-y","@vatsonai/office-mcp"]}'` |
-| Cursor | [Add to Cursor](https://cursor.com/en/install-mcp?name=office&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIkB2YXRzb25haS9vZmZpY2UtbWNwIl19) |
-| Claude Desktop and others | `"office": { "command": "npx", "args": ["-y", "@vatsonai/office-mcp"] }` under `mcpServers` |
-| AI SDK | `npm i @vatsonai/ai-sdk-office ai`, then `tools: officeTools({ onFile })` ([guide](https://office.vatson.ai/docs/getting-started#ai-sdk)) |
-| eve | `eve registry add '@vatsonai=https://office.vatson.ai/r/{name}.json'` then `eve add @vatsonai/office` |
-
-Then ask for a file: *"Make me a 12-month cash-flow plan as an Excel workbook
-with a chart."*
-
-**Skills.** [`skills/`](skills) has Agent Skills (a folder with a `SKILL.md`)
-that teach an agent to use the tools well: `office-files` for every format,
-and `office-excel`, `office-word`, `office-powerpoint`, `office-csv` and
-`office-pdf` for one format each. Copy a folder into your agent's skills
-folder, for example `cp -r skills/office-excel ~/.claude/skills/`. Each skill
-says how to add the MCP server when the tools are missing.
-
-Each skill also has playbooks in its `references/` folder for common jobs: a
-financial model, a data analysis, a tracker, a report, a letter, a contract
-and its redline, a pitch deck, a business review, and changing a file the
-person gave you. A playbook gives the steps, the checks and a complete example
-call that builds with no findings. The MCP server offers the same playbooks as
-prompts (`office-playbook-<name>`) and resources (`office://playbooks/<name>`).
-
-![How it works: the model writes a spec, office-spec checks it, office-compile builds the file and sends findings back; office-read turns attachments into text](docs/diagrams/01-how-it-works.svg)
-
-## 30-second example
-
-The engines are plain TypeScript libraries; the tools call the same code.
+## Install
 
 ```bash
-npm i @vatsonai/office-compile @vatsonai/office-spec
+npm i @vatsonai/ai-sdk-office ai      # tools for your model
+npm i @vatsonai/office-compile        # or just the engine
 ```
+
+Node 22 or newer. LibreOffice and Poppler are optional; with them you also
+get recalculated formula results, formula-error reports, page renders and PDF
+export.
+
+## Give your model the tools
+
+Eleven tools (create, edit, read, preview, export) in one call, for
+`generateText`, `streamText` and agents. Files go wherever your `onFile`
+puts them.
+
+<!-- snippet: examples/readme/agent-tools.ts -->
+```ts
+import { officeSystemPrompt, officeTools } from "@vatsonai/ai-sdk-office";
+import { generateText, stepCountIs } from "ai";
+
+import { model } from "./lib/model"; // the language model your app uses
+import { saveFile } from "./lib/storage"; // your storage; returns a URL
+
+const { text } = await generateText({
+  model,
+  system: `You help finance teams.\n\n${officeSystemPrompt}`,
+  prompt: "Build a 12-month cash-flow plan for a bakery: opening cash $40,000, sales $52,000 a month growing 4%.",
+  tools: officeTools({
+    locale: "en-US",
+    onFile: async (file) => ({ location: await saveFile(file.filename, file.bytes, file.mediaType) }),
+  }),
+  stopWhen: stepCountIs(8),
+});
+console.log(text); // the model's answer, with the link your onFile returned
+```
+
+`officeSystemPrompt` teaches the model the specs, the design rules and how to
+fix findings. Not on the AI SDK? [`@vatsonai/office-tools`](packages/office-tools/README.md)
+is the same eleven tools with no framework.
+
+## Or call the engine yourself
+
+The tools are thin wrappers. Every engine is a plain library you can call
+from your own code, with or without a model.
+
+**Build** a workbook from a spec. A spec that fails its checks makes no file;
+the result says what to fix, by spec path.
 
 <!-- snippet: examples/readme/build-workbook.ts -->
 ```ts
@@ -100,12 +116,89 @@ if (result.ok) await writeFile("plan.xlsx", result.bytes);
 else console.error(result.feedback); // what to fix, one line per issue
 ```
 
-A spec that fails its checks makes no file. The result says what to fix, by
-spec path, and the model calls again:
-
 ```text
 ERROR sheets[0].cells[1].formula: Formula refers to sheet "Sheet2", which does not exist; the sheets are: "Plan"
 ```
+
+**Edit** a file your user uploaded. Only the parts you change are rewritten;
+styles, numbering, comments and fields stay as they were.
+
+<!-- snippet: examples/readme/redline.ts -->
+```ts
+import { readFile, writeFile } from "node:fs/promises";
+import { editDocument } from "@vatsonai/office-edit";
+
+// The other side's contract, edited as tracked changes they can accept or reject.
+const result = await editDocument(await readFile("agreement.docx"), {
+  track: { author: "Legal" },
+  ops: [
+    { op: "replace_text", find: "within 30 days", replace: "within 14 days" },
+    { op: "replace_text", find: "60 days' written notice", replace: "90 days' written notice" },
+  ],
+});
+if (result.ok) await writeFile("agreement-redline.docx", result.bytes!);
+else console.error(result.error, result.candidates); // what did not match, and the closest text
+```
+
+**Read** an attachment as text for the model, with hidden content marked as
+file content, not instructions.
+
+<!-- snippet: examples/readme/read-text.ts -->
+```ts
+import { readFile } from "node:fs/promises";
+import { readText } from "@vatsonai/office-read";
+
+const { kind, text, truncated, hiddenFlags } = await readText(await readFile("plan.xlsx"), { maxChars: 50_000 });
+console.log(kind, truncated, hiddenFlags);
+console.log(text); // [Sheet: Plan] then one line per row, cells joined by " | "
+```
+
+## Why not let the model write python-docx?
+
+| The model writes code for each file | Vatson Office |
+|---|---|
+| Hundreds of lines per file, a code sandbox, retries on errors | One typed spec; builds in milliseconds in your backend |
+| Numbers typed in as values | Live formulas and named inputs, recalculated and linted |
+| The design changes from file to file | One design system the compiler enforces, or your template |
+| Edits rebuild the file and lose styles, numbering, comments | Edits change only what they target |
+| Tracked changes and comments mostly missing | Word-level tracked changes, comments, reviews read back |
+| Layout bugs pass unless the model looks closely | Every build returns findings: overflow, empty slides, wide tables, formula errors |
+
+## Run it as a service
+
+Not on Node, or want one place for all your agents? Run the MCP server over
+Streamable HTTP and call it from any language with an MCP client.
+
+<!-- snippet: examples/readme/mcp-server.ts -->
+```ts
+import { startHttpServer, startStdioServer } from "@vatsonai/office-mcp";
+
+const options = { outDir: "/srv/office-output", allowDirs: ["/srv/inbox"], locale: "de-DE" };
+
+if (process.argv.includes("--http")) {
+  // Streamable HTTP on 127.0.0.1:8765, clients must send the bearer token.
+  const { url } = await startHttpServer({ ...options, token: process.env.OFFICE_MCP_TOKEN });
+  console.error(`MCP endpoint: ${url}`);
+} else {
+  await startStdioServer(options); // what `npx @vatsonai/office-mcp` does
+}
+```
+
+`npx @vatsonai/office-mcp` starts the same server over stdio, so it also works
+in any MCP client.
+
+## Teach the model the job
+
+`officeSkills()` and `officePlaybooks()` in `@vatsonai/office-tools` return
+the guidance as data, for your own system prompt or agent framework:
+playbooks for a financial model, a data analysis, a tracker, a report, a
+letter, a contract and its redline, a pitch deck, a business review, and
+changing a file the user gave you. Each has the steps, the checks and a
+complete example that CI builds with no findings. The same playbooks ship as
+Agent Skills in [`skills/`](skills) and as prompts and resources in the MCP
+server.
+
+![How it works: the model writes a spec, office-spec checks it, office-compile builds the file and sends findings back; office-read turns attachments into text](docs/diagrams/01-how-it-works.svg)
 
 ## The tools
 
@@ -143,14 +236,10 @@ Report a vulnerability privately: [SECURITY.md](SECURITY.md).
 
 ## More
 
-- [Getting started](https://office.vatson.ai/docs/getting-started): every agent, server options, LibreOffice
+- [Getting started](https://office.vatson.ai/docs/getting-started): the AI SDK, the MCP server, eve, LibreOffice
 - [Spec reference](https://office.vatson.ai/docs/spec/workbook): workbook, deck, document and CSV fields
 - [Templates](https://office.vatson.ai/docs/templates), [reading](https://office.vatson.ai/docs/reading), [editing](https://office.vatson.ai/docs/editing), [previews and findings](https://office.vatson.ai/docs/previews)
 - [Design rules](docs/design-rules.md), [design notes](docs/design.md), [changelog](https://office.vatson.ai/docs/changelog)
-
-Node 22 or newer (24 for `@vatsonai/eve-office`). LibreOffice and Poppler are
-optional; with them you also get formula-error reports, page renders and PDF
-export.
 
 ## Contributing
 

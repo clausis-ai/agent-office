@@ -12,18 +12,14 @@ Made from a hand-written spec ([scripts/example-specs.mjs](../../../scripts/exam
 
 - UTF-8 with a byte order mark, so Excel reads it correctly.
 - Numbers stay numbers; dates are ISO text.
-- The customer name that starts with '=' is written as text, so a spreadsheet does not run it as a formula.
+- Text that starts with =, +, - or @ would be written with a leading apostrophe, so a spreadsheet does not run it as a formula.
 
 ## Tool result
 
 8 rows plus a header row, 7 columns, delimiter ",". Header: "Invoice", "Customer", "Issue date", "Due date", "Amount", "Currency", "Status". It must match the column names the person gave, character for character (case, accents, spelling, order).
 
-## Known issues
-
-- The customer "=Harbor Marine" shows with a leading apostrophe: that is the formula-injection guard working as designed, not a typo.
-
 ## Preview
 
-Rendered with LibreOffice at 100 dpi, the rows as a spreadsheet shows them on open. Excel, PowerPoint and Word may lay text out slightly differently.
+Rendered with LibreOffice at 150 dpi, cropped to the content, the rows as a spreadsheet shows them on open. Excel, PowerPoint and Word may lay text out slightly differently.
 
 ![Open invoices, preview 1](preview-1.png)

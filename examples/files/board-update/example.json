@@ -1,14 +1,14 @@
 {
   "slug": "board-update",
   "type": "pptx",
-  "cover": 3,
+  "cover": 4,
   "title": "Board update, November 2026",
   "tool": "create_deck",
   "brief": "A food producer reports to its board: results to the end of October against plan, the timeline to first production at a second plant, the main risks, and one decision the board is asked to make.",
   "look": [
-    "A results table with right-aligned figures.",
-    "A five-step timeline from lease to first production.",
-    "Bullets with one nested point, and a closing slide that states the decision."
+    "A results table with right-aligned figures and a one-line note on the gap.",
+    "A five-step timeline from lease to first production, with an icon per step.",
+    "Risk cards with impact, likelihood and mitigation, and a decision slide with cost, payback and the recommendation."
   ],
   "source": "spec",
   "file": "board-update.pptx",
@@ -17,8 +17,9 @@
     "preview-2.png",
     "preview-3.png",
     "preview-4.png",
-    "preview-5.png"
+    "preview-5.png",
+    "preview-6.png"
   ],
-  "summary": "5 slides, 16:9 (title, table, timeline, bullets, closing).",
+  "summary": "6 slides, 16:9 (title, table, timeline, cards, decision, closing).",
   "findings": []
 }
